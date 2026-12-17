@@ -57,3 +57,7 @@ test("unified diff shows removed and added lines with markers", () => {
   assert.ok(u.includes("+2"));
   assert.ok(u.includes(" one"));
 });
+
+test("unified diff headers always carry line numbers", () => {
+  assert.match(unifiedDiff("a\nb", "c\nb"), /^@@ -1 \+1 @@$/m);
+});
