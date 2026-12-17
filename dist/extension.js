@@ -4992,7 +4992,8 @@ var Connections = class {
     await this.save("devtool.ssh", c);
   }
   async addDb() {
-    const kind = await vscode9.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" });
+    const picked = await vscode9.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" });
+    const kind = picked;
     if (!kind) return;
     const c = { kind, name: await this.ask("Name for this database"), database: "" };
     c.database = await this.ask(kind === "sqlite" ? "Database file path" : "Database name");
@@ -5015,12 +5016,9 @@ var Connections = class {
       if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
       const terminal = vscode9.window.createTerminal({ name: `SSH: ${c.name}` });
       terminal.show();
-      terminal.sendText(
-        [
-          "ssh",
-          ...args2.map((a) => isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`)
-        ].join(" ")
-      );
+      const quote = (a) => isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`;
+      const command = ["ssh", ...args2.map(quote)].join(" ");
+      terminal.sendText(command);
       return;
     }
     const { file, args } = dbCommand(c);
@@ -5042,13 +5040,14 @@ var Connections = class {
     this.changed.fire();
   }
   register() {
-    const run20 = (name, fn) => vscode9.commands.registerCommand(
-      name,
-      (item) => fn.call(this, item).catch((e) => {
-        if (!(e instanceof vscode9.CancellationError))
-          void vscode9.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`);
-      })
-    );
+    const report = (e) => {
+      if (e instanceof vscode9.CancellationError) return;
+      const message = e instanceof Error ? e.message : String(e);
+      void vscode9.window.showErrorMessage(`Dev Tool: ${message}`);
+    };
+    const run20 = (name, fn) => {
+      return vscode9.commands.registerCommand(name, (item) => fn.call(this, item).catch(report));
+    };
     return [
       vscode9.window.registerTreeDataProvider("devtool.connections", this),
       run20("devtool.conn.addSsh", this.addSsh),

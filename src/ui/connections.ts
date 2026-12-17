@@ -54,9 +54,8 @@ export class Connections implements vscode.TreeDataProvider<Item> {
   }
 
   async addDb(): Promise<void> {
-    const kind = (await vscode.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" })) as
-      | DbConnection["kind"]
-      | undefined;
+    const picked = await vscode.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" });
+    const kind = picked as DbConnection["kind"] | undefined;
     if (!kind) return;
     const c: DbConnection = { kind, name: await this.ask("Name for this database"), database: "" };
     c.database = await this.ask(kind === "sqlite" ? "Database file path" : "Database name");
@@ -80,12 +79,9 @@ export class Connections implements vscode.TreeDataProvider<Item> {
       if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
       const terminal = vscode.window.createTerminal({ name: `SSH: ${c.name}` });
       terminal.show();
-      terminal.sendText(
-        [
-          "ssh",
-          ...args.map((a) => (isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`))
-        ].join(" ")
-      );
+      const quote = (a: string) => (isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`);
+      const command = ["ssh", ...args.map(quote)].join(" ");
+      terminal.sendText(command);
       return;
     }
     const { file, args } = dbCommand(c);
@@ -111,13 +107,14 @@ export class Connections implements vscode.TreeDataProvider<Item> {
   }
 
   register(): vscode.Disposable[] {
-    const run = (name: string, fn: (item: Item) => Promise<void>) =>
-      vscode.commands.registerCommand(name, (item: Item) =>
-        fn.call(this, item).catch((e: unknown) => {
-          if (!(e instanceof vscode.CancellationError))
-            void vscode.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`);
-        })
-      );
+    const report = (e: unknown) => {
+      if (e instanceof vscode.CancellationError) return;
+      const message = e instanceof Error ? e.message : String(e);
+      void vscode.window.showErrorMessage(`Dev Tool: ${message}`);
+    };
+    const run = (name: string, fn: (item: Item) => Promise<void>) => {
+      return vscode.commands.registerCommand(name, (item: Item) => fn.call(this, item).catch(report));
+    };
     return [
       vscode.window.registerTreeDataProvider("devtool.connections", this),
       run("devtool.conn.addSsh", this.addSsh),
