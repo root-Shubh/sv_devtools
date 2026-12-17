@@ -6,6 +6,7 @@ import { ToolState } from "./state/toolState";
 import { loadTool, registerTool } from "./tools/loader";
 import { registerContextActions } from "./ui/contextActions";
 import { registerFileActions } from "./ui/fileActions";
+import { registerHarness } from "./ui/harness";
 
 export function activate(context: vscode.ExtensionContext): void {
   registerTool("text-diff", async () => (await import("./tools/text/diffTool")).tool);
@@ -25,6 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTool("generators", async () => (await import("./tools/generators/generatorsTool")).tool);
   registerContextActions(context);
   registerFileActions(context);
+  registerHarness(context);
   registerTool("developer-references", async () => (await import("./tools/developer/referencesTool")).tool);
   registerTool("developer-utilities", async () => (await import("./tools/developer/utilitiesTool")).tool);
   registerTool("jwt-decode", async () => (await import("./tools/developer/jwtTool")).tool);
@@ -45,10 +47,36 @@ export function activate(context: vscode.ExtensionContext): void {
     showCollapseAll: true
   });
 
+  // Input-box tools now share the Toolbox panel. Diffs keep VS Code's own diff editor.
+  const inToolbox: Record<string, string> = {
+    "regex-playground": "regex-test",
+    "json-format": "json-format",
+    "json-compare": "json-diff",
+    "json-to-ts": "json-to-ts",
+    "json-utilities": "json-to-csv",
+    base64: "base64-encode",
+    "url-encode": "url-encode",
+    "encoding-conversion": "html-encode",
+    timestamps: "timestamp",
+    uuid: "uuid",
+    generators: "password",
+    hash: "sha256",
+    "developer-utilities": "cron",
+    "developer-references": "http-mime",
+    "jwt-decode": "jwt-decode"
+  };
+
   const openTool = async (toolId: string) => {
     const tool = TOOLS.find((t) => t.id === toolId);
     if (!tool) {
       void vscode.window.showInformationMessage(`Unknown tool: ${toolId}`);
+      return;
+    }
+    const transform = inToolbox[tool.id];
+    if (transform) {
+      await state.markUsed(toolId);
+      tree.refresh();
+      (await import("./ui/workbench")).openWorkbench(context, transform);
       return;
     }
     const loading = loadTool(tool.id);

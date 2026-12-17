@@ -4,7 +4,8 @@
 export interface WorkbenchOptions {
   nonce: string;
   cspSource: string;
-  transforms: { id: string; label: string; group: string }[];
+  transforms: { id: string; label: string; group: string; hint?: string; extra?: string; generator?: boolean }[];
+  initialTool?: string;
   initialInput: string;
 }
 
@@ -36,83 +37,100 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${o.cspSource} 'nonce-${o.nonce}'; script-src 'nonce-${o.nonce}';">
 <title>Dev Tool Workbench</title>
 <style nonce="${o.nonce}">
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light dark; --line: var(--vscode-widget-border, var(--vscode-input-border, transparent)); }
+  * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 12px 16px 16px;
+    margin: 0; height: 100vh; display: flex; overflow: hidden;
     font-family: var(--vscode-font-family); font-size: var(--vscode-font-size);
     color: var(--vscode-foreground); background: var(--vscode-editor-background);
   }
+  nav { width: 230px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line);
+    background: var(--vscode-sideBar-background); }
+  nav input { margin: 12px; padding: 6px 10px; }
+  #rail { overflow: auto; padding: 0 8px 12px; }
+  #rail h2 { margin: 12px 8px 4px; font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--vscode-descriptionForeground); }
+  #rail button { display: block; width: 100%; text-align: left; padding: 4px 8px; background: transparent;
+    color: var(--vscode-foreground); }
+  #rail button:hover { background: var(--vscode-list-hoverBackground); }
+  #rail button[aria-current="true"] { background: var(--vscode-list-activeSelectionBackground);
+    color: var(--vscode-list-activeSelectionForeground); }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 20px; overflow: auto; }
   header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-  h1 { font-size: 1.05em; font-weight: 600; margin: 0 auto 0 0; }
-  select, button, textarea {
-    font: inherit; border-radius: 3px;
-  }
-  select {
-    min-width: 220px; padding: 4px 6px;
-    color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background);
-    border: 1px solid var(--vscode-dropdown-border);
-  }
-  button {
-    padding: 4px 12px; cursor: pointer; border: 1px solid transparent;
-    color: var(--vscode-button-foreground); background: var(--vscode-button-background);
-  }
+  h1 { font-size: 1.35em; font-weight: 600; margin: 0 auto 0 0; }
+  select, button, textarea, input { font: inherit; border-radius: 6px; }
+  input, select { color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+    border: 1px solid var(--line); }
+  select { display: none; padding: 5px 8px; min-width: 180px; }
+  button { padding: 6px 14px; cursor: pointer; border: 1px solid transparent;
+    color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
   button:hover { background: var(--vscode-button-hoverBackground); }
-  button.secondary {
-    color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
-  }
+  button.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
   button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
-  button:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px;
-  }
-  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 640px) { .panes { grid-template-columns: 1fr; } }
-  .pane { display: flex; flex-direction: column; min-width: 0; }
-  .pane-title {
-    display: flex; justify-content: space-between; align-items: baseline;
-    font-size: 0.9em; color: var(--vscode-descriptionForeground); margin-bottom: 4px;
-  }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+  #extra-wrap { margin-bottom: 12px; }
+  #extra-wrap[hidden], #again[hidden] { display: none; }
+  #extra { width: 100%; min-height: 64px; flex: none; }
+  /* Compare tools: the two sides next to each other, the result across the bottom. */
+  .panes.compare > #extra-wrap { display: flex; flex-direction: column; margin: 0; min-width: 0; min-height: 0; }
+  .panes.compare > #extra-wrap > #extra { flex: 1; min-height: 0; }
+  .panes.compare > #out-pane { grid-column: 1 / -1; }
+  .panes.compare { grid-template-rows: minmax(150px, 1fr) minmax(170px, 1.2fr); }
+  .panes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 280px; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane-title { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.9em;
+    color: var(--vscode-descriptionForeground); }
   textarea, pre {
-    flex: 1; min-height: 320px; margin: 0; padding: 8px; box-sizing: border-box;
+    flex: 1; margin: 0; padding: 12px; min-height: 0; border-radius: 10px; resize: none; overflow: auto;
     font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size);
-    color: var(--vscode-input-foreground); background: var(--vscode-input-background);
-    border: 1px solid var(--vscode-input-border, transparent);
-    white-space: pre-wrap; word-break: break-word; overflow: auto;
-  }
-  textarea { resize: vertical; }
+    color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--line);
+    white-space: pre-wrap; word-break: break-word; }
   pre.output { color: var(--vscode-editor-foreground); }
-  pre.output.error { color: var(--vscode-errorForeground); }
   .status { min-height: 1.4em; margin-top: 8px; font-size: 0.9em; color: var(--vscode-descriptionForeground); }
   .status.error { color: var(--vscode-errorForeground); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .hint { color: var(--vscode-descriptionForeground); font-size: 0.85em; }
+  @media (max-width: 720px) {
+    nav { display: none; }
+    select { display: block; }
+    .panes { grid-template-columns: 1fr; grid-auto-rows: minmax(180px, 1fr); }
+  }
 </style>
 </head>
 <body>
+<nav aria-label="Tools">
+  <input id="search" type="search" placeholder="Search tools" aria-label="Search tools">
+  <div id="rail"></div>
+</nav>
+<main>
 <header>
-  <h1>Dev Tool Workbench</h1>
-  <label for="tool" class="hint">Tool</label>
+  <h1 id="title">Toolbox</h1>
   <select id="tool" aria-label="Tool">${options}</select>
+  <button id="again" class="secondary" type="button" hidden>Run again</button>
   <button id="swap" class="secondary" type="button" title="Move output into input">Swap</button>
   <button id="clear" class="secondary" type="button">Clear</button>
 </header>
-
+<div id="extra-wrap" hidden>
+  <div class="pane-title"><span id="extra-title"></span></div>
+  <textarea id="extra" spellcheck="false" aria-labelledby="extra-title"></textarea>
+</div>
 <div class="panes">
   <section class="pane" aria-labelledby="in-title">
     <div class="pane-title"><span id="in-title">Input</span><span class="hint" id="in-count">0 chars</span></div>
-    <textarea id="input" spellcheck="false" aria-describedby="hint" placeholder="Paste or type text here. Output updates as you type."></textarea>
+    <textarea id="input" spellcheck="false"></textarea>
   </section>
-  <section class="pane" aria-labelledby="out-title">
+  <section class="pane" id="out-pane" aria-labelledby="out-title">
     <div class="pane-title"><span id="out-title">Output</span><span class="hint" id="out-count"></span></div>
     <pre id="output" class="output" aria-live="polite" tabindex="0"></pre>
   </section>
 </div>
-
 <div class="actions">
   <button id="copy" type="button">Copy output</button>
   <button id="replace" class="secondary" type="button">Replace selection in editor</button>
 </div>
 <div id="status" class="status" role="status"></div>
-<p id="hint" class="hint">Tip: pick a tool, then type or paste. Replacing changes the editor only when you click the button.</p>
+</main>
 
 <script nonce="${o.nonce}">
 (function () {
@@ -125,6 +143,51 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
   var outCount = document.getElementById('out-count');
   var latest = { ok: true, text: '' };
   var timer = null;
+  var meta = ${jsonForScript(o.transforms)};
+  var extra = document.getElementById('extra');
+  var rail = document.getElementById('rail');
+  var search = document.getElementById('search');
+
+  function current() { return meta.filter(function (t) { return t.id === tool.value; })[0]; }
+
+  function drawRail() {
+    var q = search.value.trim().toLowerCase();
+    var group = '';
+    rail.textContent = '';
+    var order = ['Format', 'Compare', 'Convert', 'Encode', 'Inspect', 'Generate', 'Text', 'Hash', 'Escape'];
+    meta.slice().sort(function (a, b) { return order.indexOf(a.group) - order.indexOf(b.group); }).forEach(function (t) {
+      if (q && (t.label + ' ' + t.group).toLowerCase().indexOf(q) < 0) return;
+      if (t.group !== group) {
+        group = t.group;
+        rail.appendChild(document.createElement('h2')).textContent = group;
+      }
+      var b = rail.appendChild(document.createElement('button'));
+      b.type = 'button';
+      b.textContent = t.label;
+      b.setAttribute('aria-current', String(t.id === tool.value));
+      b.addEventListener('click', function () { choose(t.id); });
+    });
+  }
+
+  function choose(id) {
+    tool.value = id;
+    var t = current();
+    document.getElementById('title').textContent = t.label;
+    input.placeholder = t.hint || 'Paste or type here. Output updates as you type.';
+    input.setAttribute('aria-label', 'Input');
+    document.getElementById('extra-wrap').hidden = !t.extra;
+    document.getElementById('extra-title').textContent = t.extra || '';
+    document.getElementById('again').hidden = !t.generator;
+    var compare = t.group === 'Compare';
+    var panes = document.querySelector('.panes');
+    var wrap = document.getElementById('extra-wrap');
+    panes.classList.toggle('compare', compare);
+    if (compare) panes.insertBefore(wrap, document.getElementById('out-pane'));
+    else panes.parentNode.insertBefore(wrap, panes);
+    document.getElementById('in-title').textContent = compare ? t.hint : 'Input';
+    drawRail();
+    request();
+  }
 
   function setStatus(message, isError) {
     status.textContent = message || '';
@@ -150,12 +213,15 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
     inCount.textContent = input.value.length + ' chars';
     clearTimeout(timer);
     timer = setTimeout(function () {
-      vscode.postMessage({ type: 'transform', id: tool.value, input: input.value });
+      vscode.postMessage({ type: 'transform', id: tool.value, input: input.value, extra: current().extra ? extra.value : '' });
     }, 150);
   }
 
   input.addEventListener('input', request);
-  tool.addEventListener('change', request);
+  extra.addEventListener('input', request);
+  tool.addEventListener('change', function () { choose(tool.value); });
+  search.addEventListener('input', drawRail);
+  document.getElementById('again').addEventListener('click', request);
 
   document.getElementById('swap').addEventListener('click', function () {
     if (!latest.ok) { setStatus('Nothing to swap: the output is an error.', true); return; }
@@ -183,13 +249,15 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
     var msg = event.data;
     if (msg.type === 'result') render(msg.result);
     if (msg.type === 'status') setStatus(msg.message, !!msg.error);
-    if (msg.type === 'init') { input.value = msg.input; request(); }
+    if (msg.type === 'init') {
+      if (msg.input) input.value = msg.input;
+      if (msg.tool) choose(msg.tool); else request();
+    }
   });
 
   // Initial state from the extension.
   input.value = ${jsonForScript(o.initialInput)};
-  inCount.textContent = input.value.length + ' chars';
-  request();
+  choose(${jsonForScript(o.initialTool ?? "json-format")});
   input.focus();
 })();
 </script>
