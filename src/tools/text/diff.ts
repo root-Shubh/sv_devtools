@@ -102,8 +102,10 @@ export function unifiedDiff(left: string, right: string, options: DiffOptions = 
   for (let i = 0; i < lines.length; i++) {
     if (!keep.has(i)) continue;
     if (i !== prev + 1) {
-      const l = lines[i].leftLine ?? "?";
-      const r = lines[i].rightLine ?? "?";
+      // A hunk can open on an added or removed line, which has a number on one side only.
+      const rest = lines.slice(i);
+      const l = rest.find((x) => x.leftLine !== undefined)?.leftLine ?? 0;
+      const r = rest.find((x) => x.rightLine !== undefined)?.rightLine ?? 0;
       out.push(`@@ -${l} +${r} @@`);
     }
     const l = lines[i];

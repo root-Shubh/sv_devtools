@@ -3,7 +3,8 @@
 A lightweight developer toolbox for VS Code. Everyday utilities (diff, regex, JSON, encoding, generators and developer references) are a click or a keystroke away, without leaving the editor.
 
 - **Fast:** tools load when you use them. Activation only registers the sidebar and commands.
-- **Local:** everything runs on your machine. No network requests, telemetry or accounts.
+- **AI workbench:** chat with Claude Code, Codex, Copilot or an API model, and fix terminal errors in one click.
+- **Local tools:** the toolbox runs on your machine. No telemetry.
 - **Native:** uses VS Code's diff editor, quick picks, input boxes, theme colours and Markdown preview.
 - **Safe:** output opens in a new document. Your source changes only when you click **Replace source**.
 
@@ -54,9 +55,28 @@ code --install-extension sv-devtools-1.0.0.vsix
 
 The extension is not published to the Visual Studio Marketplace yet.
 
+## AI workbench
+
+Needs VS Code 1.93 or later, and at least one of the `claude`, `codex` or `copilot` CLIs, or an API key.
+
+- **Toolbox:** the older tools now share one searchable panel (**Ctrl+Alt+W**). Text diff and Quick Diff still use VS Code's diff editor.
+- **Activity view:** a live step timeline and a map of files read and edited (Claude Code and Codex; Copilot and API models show text only).
+- **Pop out:** opens the chat in its own window.
+- **Modes:** *Read only* changes nothing. *Auto edit* lets a CLI agent change project files without asking; reference folders are left out in this mode.
+- **Chat:** answers in either mode. Attach the latest terminal output, Problems, your selection or the Git diff.
+- **Terminal Issues:** errors and warnings from commands run in terminals with shell integration.
+- **Fix with agent:** **Ctrl+Alt+F** (Cmd+Alt+F) opens your CLI in a terminal with the failing output. The CLI applies its own approval prompts.
+- **Agent terminal:** the **Terminal** button opens the CLI's own interactive session, with the shared tools attached. It is a separate conversation from the chat.
+- **Shared tools:** every CLI agent gets your saved SSH hosts and databases, GitHub and GitLab code lookup, and Jira. Add them in the **Connections** view. SSH needs key or agent login; databases need `psql`, `mysql` or `sqlite3` installed.
+- **Code index:** agents can search symbols, text and import links across your project and reference folders. **Dev Tool: Open Code Map** shows the links. Imports are resolved for relative JavaScript, TypeScript and Python paths; other languages get symbols and text search.
+- **Full access:** runs everything without prompts, after a confirmation once per session.
+- **Reference folders:** `devtool.ai.referenceFolders` lists code outside the project the agent may read.
+
+Terminal text is highlighted in the Terminal Issues view and the *Dev Tool Terminal* output channel, not inside the terminal itself.
+
 ## Privacy
 
-Dev Tool works entirely on your machine. It makes no network requests, collects no telemetry and needs no account. It stores only your favourites and recently used tools. Read the full statement in [PRIVACY.md](PRIVACY.md).
+Nothing is sent until you press **Send**, **Fix in terminal** or use Fix with agent. The toolbox itself makes no network requests. See [PRIVACY.md](PRIVACY.md).
 
 ## Notes and limits
 
