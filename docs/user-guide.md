@@ -40,6 +40,17 @@ Most tools work the same way:
 
 Results that are also useful as text are copied to the clipboard (generators, UUIDs).
 
+## AI workbench
+
+Needs VS Code 1.93 or later.
+
+- **Chat:** pick an agent (Claude Code, Codex, Copilot or API model) and a mode: *Read only*, *Auto edit* or *Full access*. Attach terminal output, Problems, your selection or the Git diff. **Pop out** opens it in its own window.
+- **Terminal:** opens the CLI's own interactive session.
+- **Terminal Issues:** errors and warnings from your commands. **Ctrl+Alt+F** fixes the latest with your agent.
+- **Connections:** saved SSH hosts and databases, plus **Set Service Token** for GitHub, GitLab and Jira. CLI agents use them through a local tool server.
+- **Code Map:** **Dev Tool: Open Code Map** shows what each file imports and what imports it.
+- **Toolbox:** **Ctrl+Alt+W** opens the searchable panel that holds most of the tools below.
+
 ## Text & Diff
 
 ### Text Diff

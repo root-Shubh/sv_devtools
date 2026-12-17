@@ -17,11 +17,17 @@ function nonce(): string {
   return randomBytes(16).toString("base64");
 }
 
-async function onMessage(msg: { type: string; id?: string; input?: string; text?: string }): Promise<void> {
+async function onMessage(msg: {
+  type: string;
+  id?: string;
+  input?: string;
+  extra?: string;
+  text?: string;
+}): Promise<void> {
   if (!panel) return;
   switch (msg.type) {
     case "transform": {
-      const result = runTransform(msg.id ?? "", msg.input ?? "");
+      const result = runTransform(msg.id ?? "", msg.input ?? "", msg.extra ?? "");
       void panel.webview.postMessage({ type: "result", result });
       return;
     }
@@ -51,18 +57,18 @@ async function onMessage(msg: { type: string; id?: string; input?: string; text?
   }
 }
 
-export function openWorkbench(context: vscode.ExtensionContext): void {
+export function openWorkbench(context: vscode.ExtensionContext, tool?: string): void {
   const active = vscode.window.activeTextEditor;
   target = active;
   const seed = selectedText(active);
 
   if (panel) {
     panel.reveal(vscode.ViewColumn.Beside, true);
-    void panel.webview.postMessage({ type: "init", input: seed });
+    void panel.webview.postMessage({ type: "init", input: seed, tool });
     return;
   }
 
-  panel = vscode.window.createWebviewPanel("devtool.workbench", "Dev Tool Workbench", vscode.ViewColumn.Beside, {
+  panel = vscode.window.createWebviewPanel("devtool.workbench", "Dev Tool Toolbox", vscode.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -71,7 +77,15 @@ export function openWorkbench(context: vscode.ExtensionContext): void {
   panel.webview.html = buildWorkbenchHtml({
     nonce: n,
     cspSource: panel.webview.cspSource,
-    transforms: TRANSFORMS.map((t) => ({ id: t.id, label: t.label, group: t.group })),
+    transforms: TRANSFORMS.map(({ id, label, group, hint, extra, generator }) => ({
+      id,
+      label,
+      group,
+      hint,
+      extra,
+      generator
+    })),
+    initialTool: tool,
     initialInput: seed
   });
   panel.webview.onDidReceiveMessage((msg) => void onMessage(msg), undefined, context.subscriptions);
