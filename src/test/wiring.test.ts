@@ -8,6 +8,8 @@ import { TOOLS } from "../tools/registry";
 // and every keybinding must point at a real command.
 const root = path.join(__dirname, "..", "..");
 const extensionSource = fs.readFileSync(path.join(root, "src", "extension.ts"), "utf8");
+const harnessSource = fs.readFileSync(path.join(root, "src", "ui", "harness.ts"), "utf8");
+const connectionsSource = fs.readFileSync(path.join(root, "src", "ui", "connections.ts"), "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 test("every tool in the registry has a loader registered", () => {
@@ -23,7 +25,11 @@ test("every contributed command has a non-empty title", () => {
 });
 
 test("every command is registered in code or is a known shell command", () => {
-  const registered = new Set([...extensionSource.matchAll(/registerCommand\("([^"]+)"/g)].map((m) => m[1]));
+  const registered = new Set(
+    [...(extensionSource + harnessSource + connectionsSource).matchAll(/(?:registerCommand|run)\("([^"]+)"/g)].map(
+      (m) => m[1]
+    )
+  );
   // These families are registered in a loop from a template string, so they are matched by prefix.
   const contextCommands = ["devtool.ctx.", "devtool.file."];
   for (const c of manifest.contributes.commands as { command: string }[]) {

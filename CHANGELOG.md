@@ -4,12 +4,24 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-17
+
+### Added
+- Chat view for Claude Code, Codex CLI, Copilot CLI or an API model, with terminal, Problems, selection and Git diff attachments.
+- Terminal Issues view, log channel, status bar count and *Fix with agent* (Ctrl+Alt+F).
+- Reference folders outside the project.
+- Code index shared with agents, and the Code Map view.
+- Connections view, service tokens, shared MCP tools for CLI agents, agent terminal and Full access mode.
+- Live activity timeline and file map, Auto edit mode, and chat in its own window.
+
 ### Changed
+- Requires VS Code 1.93 or later. Disabled in untrusted workspaces.
+- Workbench rebuilt as the Toolbox: searchable tool list, two-input compare and regex, generators. Sidebar tools open it.
+
+### Documentation
 - Documentation rewritten: README reorganised, new user guide (every tool, shortcuts, menus, limits), developer guide (architecture, adding a tool, testing, CI, packaging) and contributing guide (branch flow, commits, pull requests, Jira).
 
-## [Unreleased]
-
-### Changed
+### Licence
 - Licence changed from MIT to all rights reserved with terms of use. Versions already released under MIT remain MIT for the copies people already have.
 
 ## [1.0.0] - 2026-11-14

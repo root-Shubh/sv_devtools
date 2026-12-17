@@ -6,7 +6,7 @@ This guide covers how Dev Tool is organised, how to add a tool, how to test and 
 
 - Node.js 20 or newer (CI uses 20; local development on Node 26 also works)
 - npm
-- VS Code 1.85 or newer, to run the extension
+- VS Code 1.93 or newer, to run the extension
 
 ## Quick commands
 
@@ -41,7 +41,13 @@ src/
     encoding/             base64, url, conversion, timestamps, UI
     generators/           uuid, hash, generators, UI
     developer/            jwt, utilities (cron, permissions, colour, SQL), references, UI
+  ai/                     chat view, CLI and API agents, prompt building, secret masking
+  mcp/                    local tool server shared with CLI agents
+  index/                  code index and Code Map page
+  terminal/               terminal watcher and error detection
   ui/
+    harness.ts            chat, agent terminals and fix commands
+    connections.ts        saved SSH hosts, databases and tokens
     transform.ts          shared flow: selection in, new document out, Replace on request
     contextActions.ts     right-click actions (tool modules imported on use)
   test/                   unit tests and guard tests (see Testing)
@@ -56,7 +62,7 @@ docs/                     user, developer and contributing guides
 2. **UI lives in `*Tool.ts`.** Each tool module exports `tool = { run }`. `run()` reads the editor or asks for input, calls the pure logic, and shows the result.
 3. **Output is never written to the source by default.** Use the `runTransform` helper in `src/ui/transform.ts`. It opens a new document and offers *Replace source* only when the user clicks it.
 4. **Lazy loading.** `extension.ts` registers each tool with `registerTool(id, () => import(...))`. Nothing else at activation may import tool code. A guard test checks this.
-5. **No network, no telemetry, no secrets.** Tools must work offline.
+5. **Toolbox tools work offline.** Only the AI workbench uses the network, and only when asked. No telemetry. Secrets go in VS Code secret storage.
 6. **Theme-aware UI.** Use `ThemeColor` and `ThemeIcon`. Never hard-code colours in UI code. A guard test checks this.
 7. **Errors are results, not exceptions.** Pure functions return `{ ok: true, ... }` or `{ ok: false, message }`. Only the UI layer shows messages.
 

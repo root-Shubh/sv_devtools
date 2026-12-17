@@ -1,8 +1,8 @@
 {
   "name": "sv-devtools",
   "displayName": "Dev Tool",
-  "description": "A lightweight developer toolbox: text diff, regex, JSON, encoding, generators and developer utilities.",
-  "version": "1.0.0",
+  "description": "AI workbench and developer toolbox: chat with Claude Code, Codex, Copilot or an API model, fix terminal errors, plus diff, regex, JSON and encoding tools.",
+  "version": "2.0.0",
   "publisher": "root-shubh",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -19,7 +19,7 @@
     "theme": "dark"
   },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.93.0"
   },
   "categories": [
     "Formatters",
@@ -52,8 +52,22 @@
     "views": {
       "devtool": [
         {
+          "type": "webview",
+          "id": "devtool.chat",
+          "name": "Chat"
+        },
+        {
+          "id": "devtool.terminalIssues",
+          "name": "Terminal Issues"
+        },
+        {
+          "id": "devtool.connections",
+          "name": "Connections"
+        },
+        {
           "id": "devtool.tools",
-          "name": "Tools"
+          "name": "Tools",
+          "visibility": "collapsed"
         }
       ]
     },
@@ -289,8 +303,9 @@
       },
       {
         "command": "devtool.openWorkbench",
-        "title": "Dev Tool: Open Workbench (input and output)",
-        "category": "Dev Tool"
+        "title": "Dev Tool: Open Toolbox",
+        "category": "Dev Tool",
+        "icon": "$(tools)"
       },
       {
         "command": "devtool.file.dataUri",
@@ -311,6 +326,60 @@
         "command": "devtool.ctx.literalPython",
         "title": "Dev Tool: Python String Literal",
         "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.terminal.fix",
+        "title": "Dev Tool: Fix Terminal Problem with Agent",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "devtool.terminal.clear",
+        "title": "Dev Tool: Clear Terminal Issues",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "devtool.ai.setApiKey",
+        "title": "Dev Tool: Set API Key"
+      },
+      {
+        "command": "devtool.chat.popOut",
+        "title": "Dev Tool: Open Chat in New Window",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "devtool.agent.terminal",
+        "title": "Dev Tool: Open Agent Terminal",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "devtool.conn.addSsh",
+        "title": "Dev Tool: Add SSH Connection",
+        "icon": "$(remote)"
+      },
+      {
+        "command": "devtool.conn.addDb",
+        "title": "Dev Tool: Add Database Connection",
+        "icon": "$(database)"
+      },
+      {
+        "command": "devtool.conn.open",
+        "title": "Dev Tool: Open Connection",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "devtool.conn.remove",
+        "title": "Dev Tool: Remove Connection",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "devtool.tokens.set",
+        "title": "Dev Tool: Set Service Token",
+        "icon": "$(key)"
+      },
+      {
+        "command": "devtool.codeMap",
+        "title": "Dev Tool: Open Code Map",
+        "icon": "$(type-hierarchy)"
       }
     ],
     "menus": {
@@ -319,12 +388,57 @@
           "command": "devtool.searchTools",
           "when": "view == devtool.tools",
           "group": "navigation"
+        },
+        {
+          "command": "devtool.terminal.clear",
+          "when": "view == devtool.terminalIssues",
+          "group": "navigation"
+        },
+        {
+          "command": "devtool.chat.popOut",
+          "when": "view == devtool.chat",
+          "group": "navigation"
+        },
+        {
+          "command": "devtool.conn.addSsh",
+          "when": "view == devtool.connections",
+          "group": "navigation"
+        },
+        {
+          "command": "devtool.conn.addDb",
+          "when": "view == devtool.connections",
+          "group": "navigation"
+        },
+        {
+          "command": "devtool.tokens.set",
+          "when": "view == devtool.connections",
+          "group": "navigation"
+        },
+        {
+          "command": "devtool.openWorkbench",
+          "when": "view == devtool.tools",
+          "group": "navigation@0"
+        },
+        {
+          "command": "devtool.codeMap",
+          "when": "view == devtool.chat",
+          "group": "navigation"
         }
       ],
       "view/item/context": [
         {
           "command": "devtool.toggleFavorite",
           "when": "view == devtool.tools && viewItem =~ /devtool.tool/",
+          "group": "inline"
+        },
+        {
+          "command": "devtool.terminal.fix",
+          "when": "view == devtool.terminalIssues && viewItem == devtool.run",
+          "group": "inline"
+        },
+        {
+          "command": "devtool.conn.remove",
+          "when": "view == devtool.connections && viewItem == devtool.connection",
           "group": "inline"
         }
       ],
@@ -362,6 +476,14 @@
         },
         {
           "command": "devtool.file.jsonFormat",
+          "when": "false"
+        },
+        {
+          "command": "devtool.conn.open",
+          "when": "false"
+        },
+        {
+          "command": "devtool.conn.remove",
           "when": "false"
         }
       ],
@@ -585,12 +707,25 @@
         "key": "ctrl+alt+w",
         "mac": "cmd+alt+w",
         "when": "true"
+      },
+      {
+        "command": "devtool.terminal.fix",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f"
       }
     ],
     "viewsWelcome": [
       {
         "view": "devtool.tools",
         "contents": "Dev Tool is a toolbox for everyday developer tasks: diff, regex, JSON, encoding, generators and references.\n[Search tools](command:devtool.searchTools)\nSelect text in any editor and right-click to use Dev Tool actions on it."
+      },
+      {
+        "view": "devtool.terminalIssues",
+        "contents": "Errors and warnings from your terminal commands appear here."
+      },
+      {
+        "view": "devtool.connections",
+        "contents": "Save servers and databases that your agents can use.\n[Add SSH server](command:devtool.conn.addSsh)\n[Add database](command:devtool.conn.addDb)\n[Set GitHub, GitLab or Jira token](command:devtool.tokens.set)"
       }
     ],
     "submenus": [
@@ -602,7 +737,90 @@
         "id": "devtool.editor",
         "label": "Dev Tool"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Dev Tool",
+      "properties": {
+        "devtool.terminal.watch": {
+          "type": "boolean",
+          "default": true,
+          "description": "Record errors and warnings from terminal commands. Stays on this machine."
+        },
+        "devtool.ai.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to the Claude Code executable. Empty uses 'claude' from PATH."
+        },
+        "devtool.ai.codexPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to the Codex CLI executable. Empty uses 'codex' from PATH."
+        },
+        "devtool.ai.copilotPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to the Copilot CLI executable. Empty uses 'copilot' from PATH."
+        },
+        "devtool.ai.referenceFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "Folders outside this project that the agent may read for reference."
+        },
+        "devtool.ai.api.provider": {
+          "type": "string",
+          "enum": [
+            "anthropic",
+            "openai"
+          ],
+          "default": "anthropic",
+          "scope": "machine",
+          "description": "API format. 'openai' also covers OpenAI-compatible servers."
+        },
+        "devtool.ai.api.baseUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "API base URL ending in /v1. Empty uses the provider's own."
+        },
+        "devtool.ai.api.model": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Model id for the API agent."
+        },
+        "devtool.gitlab.url": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "GitLab address. Empty uses https://gitlab.com."
+        },
+        "devtool.jira.url": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Jira Cloud address, such as https://your-site.atlassian.net."
+        },
+        "devtool.jira.email": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Email of the Jira account that owns the API token."
+        },
+        "devtool.mcp.servers": {
+          "type": "object",
+          "default": {},
+          "scope": "machine",
+          "description": "Extra MCP servers for Claude Code and Copilot CLI, in mcpServers format. Codex uses its own config.toml."
+        }
+      }
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",
@@ -620,12 +838,19 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@types/node": "^20.0.0",
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "^1.93.0",
     "@vscode/vsce": "3.9.1",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "prettier": "3.9.10",
     "typescript": "^5.4.0",
     "typescript-eslint": "8.72.1"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Dev Tool can run coding CLIs and capture terminal output."
+    },
+    "virtualWorkspaces": false
   }
 }

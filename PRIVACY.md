@@ -2,15 +2,22 @@
 
 Dev Tool is built to keep your data on your computer.
 
-## What the extension does with your data
+## The toolbox
 
-- **Processes text and files locally.** Every tool runs inside VS Code on your machine. Input text, selections and files are never sent over the network.
-- **Makes no network requests.** The extension does not call any server, API, CDN or update service of its own. It cannot fetch remote content.
-- **Collects no telemetry.** It sends no usage data, crash reports or identifiers anywhere.
-- **Needs no account or API key.** Nothing to sign in to.
-- **Stores only two things, on your machine:** the tools you have marked as favourites, and the last few tools you opened. VS Code keeps these in its global storage. You can clear them with *Dev Tool: Clear Favourites and Recently Used*.
-- **Does not keep secrets.** The JWT signature check uses a secret you type for that one check. It is never saved, logged or sent anywhere.
-- **Reads files only when you ask.** File actions read the file you right-click. They never write to it. Files over 5 MB and binary files are refused.
+The diff, regex, JSON, encoding, generator and reference tools run on your machine and make no network requests. Files are read only when you ask; files over 5 MB and binary files are refused.
+
+## The AI workbench
+
+- **When data leaves your machine:** only when you press Send or Fix in terminal, or run *Fix Terminal Problem with Agent*. Your message and the attachments you chose go to the agent you picked (a coding CLI or an API endpoint), under that provider's terms. A CLI agent can also read files in your project and reference folders.
+- **Auto edit mode:** off unless you select it for a message. The CLI may then change project files without asking.
+- **Shared tools:** a server on 127.0.0.1, protected by a per-session token, lets CLI agents use your saved connections. It contacts your SSH hosts, databases, GitHub, GitLab and Jira only when an agent calls a tool. Passwords and service tokens are not handed to the agent. The local token is written to a config file in the extension's storage.
+- **Code index:** built in memory from your project and reference folders when an agent or the Code Map asks. Likely secret files are skipped and results are masked before an agent sees them.
+- **Full access mode:** off until you select and confirm it. The CLI then runs commands, including on saved servers, without asking.
+- **Terminal watcher:** on by default (`devtool.terminal.watch`). It keeps the last 20 commands in memory and writes error and warning lines to the *Dev Tool Terminal* log, which VS Code saves in its log folder.
+- **Secret masking:** common keys, tokens and passwords are masked in captured and attached text. This is best effort. It does not cover what you type in the chat box or files a CLI reads itself.
+- **Fix context file:** the latest one is kept in the extension's storage folder until the next fix.
+- **API keys:** kept in VS Code secret storage.
+- **No telemetry.**
 
 ## What is not covered
 
@@ -19,7 +26,7 @@ Dev Tool is built to keep your data on your computer.
 
 ## Changes
 
-Any change that would collect or send data will be announced in the changelog, and this file will be updated first.
+Any new way of collecting or sending data will be announced in the changelog, and this file will be updated first.
 
 ## Contact
 
