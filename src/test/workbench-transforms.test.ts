@@ -7,7 +7,10 @@ test("transform ids are unique and every transform has a label and group", () =>
   assert.equal(new Set(ids).size, ids.length);
   for (const t of TRANSFORMS) {
     assert.ok(t.label.length > 0);
-    assert.ok(["Encode", "Format", "Text", "Hash", "Escape", "Inspect"].includes(t.group), t.id);
+    assert.ok(
+      ["Encode", "Format", "Convert", "Compare", "Text", "Inspect", "Generate", "Hash", "Escape"].includes(t.group),
+      t.id
+    );
   }
 });
 
