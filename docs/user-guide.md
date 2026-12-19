@@ -237,6 +237,27 @@ There are no merge or promotion buttons: merge and promote on GitHub.
 ```
 
 The fingerprint is shown in each finding. Lines over 20,000 characters and files over 1 MB are skipped.
+## API Client
+
+An HTTP client that runs entirely on your machine. Open it from **Dev Tool: API Client - New Request**, from **API Client** in the Tools view (Developer Utilities), or by running **Import cURL from Clipboard**.
+
+- **Request:** choose the method, type the URL and fill the tabs. *Params* are added to the URL and percent-encoded. *Body* can be raw text, JSON (checked as you type), form-urlencoded, multipart (text fields and files) or a file. *Auth* offers Bearer, Basic and API key (header or query). Ctrl+Enter sends.
+- **Environments and variables:** use `{{name}}` anywhere. Pick an environment (for example dev or staging) at the top of the side list and press **Edit** to manage variables. Mark a variable **Secret** to keep its value in VS Code secret storage, never in settings, history or the collection file. Values can refer to other variables. Write `\{{name}}` for a literal `{{name}}`. Built-ins: `{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`. A missing variable stops the send with a message that lists every missing name.
+- **Before it is sent:** the line under the URL shows the final address with secret values hidden. A warning appears when a secret variable would go over plain http. Nothing is sent until you press Send (or run **Send Request** from a `.http` file).
+- **Settings tab:** timeout, follow redirects (up to 10, and credentials are dropped when a redirect leaves the original site) and **Verify TLS certificates**. Turning verification off is per request, shows a warning banner, and is carried into generated code.
+- **Response:** a status chip with an icon and a word (never colour alone), time and size. Bodies over 5 MB are cut off and marked *Truncated*. Views: JSON tree, formatted or raw JSON, pretty or raw HTML and XML, image preview, hex preview for binary. Tabs show headers, cookies and a timing breakdown (DNS, connect, TLS, wait, download, where available). **Save response** writes the bytes to a file. **Open in Toolbox** opens JSON in the Toolbox JSON view. HTML is always shown as text and never run.
+- **Import and copy:** **Import cURL** reads `-X -H -d --data-raw --data-binary --data-urlencode --json -F -u -k -L -G -I -A -e -b -m`, quotes, `
+Dev Tool stores only your favourites and recently used tools, in VS Code's global state on your machine. It has no settings to configure.
+
+## Troubleshooting
+
+- **Nothing happens when I click a tool:** open **View → Output** and choose *Dev Tool* or *Extension Host* in the list. Errors appear there.
+- **A shortcut does nothing:** check that another extension does not use the same key (Keyboard Shortcuts editor, search for the key).
+- **Markdown preview is missing:** Dev Tool uses VS Code's built-in Markdown extension. Check that it is enabled.
+...'` strings and line continuations. **Copy code** generates cURL, JavaScript fetch, axios, Python requests, PowerShell Invoke-RestMethod or C# HttpClient. The code contains your resolved values, including secrets, so do not share it.
+- **Collections and history:** **Save** stores a request in the side list, in folders. **Export** and **Import** use a JSON file (up to 5 MB, validated). History keeps the last 50 sent requests with status and time but without credentials or response bodies. Literal credentials in a request are not saved; use a secret variable.
+- **.http and .rest files:** requests are separated by `###`. Each has `METHOD url`, header lines, a blank line and a body. `@name = value` defines a file variable, `# comment` lines are ignored, `< ./file` sends a file as the body, and a line starting with `?` or `&` continues the URL. A **Send Request** CodeLens appears above each request, or run **Dev Tool: API Client - Send Request in This File**. If the request uses variables you confirm the resolved address first.
+- **Settings:** `devtool.http.storage` chooses global storage (default) or `.devtool/http/collections.json` in the workspace as readable JSON. `devtool.http.allowMetadataAddresses` (off by default, machine scope) lets requests reach link-local and cloud metadata addresses such as 169.254.169.254.
 
 ## Settings and data
 
