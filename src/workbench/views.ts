@@ -1,7 +1,7 @@
 // Structured results for the Toolbox views. Pure functions: the extension runs a transform and, for tools
 // with a purpose-built view, also builds the data that view needs. No VS Code imports.
 
-import { runTransform } from "./transforms";
+import { runTransform, findTransform } from "./transforms";
 import { viewSpecFor, relativeTime } from "./registry";
 import { formatJson, validateJson, positionToLineColumn } from "../tools/json/format";
 import { findJsonErrorOffset } from "./jsonLocate";
@@ -9,6 +9,7 @@ import { decodeJwt, DecodedJwt } from "../tools/developer/jwt";
 import { diffLines, diffSummary, unifiedDiff, DiffLine, DiffOptions } from "../tools/text/diff";
 import { compareJson, JsonChange } from "../tools/json/compare";
 import { timestampToDate, dateToTimestamp, formatInZone } from "../tools/encoding/timestamps";
+import { magicDecode, describeChain, MagicStop } from "./magic";
 
 export type Options = Record<string, string | boolean>;
 
@@ -51,6 +52,14 @@ export type ToolView =
       weekday: string;
       unit: string;
       zones: { zone: string; value: string }[];
+    }
+  | {
+      kind: "magic";
+      chain: string; // "Base64 decode > URL decode > JSON"
+      steps: { op: string; toolId: string; toolLabel: string; input: string; output: string; clipped: boolean }[];
+      stopped: MagicStop;
+      note: string;
+      finalKind: "json" | "text";
     }
   | { kind: "chips"; chips: Chip[] };
 
@@ -326,6 +335,8 @@ function buildView(
       const r = dateToTimestamp(trimmed);
       return r.ok ? buildTimestampView(new Date(r.value.milliseconds), "milliseconds", now) : undefined;
     }
+    case "magic":
+      return buildMagicView(input);
     case "chips": {
       const chips = chipsFor(id, input, text);
       return chips && text ? { kind: "chips", chips } : undefined;
@@ -333,6 +344,42 @@ function buildView(
     default:
       return undefined;
   }
+}
+
+const STOP_NOTES: Record<MagicStop, string> = {
+  done: "Stopped: nothing left to decode.",
+  depth: "Stopped at the depth limit of 5 steps. Run Magic again on the result to go further.",
+  binary: "Stopped: the next step would give binary data, not readable text.",
+  loop: "Stopped: the next step would repeat an earlier result.",
+  nothing: "No encoded layers found. The text is left as it is."
+};
+
+export function buildMagicView(input: string): Extract<ToolView, { kind: "magic" }> {
+  const r = magicDecode(input);
+  let previous = input;
+  const steps = r.steps.map((s) => {
+    const row = {
+      op: s.op,
+      toolId: s.toolId,
+      toolLabel: findTransform(s.toolId)?.label ?? s.toolId,
+      input: clip(previous, 20000),
+      output: clip(s.output, 20000),
+      clipped: previous.length > 20000 || s.output.length > 20000
+    };
+    previous = s.output;
+    return row;
+  });
+  return {
+    kind: "magic",
+    chain: describeChain(r),
+    steps,
+    stopped: r.stopped,
+    note:
+      steps.length === 0 && r.finalKind === "json"
+        ? "Already valid JSON, so there are no encoded layers."
+        : STOP_NOTES[r.stopped],
+    finalKind: r.finalKind
+  };
 }
 
 function diffOptions(options: Options): DiffOptions {

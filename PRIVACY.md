@@ -6,6 +6,10 @@ Dev Tool is built to keep your data on your computer.
 
 The diff, regex, JSON, encoding, generator and reference tools run on your machine and make no network requests. Files are read only when you ask; files over 5 MB and binary files are refused.
 
+## Smart detection and the clipboard
+
+Smart detection, Magic decode and recipes run on your machine and make no network requests. Dev Tool reads the clipboard only in two cases: when you run *Dev Tool: Smart Paste (Detect Clipboard)*, or *Run Recipe on Selection or Clipboard* with no selection, and when you turn on `devtool.magic.watchClipboard`, which is off by default. With that setting on, the clipboard is read each time you switch to the open Toolbox, and only a short description of what it looks like is shown; the text is used only if you press *Use clipboard*. Saved recipes are kept in VS Code's global state on your machine and contain tool names and options, not your input text.
+
 ## The AI workbench
 
 - **When data leaves your machine:** only when you press Send or Fix in terminal, or run *Fix Terminal Problem with Agent*. Your message and the attachments you chose go to the agent you picked (a coding CLI or an API endpoint), under that provider's terms. A CLI agent can also read files in your project and reference folders.

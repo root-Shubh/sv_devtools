@@ -2,7 +2,8 @@
 // remote files. Rules for editing it: no template literals and no dollar-brace sequences inside the string,
 // and every piece of user data goes into the page with textContent, never innerHTML.
 
-import { fuzzyScore, rankTools, relativeTime, ToolMeta } from "./registry";
+import { fuzzyScore, rankTools, relativeTime, isToolQuery, ToolMeta } from "./registry";
+import type { Recipe } from "./recipes";
 
 export interface ClientData {
   meta: ToolMeta[];
@@ -10,6 +11,9 @@ export interface ClientData {
   initialInput: string;
   favorites: string[];
   recent: string[];
+  recipes: { saved: Recipe[]; builtIn: Recipe[] };
+  initialRecipe?: Recipe;
+  initialExtra?: string;
 }
 
 export function jsonForScript(value: unknown): string {
@@ -24,11 +28,12 @@ export function buildClientScript(data: ClientData): string {
   ${fuzzyScore.toString()}
   ${rankTools.toString()}
   ${relativeTime.toString()}
+  ${isToolQuery.toString()}
 
   var meta = DATA.meta;
   var favorites = DATA.favorites.slice();
   var recent = DATA.recent.slice();
-  var GROUP_ORDER = ['Format', 'Compare', 'Convert', 'Encode', 'Inspect', 'Generate', 'Text', 'Hash', 'Escape'];
+  var GROUP_ORDER = ['Magic', 'Format', 'Compare', 'Convert', 'Encode', 'Inspect', 'Generate', 'Text', 'Hash', 'Escape'];
   var ICONS = {
     check: 'M3 8.5l3.2 3L13 4.5',
     x: 'M4 4l8 8M12 4l-8 8',
@@ -37,7 +42,11 @@ export function buildClientScript(data: ClientData): string {
     star: 'M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.5 4.2 13.6l.7-4.3-3.1-3 4.3-.6z',
     chev: 'M6 3.5l4.5 4.5L6 12.5',
     copy: 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7',
-    search: 'M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM11 11l3.5 3.5'
+    search: 'M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM11 11l3.5 3.5',
+    up: 'M8 13V3M4 7l4-4 4 4',
+    down: 'M8 3v10M4 9l4 4 4-4',
+    plus: 'M8 3v10M3 8h10',
+    wand: 'M3 13L11 5M10 2v3M8.5 3.5h3M13 7v2M12 8h2'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -47,6 +56,8 @@ export function buildClientScript(data: ClientData): string {
   var toolId = '', optState = {}, latest = null, timer = null, jsonMode = 'tree';
   var scrim = $('scrim'), barInput = $('bar-input'), barList = $('bar-list');
   var ranked = [], sel = 0, lastFocus = null;
+  var recipes = DATA.recipes, recipeState = { name: '', picked: '', steps: [] }, stepOpen = {}, importOpen = false;
+  var detectSeq = 0, detected = [], barFull = null, barPreview = '', hintSeq = 0, hintEl = $('hint');
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -162,7 +173,8 @@ export function buildClientScript(data: ClientData): string {
     $('again').hidden = !t.generator;
     $('fav').setAttribute('aria-pressed', String(isFav(id)));
     jsonMode = 'tree';
-    drawOptions(t);
+    if (id === 'recipe') drawRecipeBar(); else drawOptions(t);
+    hintEl.hidden = true;
     drawRail();
     if (mark) {
       recent = [id].concat(recent.filter(function (r) { return r !== id; })).slice(0, 8);
@@ -177,6 +189,7 @@ export function buildClientScript(data: ClientData): string {
     timer = setTimeout(function () {
       var t = current();
       if (!t) return;
+      if (toolId === 'recipe') { vscode.postMessage({ type: 'recipeRun', input: input.value, steps: recipeState.steps }); return; }
       vscode.postMessage({ type: 'transform', id: toolId, input: input.value, extra: t.extra ? extra.value : '', options: optState[toolId] || {} });
     }, now ? 0 : 150);
   }
@@ -192,6 +205,8 @@ export function buildClientScript(data: ClientData): string {
   }
   function setStats(r) {
     var parts = [];
+    var count = r && r.steps !== undefined ? r.steps : r && r.view && r.view.kind === 'magic' ? r.view.steps.length : undefined;
+    if (count !== undefined) parts.push(count + (count === 1 ? ' step' : ' steps'));
     if (r && r.ms !== undefined) parts.push(r.ms + ' ms');
     if (r && r.inputBytes !== undefined) parts.push('in ' + fmtBytes(r.inputBytes));
     if (r && r.outputBytes !== undefined) parts.push('out ' + fmtBytes(r.outputBytes));
@@ -481,12 +496,347 @@ export function buildClientScript(data: ClientData): string {
     else if (v && v.kind === 'jwt') showJwt(v);
     else if (v && v.kind === 'timestamp') showTimestamp(v);
     else if (v && v.kind === 'chips') showChips(v);
+    else if (v && v.kind === 'magic') showMagic(v);
     else if (v && v.kind === 'diff') showDiff(v);
     else if (v && v.kind === 'jsondiff') showJsonDiff(v);
     else showPlain(r.text);
     $('out-count').textContent = r.text ? r.text.length + ' chars' : '';
     setStatus(r.text ? 'Ready' : 'Nothing to show yet', r.text ? 'okc' : '');
     setStats(r);
+  }
+
+  // ---- Magic view ----
+  function toolById(id) { return meta.filter(function (t) { return t.id === id; })[0]; }
+  function openToolWith(id, text, extraText) {
+    input.value = text;
+    extra.value = extraText || '';
+    choose(id, true);
+    input.focus();
+  }
+  function showMagic(v) {
+    resultEl.className = 'result';
+    resultEl.textContent = '';
+    var cards = el('div', 'cards');
+    var head = el('div');
+    var chain = el('div', 'chain');
+    if (!v.steps.length) chain.appendChild(chipEl('info', 'info', 'No layers found'));
+    v.steps.forEach(function (s, i) {
+      if (i) chain.appendChild(el('span', 'sep', '>'));
+      chain.appendChild(chipEl('ok', 'check', s.op));
+    });
+    if (v.steps.length && v.finalKind === 'json') {
+      chain.appendChild(el('span', 'sep', '>'));
+      chain.appendChild(chipEl('info', 'info', 'JSON'));
+    }
+    head.appendChild(chain);
+    head.appendChild(el('p', 'sub', v.note));
+    cards.appendChild(card('Chain', head));
+    v.steps.forEach(function (s, i) {
+      var body = el('div');
+      var open = button('btn', 'Open in ' + s.toolLabel);
+      open.disabled = s.clipped;
+      open.title = s.clipped ? 'This step is too long to hand over from here.' : 'Open the text this step started from in ' + s.toolLabel;
+      open.addEventListener('click', function () { openToolWith(s.toolId, s.input, ''); });
+      body.appendChild(pre(s.output));
+      var bar = el('div', 'steprow');
+      bar.appendChild(open);
+      body.appendChild(bar);
+      cards.appendChild(card((i + 1) + '. ' + s.op, body, s.clipped ? undefined : s.output));
+    });
+    resultEl.appendChild(cards);
+  }
+
+  // ---- Recipes ----
+  function textBytes(s) { return new TextEncoder().encode(s).length; }
+  function copySteps() {
+    return recipeState.steps.map(function (s) {
+      var o = { id: s.id, enabled: s.enabled !== false };
+      if (s.extra) o.extra = s.extra;
+      if (s.options) o.options = s.options;
+      return o;
+    });
+  }
+  function setRecipe(r, picked) {
+    recipeState.name = r.name;
+    recipeState.picked = picked || '';
+    recipeState.steps = r.steps.map(function (s) {
+      return { id: s.id, enabled: s.enabled !== false, extra: s.extra || '', options: s.options ? JSON.parse(JSON.stringify(s.options)) : undefined };
+    });
+    stepOpen = {};
+  }
+  function loadRecipe(value) {
+    if (value === '') { setRecipe({ name: '', steps: [] }, ''); }
+    else {
+      var list = value.charAt(0) === 'b' ? recipes.builtIn : recipes.saved;
+      var name = value.slice(2);
+      var found = list.filter(function (r) { return r.name === name; })[0];
+      if (!found) return;
+      setRecipe(found, value);
+      if (value.charAt(0) === 'b') recipeState.name = found.name + ' (copy)';
+    }
+    drawRecipeBar();
+    request(true);
+  }
+  function field(tag, id, label) {
+    var f = el(tag, 'field');
+    f.id = id;
+    f.setAttribute('aria-label', label);
+    return f;
+  }
+  function drawRecipeBar() {
+    optionsEl.textContent = '';
+    var pick = field('select', 'rc-pick', 'Recipe');
+    var none = el('option', '', 'New recipe');
+    none.value = '';
+    pick.appendChild(none);
+    [['Built-in', 'b', recipes.builtIn], ['Saved', 's', recipes.saved]].forEach(function (g) {
+      if (!g[2].length) return;
+      var og = el('optgroup');
+      og.label = g[0];
+      g[2].forEach(function (r) { var o = el('option', '', r.name); o.value = g[1] + ':' + r.name; og.appendChild(o); });
+      pick.appendChild(og);
+    });
+    pick.value = recipeState.picked;
+    pick.addEventListener('change', function () { loadRecipe(pick.value); });
+    optionsEl.appendChild(pick);
+
+    var name = field('input', 'rc-name', 'Recipe name');
+    name.type = 'text';
+    name.maxLength = 60;
+    name.placeholder = 'Recipe name';
+    name.value = recipeState.name;
+    name.addEventListener('input', function () { recipeState.name = name.value; });
+    optionsEl.appendChild(name);
+
+    var saved = recipeState.picked.charAt(0) === 's';
+    var save = button('btn primary', 'Save');
+    save.addEventListener('click', function () { vscode.postMessage({ type: 'recipeSave', name: recipeState.name, steps: copySteps() }); });
+    var rename = button('btn', 'Rename');
+    rename.disabled = !saved;
+    rename.addEventListener('click', function () { vscode.postMessage({ type: 'recipeRename', from: recipeState.picked.slice(2), to: recipeState.name }); });
+    var del = button('btn', 'Delete');
+    del.disabled = !saved;
+    del.addEventListener('click', function () { vscode.postMessage({ type: 'recipeDelete', name: recipeState.picked.slice(2) }); });
+    var exp = button('btn', 'Export');
+    exp.title = 'Copy the recipe as JSON text';
+    exp.addEventListener('click', function () { vscode.postMessage({ type: 'recipeExport', name: recipeState.name || 'Recipe', steps: copySteps() }); });
+    var imp = button('btn', 'Import');
+    imp.title = 'Paste recipe JSON text';
+    imp.addEventListener('click', function () { importOpen = !importOpen; request(true); });
+    [save, rename, del, exp, imp].forEach(function (b) { optionsEl.appendChild(b); });
+
+    var add = field('select', 'rc-add', 'Transform to add');
+    var groups = {};
+    meta.forEach(function (t) {
+      if (t.id === 'recipe') return;
+      (groups[t.group] = groups[t.group] || []).push(t);
+    });
+    GROUP_ORDER.forEach(function (g) {
+      if (!groups[g]) return;
+      var og = el('optgroup');
+      og.label = g;
+      groups[g].forEach(function (t) { var o = el('option', '', t.label); o.value = t.id; og.appendChild(o); });
+      add.appendChild(og);
+    });
+    optionsEl.appendChild(add);
+    var addBtn = button('btn', 'Add step', 'plus');
+    addBtn.addEventListener('click', function () {
+      recipeState.steps.push({ id: add.value, enabled: true, extra: '', options: undefined });
+      request(true);
+    });
+    optionsEl.appendChild(addBtn);
+  }
+
+  function moveStep(i, to) {
+    var s = recipeState.steps.splice(i, 1)[0];
+    recipeState.steps.splice(to, 0, s);
+    stepOpen = {};
+    request(true);
+  }
+
+  function stepStatusChip(rs) {
+    if (rs.status === 'ok') return chipEl('ok', 'check', rs.ms + ' ms, ' + rs.chars + ' chars');
+    if (rs.status === 'error') return chipEl('err', 'x', 'Failed');
+    if (rs.status === 'skipped') return chipEl('info', 'info', 'Skipped');
+    return chipEl('', 'info', 'Not run');
+  }
+
+  function stepCard(rs, i) {
+    var st = recipeState.steps[i];
+    var t = toolById(st.id);
+    var label = t ? t.label : st.id;
+    var box = el('section', 'step' + (rs.status === 'error' ? ' bad' : '') + (st.enabled ? '' : ' off'));
+    box.setAttribute('aria-label', 'Step ' + (i + 1) + ', ' + label);
+    var head = el('div', 'shead');
+    head.appendChild(el('span', 'n num', String(i + 1)));
+    head.appendChild(el('span', 'nm', label));
+    head.appendChild(stepStatusChip(rs));
+    var ctl = el('span', 'ctl');
+    var on = el('label', 'opt');
+    var cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = st.enabled;
+    cb.setAttribute('aria-label', 'Run step ' + (i + 1) + ': ' + label);
+    cb.addEventListener('change', function () { st.enabled = cb.checked; request(true); });
+    on.appendChild(cb);
+    on.appendChild(document.createTextNode('On'));
+    ctl.appendChild(on);
+    var up = button('btn icon', '', 'up');
+    up.setAttribute('aria-label', 'Move step ' + (i + 1) + ' up');
+    up.disabled = i === 0;
+    up.addEventListener('click', function () { moveStep(i, i - 1); });
+    var down = button('btn icon', '', 'down');
+    down.setAttribute('aria-label', 'Move step ' + (i + 1) + ' down');
+    down.disabled = i === recipeState.steps.length - 1;
+    down.addEventListener('click', function () { moveStep(i, i + 1); });
+    var rm = button('btn icon', '', 'x');
+    rm.setAttribute('aria-label', 'Remove step ' + (i + 1));
+    rm.addEventListener('click', function () { recipeState.steps.splice(i, 1); stepOpen = {}; request(true); });
+    [up, down, rm].forEach(function (b) { ctl.appendChild(b); });
+    head.appendChild(ctl);
+    box.appendChild(head);
+
+    var fields = el('div', 'sfields');
+    if (t && t.extra) {
+      var x = el('input', 'field');
+      x.type = 'text';
+      x.placeholder = t.extra;
+      x.value = st.extra || '';
+      x.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + t.extra);
+      x.setAttribute('data-k', 'x' + i);
+      x.addEventListener('input', function () { st.extra = x.value; request(false); });
+      fields.appendChild(x);
+    }
+    ((t && t.options) || []).forEach(function (o) {
+      st.options = st.options || {};
+      var val = st.options[o.id] === undefined ? o['default'] : st.options[o.id];
+      if (o.type === 'choice') {
+        var sel2 = el('select', 'field');
+        sel2.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + o.label);
+        o.choices.forEach(function (c) { var op = el('option', '', o.label + ': ' + c.label); op.value = c.value; sel2.appendChild(op); });
+        sel2.value = String(val);
+        sel2.addEventListener('change', function () { st.options[o.id] = sel2.value; request(true); });
+        fields.appendChild(sel2);
+      } else {
+        var lab = el('label', 'opt');
+        var box2 = el('input');
+        box2.type = 'checkbox';
+        box2.checked = !!val;
+        box2.addEventListener('change', function () { st.options[o.id] = box2.checked; request(true); });
+        lab.appendChild(box2);
+        lab.appendChild(document.createTextNode(o.label));
+        fields.appendChild(lab);
+      }
+    });
+    if (fields.children.length) box.appendChild(fields);
+
+    if (rs.status === 'error') {
+      var err = el('div', 'serr');
+      err.appendChild(icon('x'));
+      err.appendChild(document.createTextNode(rs.message));
+      box.appendChild(err);
+    } else if (rs.status === 'ok') {
+      var tog = button('tog', 'Output');
+      var shown = !!stepOpen[i];
+      tog.setAttribute('aria-expanded', String(shown));
+      tog.insertBefore(icon('chev'), tog.firstChild);
+      var out = el('div', 'sout');
+      out.hidden = !shown;
+      out.appendChild(pre(rs.output || '(empty)'));
+      if (rs.truncated) out.appendChild(el('div', 'sub', 'Showing the first ' + rs.output.length + ' of ' + rs.chars + ' characters.'));
+      tog.addEventListener('click', function () {
+        stepOpen[i] = !stepOpen[i];
+        tog.setAttribute('aria-expanded', String(!!stepOpen[i]));
+        out.hidden = !stepOpen[i];
+      });
+      box.appendChild(tog);
+      box.appendChild(out);
+    }
+    return box;
+  }
+
+  function renderRecipe(run) {
+    var ae = document.activeElement;
+    var key = ae && ae.getAttribute ? ae.getAttribute('data-k') : null;
+    var pos = ae && ae.selectionStart !== undefined ? ae.selectionStart : null;
+    outTools.textContent = '';
+    resultEl.className = 'result';
+    resultEl.textContent = '';
+    latest = { ok: run.ok, text: run.output, message: run.message || '', ms: run.totalMs, steps: run.steps.length, inputBytes: textBytes(input.value), outputBytes: textBytes(run.output) };
+    var list = el('div', 'cards');
+    if (importOpen) {
+      var body = el('div', 'importbox');
+      var ta = el('textarea');
+      ta.id = 'rc-import';
+      ta.rows = 6;
+      ta.spellcheck = false;
+      ta.placeholder = 'Paste recipe JSON here';
+      ta.setAttribute('aria-label', 'Recipe JSON');
+      var go = button('btn primary', 'Import recipe');
+      go.addEventListener('click', function () { vscode.postMessage({ type: 'recipeImport', text: ta.value }); });
+      var cancel = button('btn', 'Cancel');
+      cancel.addEventListener('click', function () { importOpen = false; request(true); });
+      var row = el('div', 'steprow');
+      row.appendChild(go);
+      row.appendChild(cancel);
+      body.appendChild(ta);
+      body.appendChild(row);
+      list.appendChild(card('Import a recipe', body));
+    }
+    if (!recipeState.steps.length) {
+      list.appendChild(el('div', 'empty', 'Add a step to build a recipe, or pick a built-in one above. Steps run top to bottom and each feeds the next.'));
+    }
+    run.steps.forEach(function (rs, i) { list.appendChild(stepCard(rs, i)); });
+    if (recipeState.steps.length) {
+      var fin = el('div');
+      var summary = el('div', 'chiprow');
+      if (run.ok) summary.appendChild(chipEl('ok', 'check', 'Recipe finished'));
+      else summary.appendChild(chipEl('err', 'x', 'Stopped at step ' + (run.failedAt + 1)));
+      fin.appendChild(summary);
+      fin.appendChild(pre(run.output || '(empty)'));
+      list.appendChild(card(run.ok ? 'Result' : 'Last good output', fin, run.output));
+    }
+    resultEl.appendChild(list);
+    $('out-count').textContent = run.output ? run.output.length + ' chars' : '';
+    if (run.ok) setStatus('Ran ' + run.steps.filter(function (s) { return s.status === 'ok'; }).length + ' of ' + run.steps.length + ' steps', 'okc');
+    else setStatus('Step ' + (run.failedAt + 1) + ' failed: ' + run.message, 'err');
+    setStats(latest);
+    if (key) {
+      var again = resultEl.querySelector('[data-k="' + key + '"]');
+      if (again) { again.focus(); if (pos !== null && again.setSelectionRange) again.setSelectionRange(pos, pos); }
+    }
+  }
+
+  // ---- Suggestion strip ----
+  function showHint(text, actionLabel, action) {
+    hintEl.textContent = '';
+    hintEl.appendChild(icon('info'));
+    hintEl.appendChild(el('span', 'ht', text));
+    var go = button('btn primary', actionLabel);
+    go.addEventListener('click', function () { hintEl.hidden = true; action(); });
+    var no = button('btn icon', '', 'x');
+    no.setAttribute('aria-label', 'Dismiss suggestion');
+    no.addEventListener('click', function () { hintEl.hidden = true; });
+    hintEl.appendChild(go);
+    hintEl.appendChild(no);
+    hintEl.hidden = false;
+  }
+  function applyCandidate(d, text) {
+    openToolWith(d.toolId, d.input !== undefined ? d.input : text, d.extra);
+  }
+  function onDetected(msg) {
+    if (msg.target === 'bar') {
+      if (msg.seq !== detectSeq || !barOpen()) return;
+      detected = msg.candidates;
+      sel = 0;
+      drawBar();
+    } else if (msg.seq === hintSeq && msg.candidates.length) {
+      var d = msg.candidates[0];
+      if (d.confidence >= 0.75 && d.toolId !== toolId) {
+        var text = input.value;
+        showHint('Looks like: ' + d.reason + '.', 'Open ' + d.label, function () { applyCandidate(d, text); });
+      }
+    }
   }
 
   // ---- Command bar ----
@@ -496,6 +846,9 @@ export function buildClientScript(data: ClientData): string {
     scrim.hidden = false;
     barInput.value = '';
     sel = 0;
+    barFull = null;
+    detected = [];
+    detectSeq++;
     drawBar();
     barInput.focus();
   }
@@ -504,7 +857,10 @@ export function buildClientScript(data: ClientData): string {
     if (restore && lastFocus && lastFocus.focus) lastFocus.focus();
   }
   function drawBar() {
-    ranked = rankTools(meta, barInput.value, favorites, recent);
+    var text = barText();
+    var query = barFull !== null || text.length > 40 ? '' : barInput.value;
+    var found = detected.map(function (d) { return { tool: toolById(d.toolId), section: 'Detected', det: d }; }).filter(function (x) { return x.tool; });
+    ranked = found.concat(rankTools(meta, query, favorites, recent));
     if (sel >= ranked.length) sel = Math.max(0, ranked.length - 1);
     barList.textContent = '';
     var section = '';
@@ -519,15 +875,21 @@ export function buildClientScript(data: ClientData): string {
       li.id = 'opt-' + i;
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', String(i === sel));
-      li.appendChild(el('span', 'nm', r.tool.label));
-      li.appendChild(el('span', 'tag', r.tool.group));
-      li.appendChild(el('span', 'hn', r.tool.hint || ''));
+      if (r.det) {
+        li.appendChild(el('span', 'nm', 'Detected: ' + r.det.reason));
+        li.appendChild(el('span', 'tag', r.tool.label));
+        li.appendChild(el('span', 'hn', Math.round(r.det.confidence * 100) + '% sure'));
+      } else {
+        li.appendChild(el('span', 'nm', r.tool.label));
+        li.appendChild(el('span', 'tag', r.tool.group));
+        li.appendChild(el('span', 'hn', r.tool.hint || ''));
+      }
       if (isFav(r.tool.id)) li.appendChild(icon('star', true));
       li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; markSel(false); } });
       li.addEventListener('click', function () { pick(i); });
       barList.appendChild(li);
     });
-    if (!ranked.length) barList.appendChild(el('li', 'none', 'No tool matches "' + barInput.value + '".'));
+    if (!ranked.length) barList.appendChild(el('li', 'none', 'No tool matches "' + barInput.value.slice(0, 60) + '".'));
     barInput.setAttribute('aria-activedescendant', ranked.length ? 'opt-' + sel : '');
   }
   function markSel(scroll) {
@@ -538,10 +900,13 @@ export function buildClientScript(data: ClientData): string {
   }
   function pick(i) {
     if (!ranked[i]) return;
-    var id = ranked[i].tool.id;
+    var r = ranked[i];
+    var text = barText();
     closeBar(false);
-    choose(id, true);
-    input.focus();
+    // Detected rows, and any tool picked after pasting text, take the pasted text with them.
+    if (r.det) openToolWith(r.tool.id, r.det.input !== undefined ? r.det.input : text, r.det.extra);
+    else if (barFull !== null) openToolWith(r.tool.id, text, '');
+    else { choose(r.tool.id, true); input.focus(); }
   }
   function toggleFav(id) {
     favorites = isFav(id) ? favorites.filter(function (f) { return f !== id; }) : favorites.concat([id]);
@@ -549,7 +914,28 @@ export function buildClientScript(data: ClientData): string {
     $('fav').setAttribute('aria-pressed', String(isFav(toolId)));
     drawRail();
   }
-  barInput.addEventListener('input', function () { sel = 0; drawBar(); });
+  function barText() { return barFull !== null ? barFull : barInput.value; }
+  function onBarInput() {
+    if (barFull !== null && barInput.value !== barPreview) barFull = null;
+    var text = barText();
+    sel = 0;
+    detected = [];
+    detectSeq++;
+    if (text.trim().length > 3 && !isToolQuery(text, meta)) vscode.postMessage({ type: 'detect', text: text, seq: detectSeq, target: 'bar' });
+    drawBar();
+  }
+  barInput.addEventListener('input', onBarInput);
+  // A single-line box would flatten pasted lines, so pasted multi-line text is kept whole and shown as a preview.
+  barInput.addEventListener('paste', function (e) {
+    var t = e.clipboardData && e.clipboardData.getData('text');
+    if (!t || (t.length <= 120 && !/[\r\n]/.test(t))) return;
+    e.preventDefault();
+    var line = t.split(/\r?\n/)[0];
+    barFull = t;
+    barPreview = line.slice(0, 60) + '  ... (' + t.length + ' chars pasted)';
+    barInput.value = barPreview;
+    onBarInput();
+  });
   barInput.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (ranked.length) { sel = (sel + 1) % ranked.length; markSel(true); } }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (ranked.length) { sel = (sel - 1 + ranked.length) % ranked.length; markSel(true); } }
@@ -575,6 +961,13 @@ export function buildClientScript(data: ClientData): string {
 
   // ---- Wiring ----
   input.addEventListener('input', function () { request(false); });
+  input.addEventListener('paste', function () {
+    setTimeout(function () {
+      if (input.value.trim().length < 4) return;
+      hintSeq++;
+      vscode.postMessage({ type: 'detect', text: input.value, seq: hintSeq, target: 'hint' });
+    }, 0);
+  });
   extra.addEventListener('input', function () { request(false); });
   picker.addEventListener('change', function () { choose(picker.value, true); });
   $('again').addEventListener('click', function () { request(true); });
@@ -597,15 +990,29 @@ export function buildClientScript(data: ClientData): string {
   window.addEventListener('message', function (event) {
     var msg = event.data;
     if (msg.type === 'result') render(msg.result);
+    else if (msg.type === 'recipeResult') { if (toolId === 'recipe') renderRecipe(msg.run); }
+    else if (msg.type === 'recipes') {
+      recipes = msg.recipes;
+      if (msg.select) recipeState.picked = 's:' + msg.select;
+      else if (recipeState.picked.charAt(0) === 's' && !recipes.saved.some(function (r) { return 's:' + r.name === recipeState.picked; })) recipeState.picked = '';
+      if (toolId === 'recipe') drawRecipeBar();
+    }
+    else if (msg.type === 'recipeImported') { setRecipe(msg.recipe, ''); importOpen = false; if (toolId === 'recipe') { drawRecipeBar(); request(true); } else choose('recipe', true); }
+    else if (msg.type === 'detected') onDetected(msg);
+    else if (msg.type === 'clipboardHint') showHint('The clipboard looks like ' + msg.reason + '.', 'Use clipboard', function () { vscode.postMessage({ type: 'useClipboard' }); });
     else if (msg.type === 'status') setStatus(msg.message, msg.error ? 'err' : 'okc');
     else if (msg.type === 'state') { favorites = msg.favorites; recent = msg.recent; drawRail(); $('fav').setAttribute('aria-pressed', String(isFav(toolId))); }
     else if (msg.type === 'init') {
-      if (msg.input) input.value = msg.input;
-      if (msg.tool) choose(msg.tool, true); else request(true);
+      if (msg.input !== undefined) input.value = msg.input;
+      if (msg.extra !== undefined) extra.value = msg.extra;
+      if (msg.recipe) { setRecipe(msg.recipe, ''); choose('recipe', true); }
+      else if (msg.tool) choose(msg.tool, true); else request(true);
     }
   });
 
   input.value = DATA.initialInput;
+  extra.value = DATA.initialExtra || '';
+  if (DATA.initialRecipe) setRecipe(DATA.initialRecipe, '');
   choose(DATA.initialTool, false);
   input.focus();
 })();`;

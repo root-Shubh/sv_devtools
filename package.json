@@ -313,6 +313,17 @@
         "icon": "$(tools)"
       },
       {
+        "command": "devtool.magicClipboard",
+        "title": "Dev Tool: Smart Paste (Detect Clipboard)",
+        "category": "Dev Tool",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "devtool.runRecipe",
+        "title": "Dev Tool: Run Recipe on Selection or Clipboard",
+        "category": "Dev Tool"
+      },
+      {
         "command": "devtool.file.dataUri",
         "title": "Dev Tool: Image to Data URI",
         "category": "Dev Tool"
@@ -744,6 +755,12 @@
         "when": "true"
       },
       {
+        "command": "devtool.magicClipboard",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "true"
+      },
+      {
         "command": "devtool.terminal.fix",
         "key": "ctrl+alt+f",
         "mac": "cmd+alt+f"
@@ -776,6 +793,11 @@
     "configuration": {
       "title": "Dev Tool",
       "properties": {
+        "devtool.magic.watchClipboard": {
+          "type": "boolean",
+          "default": false,
+          "description": "When the Toolbox is open and you switch to it, read the clipboard and suggest the right tool if it recognises the text. Off by default: the clipboard is never read unless you run Smart Paste or turn this on. Nothing is sent anywhere."
+        },
         "devtool.terminal.watch": {
           "type": "boolean",
           "default": true,

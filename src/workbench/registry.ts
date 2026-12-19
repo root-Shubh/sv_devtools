@@ -7,7 +7,7 @@
 
 import { TRANSFORMS, Transform } from "./transforms";
 
-export type ResultKind = "text" | "json" | "jwt" | "diff" | "jsondiff" | "timestamp" | "chips";
+export type ResultKind = "text" | "json" | "jwt" | "diff" | "jsondiff" | "timestamp" | "chips" | "magic" | "recipe";
 
 export type ToolOption =
   | { id: string; label: string; type: "choice"; choices: { value: string; label: string }[]; default: string }
@@ -48,7 +48,9 @@ export const TOOL_VIEWS: Readonly<Record<string, ViewSpec>> = {
   "base64-encode": { result: "chips" },
   "base64-decode": { result: "chips" },
   "url-encode": { result: "chips" },
-  "url-decode": { result: "chips" }
+  "url-decode": { result: "chips" },
+  magic: { result: "magic" },
+  recipe: { result: "recipe" }
 };
 
 export function viewSpecFor(id: string): ViewSpec {
@@ -164,6 +166,19 @@ export function rankTools(
   });
   scored.sort((a, b) => b.score - a.score || a.order - b.order);
   return scored.map((s) => ({ tool: s.tool, section: "Results" }));
+}
+
+// True when the text reads like a search for a tool (it appears inside a tool name, id or group), so the command bar
+// should not try to detect what the text is. Long text is never a tool search.
+export function isToolQuery(query: string, tools: { id: string; label: string; group: string }[]): boolean {
+  const q = query.trim().toLowerCase();
+  if (q.length === 0) return true;
+  if (q.length > 40) return false;
+  for (const t of tools) {
+    if (t.label.toLowerCase().indexOf(q) >= 0 || t.id.toLowerCase().indexOf(q) >= 0 || t.group.toLowerCase() === q)
+      return true;
+  }
+  return false;
 }
 
 // "in 5 hours", "3 days ago", "just now". Whole units, rounded down.
