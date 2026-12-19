@@ -6,8 +6,22 @@
 // runs in the panel is the code that is unit tested.
 
 import { TRANSFORMS, Transform } from "./transforms";
+import { LAB_VIEWS } from "../lab/options";
 
-export type ResultKind = "text" | "json" | "jwt" | "diff" | "jsondiff" | "timestamp" | "chips" | "magic" | "recipe";
+export type ResultKind =
+  | "text"
+  | "json"
+  | "jwt"
+  | "diff"
+  | "jsondiff"
+  | "timestamp"
+  | "chips"
+  | "magic"
+  | "recipe"
+  | "color"
+  | "palette"
+  | "tokens"
+  | "table";
 
 export type ToolOption =
   | { id: string; label: string; type: "choice"; choices: { value: string; label: string }[]; default: string }
@@ -50,7 +64,8 @@ export const TOOL_VIEWS: Readonly<Record<string, ViewSpec>> = {
   "url-encode": { result: "chips" },
   "url-decode": { result: "chips" },
   magic: { result: "magic" },
-  recipe: { result: "recipe" }
+  recipe: { result: "recipe" },
+  ...LAB_VIEWS
 };
 
 export function viewSpecFor(id: string): ViewSpec {

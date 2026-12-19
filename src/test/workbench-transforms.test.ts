@@ -8,9 +8,20 @@ test("transform ids are unique and every transform has a label and group", () =>
   for (const t of TRANSFORMS) {
     assert.ok(t.label.length > 0);
     assert.ok(
-      ["Encode", "Format", "Convert", "Compare", "Text", "Inspect", "Generate", "Hash", "Escape", "Magic"].includes(
-        t.group
-      ),
+      [
+        "Encode",
+        "Format",
+        "Convert",
+        "Compare",
+        "Text",
+        "Inspect",
+        "Generate",
+        "Hash",
+        "Escape",
+        "Magic",
+        "Color",
+        "Data"
+      ].includes(t.group),
       t.id
     );
   }

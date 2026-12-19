@@ -80,9 +80,14 @@ test("the page has a renderer for each result kind the registry declares", () =>
     timestamp: "showTimestamp(",
     chips: "showChips(",
     magic: "showMagic(",
-    recipe: "renderRecipe("
+    recipe: "renderRecipe(",
+    color: "showColor(",
+    palette: "showPalette(",
+    tokens: "showTokens(",
+    table: "showTable("
   };
   for (const kind of new Set(Object.values(TOOL_VIEWS).map((v) => v.result))) {
+    if (kind === "text") continue; // plain text is the fallback and needs no dispatch
     // The recipe builder is drawn from its own message, not from a transform result.
     if (kind !== "recipe") assert.ok(js.includes(`v.kind === '${kind}'`), `${kind} is not dispatched`);
     assert.ok(js.includes(renderers[kind]), `${kind} has no renderer`);
