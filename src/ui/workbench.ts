@@ -80,11 +80,11 @@ async function onMessage(msg: {
   }
 }
 
-export function openWorkbench(context: vscode.ExtensionContext, tool?: string): void {
+export function openWorkbench(context: vscode.ExtensionContext, tool?: string, input?: string): void {
   state = new ToolState(context.globalState);
   const active = vscode.window.activeTextEditor;
   target = active;
-  const seed = selectedText(active);
+  const seed = input ?? selectedText(active);
 
   if (panel) {
     panel.reveal(vscode.ViewColumn.Beside, true);

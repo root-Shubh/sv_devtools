@@ -38,7 +38,9 @@
     "utilities"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:http"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -380,6 +382,22 @@
         "command": "devtool.codeMap",
         "title": "Dev Tool: Open Code Map",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "devtool.http.new",
+        "title": "Dev Tool: API Client - New Request",
+        "category": "Dev Tool",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "devtool.http.send",
+        "title": "Dev Tool: API Client - Send Request in This File",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.http.importCurl",
+        "title": "Dev Tool: API Client - Import cURL from Clipboard",
+        "category": "Dev Tool"
       }
     ],
     "menus": {
@@ -818,9 +836,37 @@
           "default": {},
           "scope": "machine",
           "description": "Extra MCP servers for Claude Code and Copilot CLI, in mcpServers format. Codex uses its own config.toml."
+        },
+        "devtool.http.allowMetadataAddresses": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Allow the API Client to reach link-local and cloud metadata addresses such as 169.254.169.254. Off by default."
+        },
+        "devtool.http.storage": {
+          "type": "string",
+          "enum": [
+            "global",
+            "workspace"
+          ],
+          "default": "global",
+          "description": "Where API Client collections and environments are saved: VS Code global storage, or a readable file at .devtool/http/collections.json in the workspace. Secrets and credentials are never written to it."
         }
       }
-    }
+    },
+    "languages": [
+      {
+        "id": "http",
+        "aliases": [
+          "HTTP",
+          "REST"
+        ],
+        "extensions": [
+          ".http",
+          ".rest"
+        ]
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",

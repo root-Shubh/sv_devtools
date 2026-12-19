@@ -8,6 +8,9 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 - Toolbox command bar: **Ctrl+K** (or **/**) opens a fuzzy search over every tool, with favourites and recent tools that are remembered between sessions.
 - Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
 - Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.
+- **API Client:** an offline-first HTTP client inside VS Code. Request editor (method, URL, query, headers, body as raw, JSON, form, multipart or file, Bearer, Basic and API-key auth), environments with `{{variables}}` and secret variables kept in VS Code secret storage, send with timeout, cancel, redirect and TLS settings and a 5 MB response cap, and a response viewer with status chip, JSON tree, headers, cookies and a timing breakdown.
+- API Client: paste a cURL command to fill the editor, copy a request as cURL, fetch, axios, Python requests, PowerShell or C#, collections and a 50-entry history without credentials, collection import and export as JSON, and `.http` / `.rest` files with a *Send Request* CodeLens. Commands: *API Client - New Request*, *Send Request in This File*, *Import cURL from Clipboard*.
+- API Client safety: nothing is sent until you press Send, requests to link-local and cloud metadata addresses are blocked unless `devtool.http.allowMetadataAddresses` is on, secrets sent over plain http ask first, and credentials do not follow a redirect to another origin.
 
 ### Changed
 - Toolbox redesigned: new tool list, hairline borders, an accent colour, tabular numbers, and subtle motion that stops when reduce motion is on. It follows dark, light and high-contrast themes.

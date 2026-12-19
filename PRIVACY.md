@@ -19,6 +19,17 @@ The diff, regex, JSON, encoding, generator and reference tools run on your machi
 - **API keys:** kept in VS Code secret storage.
 - **No telemetry.**
 
+## The API Client
+
+- **When requests are sent:** only when you press Send or run *Send Request in This File*. Requests are made by the extension on your computer, straight to the address you entered. The panel itself cannot reach the network. No proxy, relay or Dev Tool server is involved.
+- **What is stored:** collections and environments, in VS Code global storage or, if you choose `devtool.http.storage = workspace`, in `.devtool/http/collections.json` in your project. Literal credentials (Authorization, Cookie, X-API-Key, any header or parameter matching token, secret, key or password, and auth fields) are removed before anything is written. Use `{{variables}}` instead.
+- **Secret variables:** values are kept in VS Code secret storage. They are not written to settings, collection files, exports or history.
+- **History:** the last 50 requests (method, address, request shape, status, time, size) in VS Code global storage. Credentials are masked and response bodies are never kept. Clear it from the History tab.
+- **Responses:** shown in the panel and kept in memory only. They are written to disk only when you use *Save response*. Bodies are untrusted: they are displayed as text and never executed.
+- **Blocked by default:** link-local and cloud metadata addresses (169.254.169.254 and similar), including after DNS lookups and redirects. `devtool.http.allowMetadataAddresses` turns the block off.
+- **TLS:** certificates are verified. Turning that off is per request and clearly marked.
+- **No telemetry.**
+
 ## What is not covered
 
 - VS Code itself, and its extensions, have their own privacy terms. Dev Tool does not change them.
