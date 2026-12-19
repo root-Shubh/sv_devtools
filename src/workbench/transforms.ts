@@ -30,9 +30,11 @@ import { HTTP_STATUS, MIME_TYPES } from "../tools/developer/references";
 import { generateUuids } from "../tools/generators/uuid";
 import { generateUlids } from "../tools/generators/ulid";
 import { generatePassword, loremIpsum } from "../tools/generators/generators";
+import { LAB_TRANSFORMS } from "../lab/transforms";
 
 export type TransformResult = { ok: true; text: string } | { ok: false; message: string };
-export type Group = "Encode" | "Format" | "Convert" | "Compare" | "Text" | "Inspect" | "Generate" | "Hash" | "Escape";
+export type Group =
+  "Encode" | "Format" | "Convert" | "Compare" | "Text" | "Inspect" | "Generate" | "Hash" | "Escape" | "Color" | "Data";
 
 export interface Transform {
   id: string;
@@ -266,7 +268,9 @@ export const TRANSFORMS: readonly Transform[] = [
       const s = countStats(x);
       return `Characters: ${s.characters}\nWords: ${s.words}\nLines: ${s.lines}`;
     })
-  }
+  },
+
+  ...LAB_TRANSFORMS
 ];
 
 export function findTransform(id: string): Transform | undefined {

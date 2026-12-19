@@ -5,6 +5,8 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 ## [Unreleased]
 
 ### Added
+- Color and Data Lab in the Toolbox: a **Color tool** (conversions, WCAG contrast with AA and AAA verdicts, tints and shades, colour-blindness simulation), a **Palette lab** (categorical, sequential and diverging checks, pairwise Delta E tables, suggest fix, exports to CSS, JSON, TypeScript, Android and Swift) and **Token contrast pairs**.
+- Data converters between JSON, YAML, TOML, XML, CSV and NDJSON (no new dependencies), **JSON to types** for Go, Rust, Python, C#, Kotlin, Swift, Zod and JSON Schema, and a **Table viewer** with sorting, filtering, resizable columns, column statistics and copy as CSV, JSON or Markdown.
 - Toolbox command bar: **Ctrl+K** (or **/**) opens a fuzzy search over every tool, with favourites and recent tools that are remembered between sessions.
 - Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
 - Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.

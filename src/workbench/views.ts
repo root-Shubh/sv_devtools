@@ -9,6 +9,7 @@ import { decodeJwt, DecodedJwt } from "../tools/developer/jwt";
 import { diffLines, diffSummary, unifiedDiff, DiffLine, DiffOptions } from "../tools/text/diff";
 import { compareJson, JsonChange } from "../tools/json/compare";
 import { timestampToDate, dateToTimestamp, formatInZone } from "../tools/encoding/timestamps";
+import { LabView, buildLabView, runLabTool } from "../lab/views";
 
 export type Options = Record<string, string | boolean>;
 
@@ -52,7 +53,8 @@ export type ToolView =
       unit: string;
       zones: { zone: string; value: string }[];
     }
-  | { kind: "chips"; chips: Chip[] };
+  | { kind: "chips"; chips: Chip[] }
+  | LabView;
 
 export interface ErrorLocation {
   line: number;
@@ -330,6 +332,11 @@ function buildView(
       const chips = chipsFor(id, input, text);
       return chips && text ? { kind: "chips", chips } : undefined;
     }
+    case "color":
+    case "palette":
+    case "tokens":
+    case "table":
+      return buildLabView(id, input, extra, options);
     default:
       return undefined;
   }
@@ -368,7 +375,8 @@ export function runToolbox(
     inputBytes
   });
 
-  let result = runTransform(id, input, extra);
+  // The Color and Data Lab tools read their options directly (purpose, formats, language).
+  let result = runLabTool(id, input, extra, options) ?? runTransform(id, input, extra);
   if (result.ok && id === "json-format" && options.indent !== undefined) {
     const f = formatJson(input, indentFor(options));
     if (f.ok) result = { ok: true, text: f.text };

@@ -78,9 +78,14 @@ test("the page has a renderer for each result kind the registry declares", () =>
     diff: "showDiff(",
     jsondiff: "showJsonDiff(",
     timestamp: "showTimestamp(",
-    chips: "showChips("
+    chips: "showChips(",
+    color: "showColor(",
+    palette: "showPalette(",
+    tokens: "showTokens(",
+    table: "showTable("
   };
   for (const kind of new Set(Object.values(TOOL_VIEWS).map((v) => v.result))) {
+    if (kind === "text") continue; // plain text is the fallback and needs no dispatch
     assert.ok(js.includes(`v.kind === '${kind}'`), `${kind} is not dispatched`);
     assert.ok(js.includes(renderers[kind]), `${kind} has no renderer`);
   }

@@ -3,6 +3,7 @@
 // and every piece of user data goes into the page with textContent, never innerHTML.
 
 import { fuzzyScore, rankTools, relativeTime, ToolMeta } from "./registry";
+import { labClientSource } from "../lab/client";
 
 export interface ClientData {
   meta: ToolMeta[];
@@ -28,7 +29,7 @@ export function buildClientScript(data: ClientData): string {
   var meta = DATA.meta;
   var favorites = DATA.favorites.slice();
   var recent = DATA.recent.slice();
-  var GROUP_ORDER = ['Format', 'Compare', 'Convert', 'Encode', 'Inspect', 'Generate', 'Text', 'Hash', 'Escape'];
+  var GROUP_ORDER = ['Format', 'Compare', 'Convert', 'Color', 'Data', 'Encode', 'Inspect', 'Generate', 'Text', 'Hash', 'Escape'];
   var ICONS = {
     check: 'M3 8.5l3.2 3L13 4.5',
     x: 'M4 4l8 8M12 4l-8 8',
@@ -155,7 +156,10 @@ export function buildClientScript(data: ClientData): string {
     sub.appendChild(document.createTextNode(t.hint || 'Paste or type. The result updates as you type.'));
     input.placeholder = t.hint || 'Paste or type here.';
     var compare = t.group === 'Compare';
-    work.classList.toggle('compare', compare);
+    var wide = compare || t.group === 'Color' || t.group === 'Data';
+    work.classList.toggle('compare', wide);
+    work.classList.toggle('solo', wide && !t.extra);
+    work.classList.toggle('lab', t.group === 'Color' || t.group === 'Data');
     extraPane.hidden = !t.extra;
     $('extra-title').textContent = t.extra || '';
     $('in-title').textContent = t.extra && !compare ? 'Input' : (compare ? t.hint : 'Input');
@@ -483,11 +487,17 @@ export function buildClientScript(data: ClientData): string {
     else if (v && v.kind === 'chips') showChips(v);
     else if (v && v.kind === 'diff') showDiff(v);
     else if (v && v.kind === 'jsondiff') showJsonDiff(v);
+    else if (v && v.kind === 'color') showColor(v);
+    else if (v && v.kind === 'palette') showPalette(v);
+    else if (v && v.kind === 'tokens') showTokens(v);
+    else if (v && v.kind === 'table') showTable(v);
     else showPlain(r.text);
     $('out-count').textContent = r.text ? r.text.length + ' chars' : '';
     setStatus(r.text ? 'Ready' : 'Nothing to show yet', r.text ? 'okc' : '');
     setStats(r);
   }
+
+  ${labClientSource()}
 
   // ---- Command bar ----
   function barOpen() { return !scrim.hidden; }

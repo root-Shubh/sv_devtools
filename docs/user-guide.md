@@ -66,6 +66,47 @@ The Toolbox is one panel for the text tools: a tool list on the left, your input
 - **Every other tool** uses the same two panes: input on the left, result on the right, with *Copy*, *Replace* and *Use result as input*.
 - **Status bar:** the bottom of the panel shows whether the last run worked, how long it took, and the input and output sizes.
 
+## Color and Data Lab
+
+Open these from the Toolbox tool list (groups *Color*, *Data* and *Convert*) or with **Ctrl+K**. Everything runs inside the extension: nothing is sent anywhere and no extra package is installed.
+
+### Color tool
+
+Type a colour as hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own (second box). Each verdict shows an icon and words (*AA text: pass*, *AAA text: fail*, *AA large text*, *UI parts*), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
+
+### Palette lab
+
+Paste colours, one per line or comma separated (CSS variables such as `--brand: #1f6feb` keep their names). Choose a purpose and a mode; the second box takes a surface colour (white in light mode, `#1e1e1e` in dark mode by default).
+
+- **Categorical** palettes are checked for: lightness band (OKLCH L 0.43 to 0.78 light, 0.48 to 0.70 dark), chroma floor (C at least 0.10), protan and deutan separation between neighbours (Delta E in OKLab x100, at least 8; 6 to 8 only with labels), tritan separation (reported), a normal-vision floor (neighbours at least 15) and contrast against the surface (3:1; a warning means the marks need labels or a table).
+- **Sequential** ramps need monotone lightness, visible steps (at least 0.06 apart) and one hue. **Diverging** palettes need an odd number of colours, a neutral middle, arms that step evenly toward it and two distinct end hues.
+- The table shows *Pass*, *Warn*, *Fail* or *Info* with an icon for each check and names the worst pair.
+- **Pairwise Delta E** is a heat table for normal, protan, deutan and tritan vision. Cells under the limit are marked with `!` and a dashed outline; neighbours are outlined.
+- **Suggest fix** moves lightness and chroma (hue is kept; greys are given a hue) until the checks pass, or says it could not. *Use suggested colours* puts the result in the input.
+- **Export** as CSS variables, JSON, TypeScript, Android `colors.xml` or a Swift `Color` extension.
+
+### Token contrast pairs
+
+Paste design tokens, one per line (`--text: #111111`). Tokens whose names say text, foreground, ink, icon or label are checked on tokens that say background, surface, canvas or paper. If no names match, every pair is checked. The worst pair comes first, with AA text, AAA text and UI verdicts.
+
+### Data converter
+
+*Data converter* converts between JSON, YAML, TOML, XML, CSV and NDJSON (choose *From* and *To*, or leave *From* on Auto). There are also one-click tools such as *JSON to YAML* and *XML to JSON*.
+
+- **YAML** support is a documented subset: comments, block maps and sequences, plain, single and double quoted scalars, null, booleans and numbers, flow lists and maps, literal (`|`) and folded (`>`) block scalars with `-` and `+`, and one document. Anchors, aliases, tags, `?` keys, several documents and multi-line quoted strings give a clear error with the line number.
+- **TOML** reads tables, arrays of tables, inline tables, multi-line strings and dates (kept as text). TOML has no null, and it writes plain values before tables, so a JSON object's keys may be reordered on the way out.
+- **XML** maps attributes to `@name` keys, text beside attributes or children to `#text`, and repeated children to an array. Numbers come back as text. Comments and the DOCTYPE are skipped and custom entities are not expanded.
+- **CSV** reads a header row, detects `,` `;` tab or `|`, and (optionally) turns numbers and booleans into JSON values. Values with leading zeros stay text. Nested values are written as JSON text in a cell.
+- Key order is kept as written, except that JavaScript lists whole-number keys such as `"10"` first. Input over 2 million characters, more than 100,000 rows or nesting deeper than 100 levels is refused with a message.
+
+### JSON to types
+
+*JSON to types* writes TypeScript, Go structs, Rust (serde), Python dataclasses and TypedDicts, C#, Kotlin data classes, Swift Codable, Zod schemas and JSON Schema (draft 2020-12). Array items are merged: a key missing from some items becomes optional, `null` makes a type nullable, a mix of whole numbers and decimals becomes a decimal. Date, date-time and UUID strings get matching types, and a small repeated set of words (such as `open` and `done`) becomes an enum.
+
+### Table viewer
+
+Paste a JSON array of objects (or an object holding one), NDJSON, CSV or a YAML list. The table sorts when you click a column heading, filters across all columns or one, and has column widths you can drag (or change with the left and right arrow keys on the handle). Each column has a type badge. *Column statistics* lists distinct values, nulls, min and max, and a small ten-bar histogram for numbers with the extremes labelled. *Copy CSV*, *Copy JSON* and *Copy Markdown* copy the rows as currently sorted and filtered. At most 5,000 rows are shown; a note says when the input had more (statistics still use every row).
+
 ## Text & Diff
 
 ### Text Diff

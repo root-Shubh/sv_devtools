@@ -3,6 +3,7 @@
 
 import { buildClientScript, jsonForScript } from "./client";
 import { TOOLBOX_CSS } from "./styles";
+import { LAB_CSS } from "../lab/styles";
 import { describeTools, ToolMeta } from "./registry";
 
 export { jsonForScript };
@@ -53,7 +54,7 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${o.cspSource} 'nonce-${o.nonce}'; script-src 'nonce-${o.nonce}';">
 <title>Dev Tool Toolbox</title>
-<style nonce="${o.nonce}">${TOOLBOX_CSS}</style>
+<style nonce="${o.nonce}">${TOOLBOX_CSS}${LAB_CSS}</style>
 </head>
 <body>
 <div class="app">
