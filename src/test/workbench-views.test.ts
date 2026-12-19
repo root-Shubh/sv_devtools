@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { buildJwtView, buildSideBySide, errorContext, runToolbox, ToolView } from "../workbench/views";
+import {
+  buildJwtView,
+  buildSideBySide,
+  buildTimestampView,
+  errorContext,
+  runToolbox,
+  ToolView
+} from "../workbench/views";
 import { findJsonErrorOffset } from "../workbench/jsonLocate";
 import { diffLines } from "../tools/text/diff";
 import { decodeJwt } from "../tools/developer/jwt";
@@ -202,7 +209,7 @@ test("JSON compare with an invalid side returns the plain error without a view",
 
 // ---- Timestamp ----
 
-test("timestamp view gives seconds, millis, ISO, relative time and zones", () => {
+test("timestamp view gives seconds, millis, ISO and relative time", () => {
   const v = view("timestamp", "1700000000", "timestamp");
   assert.equal(v.seconds, 1700000000);
   assert.equal(v.milliseconds, 1700000000000);
@@ -210,11 +217,51 @@ test("timestamp view gives seconds, millis, ISO, relative time and zones", () =>
   assert.equal(v.unit, "seconds");
   assert.equal(v.weekday, "Tuesday");
   assert.match(v.relative, /3 years ago/);
-  const byZone = Object.fromEntries(v.zones.map((z) => [z.zone, z.value]));
-  assert.equal(byZone["UTC"], "2023-11-14 22:13:20");
-  assert.equal(byZone["America/New_York"], "2023-11-14 17:13:20");
-  assert.equal(byZone["Asia/Tokyo"], "2023-11-15 07:13:20");
-  assert.equal(new Set(v.zones.map((z) => z.zone)).size, v.zones.length);
+});
+
+const T = new Date("2023-11-14T22:13:20Z");
+const FIXED = ["UTC", "America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Tokyo"];
+const zonesFor = (local: string) => buildTimestampView(T, "seconds", NOW, local).zones;
+
+test("zones always include a plain UTC row with the right times, whatever the machine zone", () => {
+  for (const local of ["Asia/Kolkata", "UTC", "Etc/UTC", "America/New_York", "Asia/Calcutta", "Europe/Paris"]) {
+    const byZone = Object.fromEntries(zonesFor(local).map((z) => [z.zone, z.value]));
+    assert.equal(byZone["UTC"], "2023-11-14 22:13:20", local);
+    assert.equal(byZone["America/New_York"], "2023-11-14 17:13:20", local);
+    assert.equal(byZone["Asia/Tokyo"], "2023-11-15 07:13:20", local);
+    assert.equal(byZone["Asia/Kolkata"], "2023-11-15 03:43:20", local);
+  }
+});
+
+test("an alias of a fixed zone does not appear twice", () => {
+  for (const local of ["UTC", "Etc/UTC", "Asia/Kolkata", "Asia/Calcutta", "America/New_York", "Europe/London"]) {
+    const zones = zonesFor(local);
+    assert.deepEqual(
+      zones.map((z) => z.zone),
+      FIXED,
+      local
+    );
+    assert.ok(
+      zones.every((z) => !z.zone.includes("this machine")),
+      local
+    );
+  }
+});
+
+test("a machine zone that is not in the list gets its own row first", () => {
+  const zones = zonesFor("Europe/Paris");
+  assert.deepEqual(
+    zones.map((z) => z.zone),
+    ["Europe/Paris (this machine)", ...FIXED]
+  );
+  assert.equal(zones[0].value, "2023-11-14 23:13:20");
+});
+
+test("UTC and Europe/London are told apart even when their clocks agree in winter", () => {
+  assert.equal(zonesFor("UTC").length, FIXED.length);
+  assert.equal(zonesFor("Europe/London").length, FIXED.length);
+  // Africa/Abidjan keeps UTC time all year, so it counts as an alias of UTC.
+  assert.equal(zonesFor("Africa/Abidjan").length, FIXED.length);
 });
 
 test("timestamp view reads dates and milliseconds, and treats empty input as now", () => {

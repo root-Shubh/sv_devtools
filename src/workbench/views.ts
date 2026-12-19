@@ -204,16 +204,27 @@ const zoneTime = (date: Date, zone: string): string => formatInZone(date, zone).
 
 const ZONES = ["UTC", "America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Tokyo"];
 
-export function buildTimestampView(date: Date, unit: string, now: Date): Extract<ToolView, { kind: "timestamp" }> {
-  const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const localValue = zoneTime(date, local);
-  const zones = [...new Set([local, ...ZONES])]
-    .map((zone) => ({
-      zone: zone === local ? `${zone} (this machine)` : zone,
-      value: zoneTime(date, zone)
-    }))
-    // An alias of this machine's zone (Asia/Calcutta and Asia/Kolkata) would show the same time twice.
-    .filter((z, i) => i === 0 || z.zone === "UTC" || z.value !== localValue);
+// True when two zone names keep the same clock at the date and in January and July of its year, which
+// catches aliases (Asia/Calcutta and Asia/Kolkata, Etc/UTC and UTC) but not UTC and Europe/London.
+function sameZone(a: string, b: string, date: Date): boolean {
+  if (a === b) return true;
+  const year = date.getUTCFullYear();
+  return [date, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 6, 1))].every(
+    (d) => zoneTime(d, a) === zoneTime(d, b)
+  );
+}
+
+export function buildTimestampView(
+  date: Date,
+  unit: string,
+  now: Date,
+  local: string = Intl.DateTimeFormat().resolvedOptions().timeZone
+): Extract<ToolView, { kind: "timestamp" }> {
+  const rows = ZONES.map((zone) => ({ zone, value: zoneTime(date, zone) }));
+  // The machine's own zone gets a row only when it is not one of the fixed zones or an alias of one.
+  const zones = ZONES.some((z) => sameZone(z, local, date))
+    ? rows
+    : [{ zone: `${local} (this machine)`, value: zoneTime(date, local) }, ...rows];
   return {
     kind: "timestamp",
     seconds: Math.floor(date.getTime() / 1000),
