@@ -203,6 +203,31 @@ To check the signature, choose *Verify with a secret (HMAC)* and type the secret
 - **Escape visualiser:** shows each character with its code point and escaped form.
 - **HTTP status codes** and **MIME types:** reference lists with short descriptions.
 
+## Dev Flow and Secret Guard
+
+Open **Dev Flow** in the Dev Tool side bar (command *Dev Tool: Open Dev Flow*). It needs a GitHub repository with an `origin` remote, a GitHub token and, for tickets, the Jira settings. Save tokens with *Dev Tool: Set Service Token*; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+
+The view shows, for the current branch: the Jira ticket parsed from the branch name (`feature-SVDEV-63` gives SVDEV-63), the pull request with each CI job, its mergeable and review state, commits ahead of and behind `origin/develop`, the last CI run, and the promotion chain `develop > qa > staging > release > master` with how many commits each step still has to promote. State is always shown as an icon plus a word.
+
+Actions (each shows what it will do and asks first):
+
+- **New ticket + branch** creates a Jira Story, Bug or Task, fetches `develop` and runs `git switch -c feature-<KEY>-<n>` from `origin/develop`.
+- **Commit** builds `<KEY>-<n> #comment <summary>`, adds a `Co-Authored-By` trailer when `devtool.flow.coAuthor` is set, and refuses on `master`, `develop`, `qa`, `staging` and `release`.
+- **Open PR** pushes the feature branch and opens a pull request into `develop` titled `<KEY>: <summary>`, with the commits, a how-tested line and the Jira link. Pushing a protected branch is refused.
+- **Comment PR link on Jira** and **Transition ticket** (the transitions are read from Jira, because their ids differ per project).
+
+There are no merge or promotion buttons: merge and promote on GitHub.
+
+**Status bar:** off by default. Enable `devtool.flow.statusBar` (or open the view) to see the ticket key and PR/CI state, refreshed every `devtool.flow.pollSeconds` (default 60), paused while the window is unfocused, with backoff after errors.
+
+**Secret Guard:** *Dev Tool: Scan Staged Changes for Secrets* and *Scan Working Tree for Secrets* put findings in the Problems panel with the secret masked. Commit and Open PR scan their text and block on high-severity findings; you can override explicitly. To allow a line add `devtool:allow-secret` on it or the line above. To allow more, create `.devtool/secret-allow.json`:
+
+```json
+{ "paths": ["docs/**"], "rules": ["pii-email"], "fingerprints": ["1a2b3c4d"] }
+```
+
+The fingerprint is shown in each finding. Lines over 20,000 characters and files over 1 MB are skipped.
+
 ## Settings and data
 
 Dev Tool stores only your favourites and recently used tools, in VS Code's global state on your machine. It has no settings to configure.
