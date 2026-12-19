@@ -1,13 +1,25 @@
 import * as vscode from "vscode";
 import { randomBytes } from "crypto";
-import { TRANSFORMS, runTransform } from "../workbench/transforms";
+import { TRANSFORMS } from "../workbench/transforms";
+import { runToolbox, Options } from "../workbench/views";
+import { ToolState } from "../state/toolState";
 import { buildWorkbenchHtml } from "../workbench/html";
 
-// The Workbench: one panel with input and output side by side. Only one panel is open at a time.
+// The Toolbox: one panel with a tool list, a command bar and a purpose-built view for each kind of result. Only one panel is open at a time.
 // Transforms run in the extension (pure code), and the webview only handles the interface.
 
 let panel: vscode.WebviewPanel | undefined;
 let target: vscode.TextEditor | undefined; // editor that Replace writes to
+let state: ToolState | undefined;
+
+function postState(): void {
+  if (!panel || !state) return;
+  void panel.webview.postMessage({
+    type: "state",
+    favorites: state.getToolboxFavorites(),
+    recent: state.getToolboxRecent()
+  });
+}
 
 function selectedText(editor: vscode.TextEditor | undefined): string {
   return editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
@@ -23,12 +35,23 @@ async function onMessage(msg: {
   input?: string;
   extra?: string;
   text?: string;
+  options?: Options;
 }): Promise<void> {
   if (!panel) return;
   switch (msg.type) {
     case "transform": {
-      const result = runTransform(msg.id ?? "", msg.input ?? "", msg.extra ?? "");
+      const result = runToolbox(msg.id ?? "", msg.input ?? "", msg.extra ?? "", msg.options ?? {});
       void panel.webview.postMessage({ type: "result", result });
+      return;
+    }
+    case "toggleFavorite": {
+      if (msg.id && state) await state.toggleToolboxFavorite(msg.id);
+      postState();
+      return;
+    }
+    case "used": {
+      if (msg.id && state) await state.markToolboxUsed(msg.id);
+      postState();
       return;
     }
     case "copy": {
@@ -58,6 +81,7 @@ async function onMessage(msg: {
 }
 
 export function openWorkbench(context: vscode.ExtensionContext, tool?: string): void {
+  state = new ToolState(context.globalState);
   const active = vscode.window.activeTextEditor;
   target = active;
   const seed = selectedText(active);
@@ -86,13 +110,16 @@ export function openWorkbench(context: vscode.ExtensionContext, tool?: string): 
       generator
     })),
     initialTool: tool,
-    initialInput: seed
+    initialInput: seed,
+    favorites: state.getToolboxFavorites(),
+    recent: state.getToolboxRecent()
   });
   panel.webview.onDidReceiveMessage((msg) => void onMessage(msg), undefined, context.subscriptions);
   panel.onDidDispose(
     () => {
       panel = undefined;
       target = undefined;
+      state = undefined;
     },
     undefined,
     context.subscriptions

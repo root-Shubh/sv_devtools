@@ -4,6 +4,14 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+### Added
+- Toolbox command bar: **Ctrl+K** (or **/**) opens a fuzzy search over every tool, with favourites and recent tools that are remembered between sessions.
+- Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
+- Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.
+
+### Changed
+- Toolbox redesigned: new tool list, hairline borders, an accent colour, tabular numbers, and subtle motion that stops when reduce motion is on. It follows dark, light and high-contrast themes.
+
 ## [2.0.0] - 2026-12-17
 
 ### Added
