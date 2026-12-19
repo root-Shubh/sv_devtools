@@ -31,9 +31,9 @@ test("detect recognises the common shapes with the right tool first", () => {
     ["01ARZ3NDEKTSV4RRFFQ69G5FAV", "id-inspect"],
     ["0 9 * * 1-5", "cron"],
     ["*/15 * * * *", "cron"],
-    ["#1f6feb", "color-convert"],
-    ["rgb(31, 111, 235)", "color-convert"],
-    ["hsl(215, 80%, 52%)", "color-convert"],
+    ["#1f6feb", "color"],
+    ["rgb(31, 111, 235)", "color"],
+    ["hsl(215, 80%, 52%)", "color"],
     ["SELECT id, name FROM users WHERE id = 1", "sql-format"],
     ['<?xml version="1.0"?><a><b/></a>', "xml-format"],
     ["a,b,c\n1,2,3\n4,5,6", "csv-to-json"],
@@ -241,49 +241,6 @@ test("UUID and ULID inspector", () => {
   assert.match(run("id-inspect", "00000000-0000-0000-0000-000000000000"), /Nil/);
   assert.match(run("id-inspect", "01ARZ3NDEKTSV4RRFFQ69G5FAV"), /ULID\nCreated: 2016-07-30/);
   assert.equal(runTransform("id-inspect", "hello").ok, false);
-});
-
-test("colour converter reads hex, rgb and hsl", () => {
-  assert.equal(run("color-convert", "#1f6feb"), "HEX: #1f6feb\nRGB: rgb(31, 111, 235)\nHSL: hsl(216, 84%, 52%)");
-  assert.match(run("color-convert", "rgb(255, 0, 0)"), /HEX: #ff0000/);
-  assert.match(run("color-convert", "hsl(120, 100%, 50%)"), /HEX: #00ff00/);
-  assert.match(run("color-convert", "#f00"), /HEX: #ff0000/);
-  assert.match(run("color-convert", "#ff000080"), /Alpha: 0.5/);
-  assert.equal(runTransform("color-convert", "blue-ish").ok, false);
-});
-
-test("YAML subset converts to JSON", () => {
-  const yaml = [
-    "# config",
-    "name: web",
-    "port: 8080",
-    "debug: true",
-    "empty:",
-    "tags:",
-    "  - a",
-    "  - 'b c'",
-    "servers:",
-    "  - host: h1",
-    "    port: 1",
-    "  - host: h2",
-    "limits:",
-    "  cpu: 2.5",
-    '  note: "x: y"',
-    "inline: [1, 2, three]"
-  ].join("\n");
-  assert.deepEqual(JSON.parse(run("yaml-to-json", yaml)), {
-    name: "web",
-    port: 8080,
-    debug: true,
-    empty: null,
-    tags: ["a", "b c"],
-    servers: [{ host: "h1", port: 1 }, { host: "h2" }],
-    limits: { cpu: 2.5, note: "x: y" },
-    inline: [1, 2, "three"]
-  });
-  assert.equal(runTransform("yaml-to-json", "a: |\n  text").ok, false);
-  assert.equal(runTransform("yaml-to-json", "a: &x 1").ok, false);
-  assert.equal(runTransform("yaml-to-json", "a:\n\tb: 1").ok, false);
 });
 
 test("cURL reader finds method, url, headers and body", () => {

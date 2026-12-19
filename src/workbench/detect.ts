@@ -197,7 +197,7 @@ export function detect(text: string): Candidate[] {
 
     // Colours
     if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s) || /^(?:rgba?|hsla?)\(\s*[\d.%\s,/-]+\)$/i.test(s)) {
-      add("color-convert", 0.9, "CSS colour");
+      add("color", 0.9, "CSS colour");
     }
 
     // Network and versions

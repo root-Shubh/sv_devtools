@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "AI workbench and developer toolbox: chat with Claude Code, Codex, Copilot or an API model, fix terminal errors, plus diff, regex, JSON and encoding tools.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "root-shubh",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",

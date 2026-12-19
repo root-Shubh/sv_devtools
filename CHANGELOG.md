@@ -4,6 +4,7 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
 ### Added
 - Color and Data Lab in the Toolbox: a **Color tool** (conversions, WCAG contrast with AA and AAA verdicts, tints and shades, colour-blindness simulation), a **Palette lab** (categorical, sequential and diverging checks, pairwise Delta E tables, suggest fix, exports to CSS, JSON, TypeScript, Android and Swift) and **Token contrast pairs**.
 - Data converters between JSON, YAML, TOML, XML, CSV and NDJSON (no new dependencies), **JSON to types** for Go, Rust, Python, C#, Kotlin, Swift, Zod and JSON Schema, and a **Table viewer** with sorting, filtering, resizable columns, column statistics and copy as CSV, JSON or Markdown.
