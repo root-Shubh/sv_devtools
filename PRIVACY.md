@@ -19,6 +19,13 @@ The diff, regex, JSON, encoding, generator and reference tools run on your machi
 - **API keys:** kept in VS Code secret storage.
 - **No telemetry.**
 
+## Dev Flow and Secret Guard
+
+- **Network:** Dev Flow talks to GitHub (`api.github.com`) and your Jira site only when you open the Dev Flow view, press a flow action, or have enabled the status bar (`devtool.flow.statusBar`, off by default; it then polls every `devtool.flow.pollSeconds`, paused when the window is unfocused). It uses the GitHub and Jira tokens already in VS Code secret storage and sends them only to those services.
+- **Git:** it runs `git` in your workspace (status, diff, log, fetch). Push happens only when you confirm *Open PR*, and never for protected branches.
+- **Secret Guard** scans locally. It makes no network request, never prints a full secret (findings are masked) and stores nothing except the optional `.devtool/secret-allow.json` that you create.
+- **No telemetry.**
+
 ## What is not covered
 
 - VS Code itself, and its extensions, have their own privacy terms. Dev Tool does not change them.

@@ -8,6 +8,8 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 - Toolbox command bar: **Ctrl+K** (or **/**) opens a fuzzy search over every tool, with favourites and recent tools that are remembered between sessions.
 - Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
 - Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.
+- Dev Flow view: the branch's Jira ticket, pull request with per-job checks, mergeable and review state, ahead/behind of develop, last CI result and the develop > qa > staging > release > master promotion chain. One-click actions (New ticket + branch, Commit with convention, Open PR, Comment PR link on Jira, Transition ticket) each confirm exactly what they will do. Pushing to protected branches is refused in code. Optional status bar item (`devtool.flow.statusBar`).
+- Secret Guard: scans staged changes (or the whole working tree) for keys, tokens, passwords, connection strings and low-severity PII, shows masked findings in the Problems panel, and blocks Commit with convention and Open PR on high-severity findings unless you override. Allow with `devtool:allow-secret` or `.devtool/secret-allow.json`.
 
 ### Changed
 - Toolbox redesigned: new tool list, hairline borders, an accent colour, tabular numbers, and subtle motion that stops when reduce motion is on. It follows dark, light and high-contrast themes.

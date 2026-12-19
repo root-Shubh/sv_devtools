@@ -7,6 +7,7 @@ import { loadTool, registerTool } from "./tools/loader";
 import { registerContextActions } from "./ui/contextActions";
 import { registerFileActions } from "./ui/fileActions";
 import { registerHarness } from "./ui/harness";
+import { registerFlow } from "./flow/register";
 
 export function activate(context: vscode.ExtensionContext): void {
   registerTool("text-diff", async () => (await import("./tools/text/diffTool")).tool);
@@ -27,6 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerContextActions(context);
   registerFileActions(context);
   registerHarness(context);
+  registerFlow(context);
   registerTool("developer-references", async () => (await import("./tools/developer/referencesTool")).tool);
   registerTool("developer-utilities", async () => (await import("./tools/developer/utilitiesTool")).tool);
   registerTool("jwt-decode", async () => (await import("./tools/developer/jwtTool")).tool);
