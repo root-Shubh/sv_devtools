@@ -49,7 +49,22 @@ Needs VS Code 1.93 or later.
 - **Terminal Issues:** errors and warnings from your commands. **Ctrl+Alt+F** fixes the latest with your agent.
 - **Connections:** saved SSH hosts and databases, plus **Set Service Token** for GitHub, GitLab and Jira. CLI agents use them through a local tool server.
 - **Code Map:** **Dev Tool: Open Code Map** shows what each file imports and what imports it.
-- **Toolbox:** **Ctrl+Alt+W** opens the searchable panel that holds most of the tools below.
+- **Toolbox:** **Ctrl+Alt+W** opens the searchable panel that holds most of the tools below. See [Toolbox](#toolbox).
+
+## Toolbox
+
+The Toolbox is one panel for the text tools: a tool list on the left, your input in the middle, and a result view made for each kind of tool. It follows your VS Code theme (dark, light and high contrast) and respects the *reduce motion* setting.
+
+- **Find a tool:** press **Ctrl+K** (or **/** when you are not typing in a box) to open the command bar. Type a few letters in any order, such as `b64` or `jf`. **Up** and **Down** move, **Enter** opens, **Ctrl+Enter** adds or removes a favourite, **Esc** closes. With nothing typed it lists your favourites, then your recent tools, then everything. If another shortcut takes **Ctrl+K** first, use **/** or the *Find a tool* button.
+- **Favourites and recent tools:** the star next to the tool name adds a favourite. Favourites sit at the top of the tool list. Both lists are remembered between sessions. *Dev Tool: Clear Favourites and Recently Used* resets them.
+- **JSON format and JSON validate:** a tree you can fold and unfold, with a *Raw* switch for the plain text. Choose 2 spaces, 4 spaces or tabs. When the JSON is invalid, the result shows the line and column with the lines around it. Arrays with many items show 100 at a time.
+- **JWT decode:** header and payload in separate cards, an expiry chip (*Not expired*, *Expired*, *Not yet valid* or *No expiry claim*) and the issue, not-before and expiry times with how long ago or ahead they are. The Toolbox never verifies the signature, so it always says *Signature not verified* (or *Unsigned token* for `alg: none`). To check an HS256, HS384 or HS512 signature, use the JWT Decoder command and choose *Verify with a secret (HMAC)*. *Not expired* only means the clock check passed.
+- **Text diff:** the two texts side by side with changed lines paired, line numbers, and long unchanged stretches folded. *Ignore whitespace* and *Ignore case* are switches above the inputs. For large files use the diff editor.
+- **JSON compare:** a table of every change with its path, the value before and the value after.
+- **Timestamp converter:** seconds and milliseconds, ISO 8601, the weekday, how long ago or ahead it is, and the time in this machine's zone, UTC, New York, London, Kolkata and Tokyo. Each value has a copy button.
+- **SHA-256, SHA-512, MD5, Base64 and URL tools:** the result as copy chips: hex, upper case and Base64 for hashes; standard and URL-safe for Base64; component and whole-URL for URL encoding.
+- **Every other tool** uses the same two panes: input on the left, result on the right, with *Copy*, *Replace* and *Use result as input*.
+- **Status bar:** the bottom of the panel shows whether the last run worked, how long it took, and the input and output sizes.
 
 ## Text & Diff
 
