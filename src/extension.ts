@@ -136,6 +136,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("devtool.openWorkbench", async () =>
       (await import("./ui/workbench")).openWorkbench(context)
     ),
+    vscode.commands.registerCommand("devtool.magicClipboard", async () =>
+      (await import("./ui/magic")).magicClipboard(context)
+    ),
+    vscode.commands.registerCommand("devtool.runRecipe", async () =>
+      (await import("./ui/magic")).runRecipeCommand(context)
+    ),
     vscode.commands.registerCommand("devtool.version", () =>
       vscode.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
     )

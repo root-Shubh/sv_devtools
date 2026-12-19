@@ -18,6 +18,7 @@ This guide describes every Dev Tool feature. For installation and development se
 | Regex Playground | Ctrl+Alt+R | Cmd+Alt+R |
 | JSON Formatter | Ctrl+Alt+J | Cmd+Alt+J |
 | Text Diff | Ctrl+Alt+T | Cmd+Alt+T |
+| Smart Paste (detect the clipboard) | Ctrl+Alt+M | Cmd+Alt+M |
 
 ### Right-click actions
 
@@ -65,6 +66,15 @@ The Toolbox is one panel for the text tools: a tool list on the left, your input
 - **SHA-256, SHA-512, MD5, Base64 and URL tools:** the result as copy chips: hex, upper case and Base64 for hashes; standard and URL-safe for Base64; component and whole-URL for URL encoding.
 - **Every other tool** uses the same two panes: input on the left, result on the right, with *Copy*, *Replace* and *Use result as input*.
 - **Status bar:** the bottom of the panel shows whether the last run worked, how long it took, and the input and output sizes.
+
+### Magic: smart detection and recipes
+
+- **Detected rows:** paste or type more than a few characters into the command bar (**Ctrl+K**) and the top rows read *Detected: ...* with the tool that fits and how sure the guess is. It recognises JSON, JWT, Base64 (also double encoded) and base64url, URL and percent encoding, query strings, hex, Unix time, ISO dates, UUID and ULID, cron, CSS colours, SQL, XML and HTML, CSV, simple YAML, cURL commands, semantic versions, IPv4, IPv6 and CIDR, email lists and regex literals. **Enter** opens the best match with your text already in the input. Pasted lines are kept whole. Pasting into the input box shows a *Looks like ...* strip with a button when the text fits another tool.
+- **Magic decode:** peels layers of encoding one step at a time (Base64, URL, hex, HTML entities, Unicode escapes, JSON strings and JWT payloads), up to 5 steps. Every step is shown with the transform used, such as *Base64 decode > URL decode > JSON*, and an *Open in* button hands that step to the matching tool. It stops when the next step would give binary data, when a result repeats, or when nothing is left to decode.
+- **Smart Paste:** *Dev Tool: Smart Paste (Detect Clipboard)* (**Ctrl+Alt+M**) reads the clipboard once, detects it and opens the Toolbox on the best tool with the text filled in. The clipboard is read only when you run this command. The setting `devtool.magic.watchClipboard` (off by default) makes the open Toolbox check the clipboard whenever you switch to it and offer a *Use clipboard* button. Nothing leaves your machine.
+- **Recipes:** open *Recipe builder* in the Toolbox. A recipe is a list of tools run top to bottom, each feeding the next. Add steps, move them up and down, switch a step off, and open a step's *Output* to see what it produced. If a step fails the chain stops, that step is marked *Failed* with the message and the later steps show *Not run*. *Save*, *Rename* and *Delete* manage your recipes (up to 50, 20 steps each). *Export* copies a recipe as JSON text and *Import* reads it back; recipes that name an unknown tool are refused. Five recipes come built in: *Decode JWT payload*, *URL-decoded JSON pretty*, *Base64 JSON to TypeScript types*, *Epoch to ISO* and *Query string to JSON*.
+- **Run Recipe:** *Dev Tool: Run Recipe on Selection or Clipboard* lets you pick a recipe and runs it on the editor selection, or on the clipboard when nothing is selected. The result opens in a new document, is copied, or replaces the selection after you confirm. The status bar of the Toolbox shows the steps and the time of the whole chain.
+- **New small tools:** JWT payload, Query string to JSON, Epoch to ISO date, UUID and ULID inspector, Colour converter, YAML to JSON (maps, lists and plain values only), cURL command reader, Semantic version, IP address and CIDR, and Email list cleaner.
 
 ## Text & Diff
 
@@ -205,7 +215,7 @@ To check the signature, choose *Verify with a secret (HMAC)* and type the secret
 
 ## Settings and data
 
-Dev Tool stores only your favourites and recently used tools, in VS Code's global state on your machine. It has no settings to configure.
+Dev Tool stores your favourites, recently used tools and saved recipes in VS Code's global state on your machine. The one setting, `devtool.magic.watchClipboard` (off by default), lets the Toolbox check the clipboard when you switch to it.
 
 ## Troubleshooting
 

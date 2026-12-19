@@ -9,6 +9,12 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 - Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
 - Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.
 
+- Toolbox Magic: smart detection of pasted text (JSON, JWT, Base64 and base64url, URL encoding, query strings, hex, Unix time, ISO dates, UUID and ULID, cron, colours, SQL, XML, CSV, YAML, cURL, semver, IP and CIDR, email lists, regex), shown as *Detected* rows in the command bar and as a suggestion strip when you paste.
+- Magic decode tool: peels up to five layers of encoding and explains each step, for example *Base64 decode > URL decode > JSON*.
+- *Dev Tool: Smart Paste (Detect Clipboard)* (Ctrl+Alt+M) and the opt-in setting `devtool.magic.watchClipboard` (off by default). The clipboard is read only on that command or when the setting is on.
+- Recipes: chain Toolbox tools in a recipe builder with reordering, enable and disable, per-step output and a failing step highlighted. Save, rename, delete, export and import recipes, five built-in recipes, and *Dev Tool: Run Recipe on Selection or Clipboard*.
+- New Toolbox tools: JWT payload, Query string to JSON, Epoch to ISO date, UUID and ULID inspector, Colour converter, YAML to JSON, cURL command reader, Semantic version, IP address and CIDR, Email list cleaner.
+
 ### Changed
 - Toolbox redesigned: new tool list, hairline borders, an accent colour, tabular numbers, and subtle motion that stops when reduce motion is on. It follows dark, light and high-contrast themes.
 
