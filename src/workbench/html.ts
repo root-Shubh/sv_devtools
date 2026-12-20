@@ -3,7 +3,9 @@
 
 import { buildClientScript, jsonForScript } from "./client";
 import { TOOLBOX_CSS } from "./styles";
+import { LAB_CSS } from "../lab/styles";
 import { describeTools, ToolMeta } from "./registry";
+import type { Recipe } from "./recipes";
 
 export { jsonForScript };
 
@@ -15,6 +17,9 @@ export interface WorkbenchOptions {
   initialInput: string;
   favorites?: string[];
   recent?: string[];
+  recipes?: { saved: Recipe[]; builtIn: readonly Recipe[] };
+  initialRecipe?: Recipe;
+  initialExtra?: string;
 }
 
 const escapeHtml = (s: string): string =>
@@ -43,7 +48,10 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
     initialTool: o.initialTool ?? "json-format",
     initialInput: o.initialInput,
     favorites: o.favorites ?? [],
-    recent: o.recent ?? []
+    recent: o.recent ?? [],
+    recipes: { saved: o.recipes?.saved ?? [], builtIn: [...(o.recipes?.builtIn ?? [])] },
+    initialRecipe: o.initialRecipe,
+    initialExtra: o.initialExtra
   });
 
   return `<!DOCTYPE html>
@@ -53,7 +61,7 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${o.cspSource} 'nonce-${o.nonce}'; script-src 'nonce-${o.nonce}';">
 <title>Dev Tool Toolbox</title>
-<style nonce="${o.nonce}">${TOOLBOX_CSS}</style>
+<style nonce="${o.nonce}">${TOOLBOX_CSS}${LAB_CSS}</style>
 </head>
 <body>
 <div class="app">
@@ -80,6 +88,7 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
       <button id="clear" class="btn" type="button">Clear</button>
     </header>
     <div id="options" class="options"></div>
+    <div id="hint" class="hint" role="status" hidden></div>
     <div id="work" class="work">
       <section class="pane" aria-labelledby="in-title">
         <div class="pane-head"><span id="in-title">Input</span><span class="tools num" id="in-count">0 chars</span></div>
@@ -109,9 +118,9 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
 <div id="scrim" class="scrim" hidden>
   <div class="bar" role="dialog" aria-modal="true" aria-label="Find a tool">
     <input id="bar-input" type="text" role="combobox" aria-expanded="true" aria-controls="bar-list" aria-autocomplete="list"
-      placeholder="Search tools" autocomplete="off" spellcheck="false">
+      placeholder="Search tools, or paste anything to detect it" autocomplete="off" spellcheck="false">
     <ul id="bar-list" role="listbox" aria-label="Tools"></ul>
-    <div class="keys"><span><kbd>Up</kbd> <kbd>Down</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl Enter</kbd> favourite</span><span><kbd>Esc</kbd> close</span></div>
+    <div class="keys"><span><kbd>Up</kbd> <kbd>Down</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl Enter</kbd> favourite</span><span>Paste text to detect it</span><span><kbd>Esc</kbd> close</span></div>
   </div>
 </div>
 <script nonce="${o.nonce}">

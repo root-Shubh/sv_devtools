@@ -31,7 +31,7 @@ test("every command is registered in code or is a known shell command", () => {
     )
   );
   // These families are registered in a loop from a template string, so they are matched by prefix.
-  const contextCommands = ["devtool.ctx.", "devtool.file."];
+  const contextCommands = ["devtool.ctx.", "devtool.file.", "devtool.flow."];
   for (const c of manifest.contributes.commands as { command: string }[]) {
     const ok =
       registered.has(c.command) ||

@@ -4,10 +4,24 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
 ### Added
+- Color and Data Lab in the Toolbox: a **Color tool** (conversions, WCAG contrast with AA and AAA verdicts, tints and shades, colour-blindness simulation), a **Palette lab** (categorical, sequential and diverging checks, pairwise Delta E tables, suggest fix, exports to CSS, JSON, TypeScript, Android and Swift) and **Token contrast pairs**.
+- Data converters between JSON, YAML, TOML, XML, CSV and NDJSON (no new dependencies), **JSON to types** for Go, Rust, Python, C#, Kotlin, Swift, Zod and JSON Schema, and a **Table viewer** with sorting, filtering, resizable columns, column statistics and copy as CSV, JSON or Markdown.
 - Toolbox command bar: **Ctrl+K** (or **/**) opens a fuzzy search over every tool, with favourites and recent tools that are remembered between sessions.
 - Purpose-built Toolbox views: JSON tree with raw switch and error location, JWT cards with an expiry chip (the signature is never reported as verified), side-by-side text diff, JSON compare table, timestamp with relative time and time zones, and copy chips for hashes, Base64 and URL tools.
 - Toolbox status bar with run time and input and output sizes. Options for JSON indent and for ignoring whitespace or case in the diff.
+- Dev Flow view: the branch's Jira ticket, pull request with per-job checks, mergeable and review state, ahead/behind of develop, last CI result and the develop > qa > staging > release > master promotion chain. One-click actions (New ticket + branch, Commit with convention, Open PR, Comment PR link on Jira, Transition ticket) each confirm exactly what they will do. Pushing to protected branches is refused in code. Optional status bar item (`devtool.flow.statusBar`).
+- Secret Guard: scans staged changes (or the whole working tree) for keys, tokens, passwords, connection strings and low-severity PII, shows masked findings in the Problems panel, and blocks Commit with convention and Open PR on high-severity findings unless you override. Allow with `devtool:allow-secret` or `.devtool/secret-allow.json`.
+
+- Toolbox Magic: smart detection of pasted text (JSON, JWT, Base64 and base64url, URL encoding, query strings, hex, Unix time, ISO dates, UUID and ULID, cron, colours, SQL, XML, CSV, YAML, cURL, semver, IP and CIDR, email lists, regex), shown as *Detected* rows in the command bar and as a suggestion strip when you paste.
+- Magic decode tool: peels up to five layers of encoding and explains each step, for example *Base64 decode > URL decode > JSON*.
+- *Dev Tool: Smart Paste (Detect Clipboard)* (Ctrl+Alt+M) and the opt-in setting `devtool.magic.watchClipboard` (off by default). The clipboard is read only on that command or when the setting is on.
+- Recipes: chain Toolbox tools in a recipe builder with reordering, enable and disable, per-step output and a failing step highlighted. Save, rename, delete, export and import recipes, five built-in recipes, and *Dev Tool: Run Recipe on Selection or Clipboard*.
+- New Toolbox tools: JWT payload, Query string to JSON, Epoch to ISO date, UUID and ULID inspector, Colour converter, YAML to JSON, cURL command reader, Semantic version, IP address and CIDR, Email list cleaner.
+- **API Client:** an offline-first HTTP client inside VS Code. Request editor (method, URL, query, headers, body as raw, JSON, form, multipart or file, Bearer, Basic and API-key auth), environments with `{{variables}}` and secret variables kept in VS Code secret storage, send with timeout, cancel, redirect and TLS settings and a 5 MB response cap, and a response viewer with status chip, JSON tree, headers, cookies and a timing breakdown.
+- API Client: paste a cURL command to fill the editor, copy a request as cURL, fetch, axios, Python requests, PowerShell or C#, collections and a 50-entry history without credentials, collection import and export as JSON, and `.http` / `.rest` files with a *Send Request* CodeLens. Commands: *API Client - New Request*, *Send Request in This File*, *Import cURL from Clipboard*.
+- API Client safety: nothing is sent until you press Send, requests to link-local and cloud metadata addresses are blocked unless `devtool.http.allowMetadataAddresses` is on, secrets sent over plain http ask first, and credentials do not follow a redirect to another origin.
 
 ### Changed
 - Toolbox redesigned: new tool list, hairline borders, an accent colour, tabular numbers, and subtle motion that stops when reduce motion is on. It follows dark, light and high-contrast themes.
