@@ -23,7 +23,7 @@ export const LAB_TRANSFORMS: readonly Transform[] = [
     id: "color",
     label: "Color tool",
     group: "Color",
-    hint: "A colour: #1f6feb, rgb(31 111 235), hsl(), oklch() or a name",
+    hint: "Pick from a colour wheel, a gradient or an image",
     extra: "Background to test against (optional)",
     run: lab("color")
   },

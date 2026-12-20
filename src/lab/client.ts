@@ -50,6 +50,7 @@ export function labClientSource(): string {
 
   // ---- Color ----
   function showColor(v) {
+    syncPicker(v);
     clearResult();
     var cards = el('div', 'cards');
     var hero = el('div', 'lab-hero');
@@ -88,7 +89,7 @@ export function labClientSource(): string {
       row.appendChild(chips);
       rows.appendChild(row);
     });
-    var note = el('p', 'sub', 'AA text needs 4.5:1, AAA text 7:1, large text 3:1 (AAA 4.5:1), icons and borders 3:1.' + (v.customBackground ? '' : ' Add a background in the second box to test your own.'));
+    var note = el('p', 'sub', 'AA text needs 4.5:1, AAA text 7:1, large text 3:1 (AAA 4.5:1), icons and borders 3:1.' + (v.customBackground ? '' : ' Choose Background above the picker to test your own.'));
     var cbody = el('div');
     cbody.appendChild(rows);
     cbody.appendChild(note);
