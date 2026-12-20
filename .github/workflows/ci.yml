@@ -33,7 +33,13 @@ jobs:
         run: xvfb-run -a npm run test:e2e
       - name: Smoke test in VS Code
         if: runner.os != 'Linux'
-        run: npm run test:e2e
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee e2e.log || { echo "::error::$(grep -vE '^ *at |^\s*      - name: Committed bundle is up to date
+        if: runner.os == 'Linux'
+        run: npm run bundle && git diff --exit-code -- dist
+ e2e.log | tail -n 30 | cut -c1-200 | awk '{printf "%s%%0A", $0}')"; exit 1; }
       - name: Committed bundle is up to date
         if: runner.os == 'Linux'
         run: npm run bundle && git diff --exit-code -- dist
