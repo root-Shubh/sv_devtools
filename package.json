@@ -989,13 +989,13 @@
   "scripts": {
     "compile": "node scripts/clean.js && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "node --test out/test/",
+    "test": "node --test \"out/test/**/*.test.js\"",
     "package": "npm run bundle && vsce package --no-dependencies",
     "check:changelog": "node scripts/check-changelog.js",
     "lint": "eslint src scripts",
     "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
-    "coverage": "node --test --experimental-test-coverage out/test/",
+    "coverage": "node --test --experimental-test-coverage \"out/test/**/*.test.js\"",
     "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --sourcemap --outfile=dist/extension.js",
     "vscode:prepublish": "npm run bundle",
     "test:e2e": "node e2e/run.js"
