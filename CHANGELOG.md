@@ -4,6 +4,9 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+### Changed
+- The extension is published as `svroot.sv-devtools`. If you installed an earlier `.vsix` (`root-shubh.sv-devtools`), uninstall it first.
+
 ## [1.0.0] - 2026-12-20
 
 First public release.
