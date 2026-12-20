@@ -5,6 +5,8 @@
 import { fuzzyScore, rankTools, relativeTime, isToolQuery, ToolMeta } from "./registry";
 import type { Recipe } from "./recipes";
 import { labClientSource } from "../lab/client";
+import { pickerClientSource } from "../lab/pickerClient";
+import { cronClientSource } from "./cronBuilder";
 
 export interface ClientData {
   meta: ToolMeta[];
@@ -167,11 +169,22 @@ export function buildClientScript(data: ClientData): string {
     sub.appendChild(document.createTextNode(t.hint || 'Paste or type. The result updates as you type.'));
     input.placeholder = t.hint || 'Paste or type here.';
     var compare = t.group === 'Compare';
-    var wide = compare || t.group === 'Color' || t.group === 'Data';
+    var picking = id === 'color';
+    var building = id === 'cron';
+    var panel = picking || building;
+    var wide = !panel && (compare || t.group === 'Color' || t.group === 'Data');
     work.classList.toggle('compare', wide);
     work.classList.toggle('solo', wide && !t.extra);
-    work.classList.toggle('lab', t.group === 'Color' || t.group === 'Data');
-    extraPane.hidden = !t.extra;
+    work.classList.toggle('lab', wide && (t.group === 'Color' || t.group === 'Data'));
+    work.classList.toggle('picking', panel);
+    work.classList.toggle('building', building);
+    $('cron-pane').hidden = !building;
+    $('picker-pane').hidden = !picking;
+    $('in-pane').hidden = panel;
+    $('swap').hidden = panel;
+    if (picking) paintPicker();
+    if (building) paintCron();
+    extraPane.hidden = !t.extra || panel;
     $('extra-title').textContent = t.extra || '';
     $('in-title').textContent = t.extra && !compare ? 'Input' : (compare ? t.hint : 'Input');
     $('again').hidden = !t.generator;
@@ -194,7 +207,7 @@ export function buildClientScript(data: ClientData): string {
       var t = current();
       if (!t) return;
       if (toolId === 'recipe') { vscode.postMessage({ type: 'recipeRun', input: input.value, steps: recipeState.steps }); return; }
-      vscode.postMessage({ type: 'transform', id: toolId, input: input.value, extra: t.extra ? extra.value : '', options: optState[toolId] || {} });
+      vscode.postMessage({ type: 'transform', id: toolId, input: input.value.trim() ? input.value : toolId === 'color' ? PICKER_DEFAULT : toolId === 'cron' ? CRON_DEFAULT : input.value, extra: t.extra ? extra.value : '', options: optState[toolId] || {} });
     }, now ? 0 : 150);
   }
 
@@ -503,6 +516,7 @@ export function buildClientScript(data: ClientData): string {
     else if (v && v.kind === 'magic') showMagic(v);
     else if (v && v.kind === 'diff') showDiff(v);
     else if (v && v.kind === 'jsondiff') showJsonDiff(v);
+    else if (v && v.kind === 'bytes') showBytes(v);
     else if (v && v.kind === 'color') showColor(v);
     else if (v && v.kind === 'palette') showPalette(v);
     else if (v && v.kind === 'tokens') showTokens(v);
@@ -511,6 +525,43 @@ export function buildClientScript(data: ClientData): string {
     $('out-count').textContent = r.text ? r.text.length + ' chars' : '';
     setStatus(r.text ? 'Ready' : 'Nothing to show yet', r.text ? 'okc' : '');
     setStats(r);
+  }
+
+  // ---- A decoded file ----
+  function showBytes(v) {
+    resultEl.className = 'result';
+    resultEl.textContent = '';
+    var cards = el('div', 'cards');
+    var raw = atob(v.base64), data = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+    var blob = new Blob([data]);
+    var about = el('p', 'sub', v.label + ', ' + fmtBytes(v.size));
+    var actions = el('div', 'actions');
+    var save = button('btn primary', 'Save as file');
+    save.addEventListener('click', function () { vscode.postMessage({ type: 'saveFile', data: v.base64, ext: v.ext }); });
+    actions.appendChild(save);
+    var body = el('div');
+    body.appendChild(about);
+    if (v.image) {
+      var canvas = el('canvas', 'decoded');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Decoded ' + v.label);
+      body.appendChild(canvas);
+      createImageBitmap(blob).then(function (bitmap) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        about.textContent = v.label + ', ' + bitmap.width + ' x ' + bitmap.height + ' pixels, ' + fmtBytes(v.size);
+        bitmap.close();
+      }, function () { canvas.remove(); about.textContent += '. The picture is damaged or incomplete, so there is no preview.'; });
+      var pickFrom = button('btn', 'Pick colours from it');
+      pickFrom.addEventListener('click', function () { choose('color', true); loadImage(blob); });
+      actions.appendChild(pickFrom);
+    }
+    body.appendChild(actions);
+    cards.appendChild(card('Decoded file', body));
+    cards.appendChild(card('Bytes', pre(v.hexDump), v.hexDump));
+    resultEl.appendChild(cards);
   }
 
   // ---- Magic view ----
@@ -847,6 +898,8 @@ export function buildClientScript(data: ClientData): string {
     }
   }
   ${labClientSource()}
+  ${pickerClientSource()}
+  ${cronClientSource()}
 
   // ---- Command bar ----
   function barOpen() { return !scrim.hidden; }
@@ -983,16 +1036,18 @@ export function buildClientScript(data: ClientData): string {
   $('fav').addEventListener('click', function () { toggleFav(toolId); });
   $('swap').addEventListener('click', function () {
     if (!latest || !latest.ok) { setStatus('Nothing to swap: the result is an error.', 'err'); return; }
+    if (latest.view && latest.view.kind === 'bytes') { setStatus('The result is a file, not text. Use Save as file.', 'err'); return; }
     input.value = latest.text;
     request(true);
   });
-  $('clear').addEventListener('click', function () { input.value = ''; extra.value = ''; request(true); input.focus(); });
+  $('clear').addEventListener('click', function () { input.value = ''; extra.value = ''; if (toolId === 'cron') paintCron(); request(true); input.focus(); });
   $('copy').addEventListener('click', function () {
     if (!latest || !latest.ok || !latest.text) { setStatus('Nothing to copy yet.', 'err'); return; }
     copy(latest.text);
   });
   $('replace').addEventListener('click', function () {
     if (!latest || !latest.ok) { setStatus('Fix the error before replacing.', 'err'); return; }
+    if (latest.view && latest.view.kind === 'bytes') { setStatus('The result is a file, not text. Use Save as file.', 'err'); return; }
     vscode.postMessage({ type: 'replace', text: latest.text });
   });
 
@@ -1015,14 +1070,16 @@ export function buildClientScript(data: ClientData): string {
       if (msg.input !== undefined) input.value = msg.input;
       if (msg.extra !== undefined) extra.value = msg.extra;
       if (msg.recipe) { setRecipe(msg.recipe, ''); choose('recipe', true); }
-      else if (msg.tool) choose(msg.tool, true); else request(true);
+      else if (msg.tool) choose(msg.tool, true); else { if (toolId === 'cron') paintCron(); request(true); }
     }
   });
 
   input.value = DATA.initialInput;
   extra.value = DATA.initialExtra || '';
   if (DATA.initialRecipe) setRecipe(DATA.initialRecipe, '');
+  initPicker();
+  initCron();
   choose(DATA.initialTool, false);
-  input.focus();
+  if (toolId !== 'color' && toolId !== 'cron') input.focus();
 })();`;
 }

@@ -4,6 +4,11 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+### Added
+- Color tool: pick a colour from a wheel, a gradient square or, with a dropper, from any image (choose, paste or Shift-drag it), with brightness and opacity sliders. The picker replaces the two text boxes and can also set the background to test against.
+- **Cron** (was *Cron explainer*) now has a builder: common schedules and a rule for each of the five fields. Pasting an expression fills the builder. The explanation now mentions both day rules when both are set.
+- Base64 decode shows images and other files: preview, type, size, hex dump, **Save as file** and **Pick colours from it**. Data URIs are accepted.
+
 ### Changed
 - The extension is published as `svroot.sv-devtools`. If you installed an earlier `.vsix` (`root-shubh.sv-devtools`), uninstall it first.
 

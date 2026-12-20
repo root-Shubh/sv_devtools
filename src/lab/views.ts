@@ -55,6 +55,7 @@ export interface ColorView {
   ramp: { label: string; hex: string; isBase: boolean }[];
   cvd: { kind: string; label: string; hex: string }[];
   customBackground: boolean;
+  background?: string;
 }
 
 export interface PaletteView {
@@ -109,12 +110,12 @@ function colorModel(input: string, extra: string): { ok: true; view: ColorView }
   };
   addBg("On light (#ffffff)", { r: 255, g: 255, b: 255, a: 1 });
   addBg(`On dark (${DARK_BACKGROUND})`, { r: 30, g: 30, b: 30, a: 1 });
-  let custom = false;
+  let background: string | undefined;
   if (extra.trim() !== "") {
     const cb = parseColor(extra.split(/\r?\n/)[0]);
     if (!cb.ok) return { ok: false, message: `Background: ${cb.message}` };
     addBg(`On custom (${toHex(cb.color)})`, cb.color);
-    custom = true;
+    background = toHexAlpha(cb.color);
   }
   const white: Rgb = { r: 255, g: 255, b: 255, a: 1 };
   const black: Rgb = { r: 0, g: 0, b: 0, a: 1 };
@@ -157,7 +158,8 @@ function colorModel(input: string, extra: string): { ok: true; view: ColorView }
       contrasts: rows,
       ramp: rampOf(solid),
       cvd,
-      customBackground: custom
+      customBackground: background !== undefined,
+      background
     }
   };
 }

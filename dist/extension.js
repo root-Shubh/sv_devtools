@@ -38,31 +38,79 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/tools/encoding/base64.ts
 var base64_exports = {};
 __export(base64_exports, {
+  base64Bytes: () => base64Bytes,
   base64Decode: () => base64Decode,
-  base64Encode: () => base64Encode
+  base64Encode: () => base64Encode,
+  fileTypeOf: () => fileTypeOf
 });
 function base64Encode(text3) {
   return { ok: true, text: Buffer.from(text3, "utf8").toString("base64") };
 }
+function base64Bytes(text3) {
+  const normalized = text3.replace(/^\s*data:[^,]{0,200};base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!STRICT.test(normalized) || normalized.length % 4 === 1) return void 0;
+  return Buffer.from(normalized + "=".repeat((4 - normalized.length % 4) % 4), "base64");
+}
+function fileTypeOf(bytes) {
+  const found = SIGNATURES.find(
+    (s) => s.at.every(([offset, magic]) => bytes.subarray(offset, offset + magic.length).toString("latin1") === magic)
+  );
+  return found && { label: found.label, ext: found.ext, image: found.image };
+}
 function base64Decode(text3) {
-  const normalized = text3.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
-  if (normalized.length === 0) return { ok: true, text: "" };
-  if (!STRICT.test(normalized) || normalized.length % 4 === 1) {
-    return { ok: false, message: "Input is not valid Base64." };
-  }
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const decoded = Buffer.from(padded, "base64");
+  const decoded = base64Bytes(text3);
+  if (!decoded) return { ok: false, message: "Input is not valid Base64." };
+  if (decoded.length === 0) return { ok: true, text: "" };
   const roundTrip = decoded.toString("utf8");
   if (roundTrip.includes("\uFFFD") && !Buffer.from(roundTrip, "utf8").equals(decoded)) {
     return { ok: false, message: "Decoded bytes are not valid UTF-8 text." };
   }
   return { ok: true, text: roundTrip };
 }
-var STRICT;
+var STRICT, SIGNATURES;
 var init_base64 = __esm({
   "src/tools/encoding/base64.ts"() {
     "use strict";
     STRICT = /^[A-Za-z0-9+/]*={0,2}$/;
+    SIGNATURES = [
+      { label: "PNG image", ext: "png", image: true, at: [[0, "\x89PNG\r\n\n"]] },
+      { label: "JPEG image", ext: "jpg", image: true, at: [[0, "\xFF\xD8\xFF"]] },
+      { label: "GIF image", ext: "gif", image: true, at: [[0, "GIF87a"]] },
+      { label: "GIF image", ext: "gif", image: true, at: [[0, "GIF89a"]] },
+      {
+        label: "WebP image",
+        ext: "webp",
+        image: true,
+        at: [
+          [0, "RIFF"],
+          [8, "WEBP"]
+        ]
+      },
+      {
+        label: "BMP image",
+        ext: "bmp",
+        image: true,
+        at: [
+          [0, "BM"],
+          [6, "\0\0\0\0"]
+        ]
+      },
+      { label: "ICO image", ext: "ico", image: true, at: [[0, "\0\0\0"]] },
+      { label: "PDF document", ext: "pdf", image: false, at: [[0, "%PDF-"]] },
+      { label: "ZIP archive (also docx, xlsx, jar, apk)", ext: "zip", image: false, at: [[0, "PK"]] },
+      { label: "Gzip data", ext: "gz", image: false, at: [[0, "\x8B\b"]] },
+      {
+        label: "WAV audio",
+        ext: "wav",
+        image: false,
+        at: [
+          [0, "RIFF"],
+          [8, "WAVE"]
+        ]
+      },
+      { label: "MP3 audio", ext: "mp3", image: false, at: [[0, "ID3"]] },
+      { label: "MP4 media", ext: "mp4", image: false, at: [[4, "ftyp"]] }
+    ];
   }
 });
 
@@ -477,8 +525,8 @@ function describeCron(expr) {
   const parts = expr.trim().split(/\s+/);
   if (parts.length !== 5) return "";
   const [m, h, dom, mon, dow] = parts;
-  const time = m === "*" && h === "*" ? "Every minute" : m === "0" && h === "*" ? "At the start of every hour" : `At minute ${m} past hour ${h}`;
-  const day = dom === "*" && dow === "*" ? "every day" : dom !== "*" ? `on day ${dom} of the month` : `on weekday(s) ${dow}`;
+  const time = m === "*" && h === "*" ? "Every minute" : m === "0" && h === "*" ? "At the start of every hour" : /^\*\/\d+$/.test(m) && h === "*" ? `Every ${m.slice(2)} minutes` : h === "*" ? `At minute ${m} past every hour` : `At minute ${m} past hour ${h}`;
+  const day = dom === "*" && dow === "*" ? "every day" : dom === "*" ? `on weekday(s) ${dow}` : dow === "*" ? `on day ${dom} of the month` : `on day ${dom} of the month or on weekday(s) ${dow}`;
   const month = mon === "*" ? "" : ` in month(s) ${mon}`;
   return `${time}, ${day}${month}.`;
 }
@@ -3309,6 +3357,24 @@ function rgbToHsv(c) {
   const min = Math.min(c.r, c.g, c.b) / 255;
   return { h, s: max === 0 ? 0 : (max - min) / max, v: max };
 }
+function hsvaToHex(c) {
+  const hex22 = (n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
+  const [r, g, b] = hsvToRgb(c.h, c.s, c.v);
+  return "#" + hex22(r) + hex22(g) + hex22(b) + (c.a < 1 ? hex22(c.a * 255) : "");
+}
+function hexToHsva(hex, previous) {
+  const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(hex);
+  if (!m) return void 0;
+  const n = parseInt(m[1], 16);
+  const a = m[2] === void 0 ? 1 : parseInt(m[2], 16) / 255;
+  const { h, s, v } = rgbToHsv({ r: n >> 16, g: n >> 8 & 255, b: n & 255, a });
+  return {
+    h: s === 0 && previous ? previous.h : h,
+    s: v === 0 && previous ? previous.s : s,
+    v,
+    a
+  };
+}
 function parseColor(input) {
   const s = input.trim().toLowerCase();
   if (s === "") return { ok: false, message: "Enter a colour, such as #1f6feb, rgb(31 111 235) or tomato." };
@@ -5112,12 +5178,12 @@ function colorModel(input, extra) {
   };
   addBg("On light (#ffffff)", { r: 255, g: 255, b: 255, a: 1 });
   addBg(`On dark (${DARK_BACKGROUND})`, { r: 30, g: 30, b: 30, a: 1 });
-  let custom = false;
+  let background;
   if (extra.trim() !== "") {
     const cb = parseColor(extra.split(/\r?\n/)[0]);
     if (!cb.ok) return { ok: false, message: `Background: ${cb.message}` };
     addBg(`On custom (${toHex(cb.color)})`, cb.color);
-    custom = true;
+    background = toHexAlpha(cb.color);
   }
   const white = { r: 255, g: 255, b: 255, a: 1 };
   const black = { r: 0, g: 0, b: 0, a: 1 };
@@ -5160,7 +5226,8 @@ function colorModel(input, extra) {
       contrasts: rows,
       ramp: rampOf(solid),
       cvd,
-      customBackground: custom
+      customBackground: background !== void 0,
+      background
     }
   };
 }
@@ -5366,7 +5433,7 @@ var init_transforms = __esm({
         id: "color",
         label: "Color tool",
         group: "Color",
-        hint: "A colour: #1f6feb, rgb(31 111 235), hsl(), oklch() or a name",
+        hint: "Pick from a colour wheel, a gradient or an image",
         extra: "Background to test against (optional)",
         run: lab("color")
       },
@@ -5566,9 +5633,9 @@ UTC: ${readable}`
       },
       {
         id: "cron",
-        label: "Cron explainer",
+        label: "Cron",
         group: "Inspect",
-        hint: "Five fields, such as 0 9 * * 1-5",
+        hint: "Build a schedule or paste one to have it explained",
         run: (x) => {
           const r = nextRuns(x, /* @__PURE__ */ new Date(), 5);
           if (!r.ok) return r;
@@ -6172,6 +6239,30 @@ function buildTimestampView(date, unit, now, local = Intl.DateTimeFormat().resol
     zones
   };
 }
+function hexDump(bytes, limit = 512) {
+  const lines3 = [];
+  for (let i = 0; i < Math.min(bytes.length, limit); i += 16) {
+    const row = bytes.subarray(i, Math.min(i + 16, limit));
+    const hex = [...row].map((x) => x.toString(16).padStart(2, "0")).join(" ");
+    const ascii = [...row].map((x) => x >= 32 && x < 127 ? String.fromCharCode(x) : ".").join("");
+    lines3.push(`${i.toString(16).padStart(6, "0")}  ${hex.padEnd(47)}  ${ascii}`);
+  }
+  if (bytes.length > limit) lines3.push(`... ${bytes.length - limit} more bytes`);
+  return lines3.join("\n");
+}
+function binaryView(input) {
+  const bytes = base64Bytes(input);
+  if (!bytes || bytes.length === 0) return void 0;
+  const type = fileTypeOf(bytes);
+  if (!type && base64Decode(input).ok) return void 0;
+  return {
+    kind: "bytes",
+    ...type ?? { label: "Binary data", ext: "bin", image: false },
+    size: bytes.length,
+    hexDump: hexDump(bytes),
+    base64: bytes.toString("base64")
+  };
+}
 function chipsFor(id, input, output2) {
   switch (id) {
     case "sha256":
@@ -6190,7 +6281,7 @@ function chipsFor(id, input, output2) {
         { label: "Bytes in", value: String(byteLength(input)), copy: false }
       ];
     case "base64-decode": {
-      const bytes = Buffer.from(input.trim().replace(/-/g, "+").replace(/_/g, "/"), "base64");
+      const bytes = base64Bytes(input) ?? Buffer.alloc(0);
       return [
         { label: "Text", value: output2 },
         { label: "Hex bytes", value: clip(bytes.toString("hex"), 1e3) },
@@ -6309,6 +6400,11 @@ function runToolbox(id, input, extra = "", options = {}, now = /* @__PURE__ */ n
     ms: Math.round((performance.now() - started) * 10) / 10,
     inputBytes
   });
+  const file = id === "base64-decode" ? binaryView(input) : void 0;
+  if (file) {
+    const text3 = `${file.label}, ${file.size} bytes`;
+    return finish({ ok: true, text: text3, view: file, outputBytes: file.size });
+  }
   let result = runLabTool(id, input, extra, options) ?? runTransform(id, input, extra);
   if (result.ok && id === "json-format" && options.indent !== void 0) {
     const f = formatJson(input, indentFor(options));
@@ -6333,6 +6429,7 @@ var byteLength, clip, zoneTime, ZONES, STOP_NOTES;
 var init_views2 = __esm({
   "src/workbench/views.ts"() {
     "use strict";
+    init_base64();
     init_transforms2();
     init_registry();
     init_format();
@@ -11139,6 +11236,7 @@ function labClientSource() {
 
   // ---- Color ----
   function showColor(v) {
+    syncPicker(v);
     clearResult();
     var cards = el('div', 'cards');
     var hero = el('div', 'lab-hero');
@@ -11177,7 +11275,7 @@ function labClientSource() {
       row.appendChild(chips);
       rows.appendChild(row);
     });
-    var note = el('p', 'sub', 'AA text needs 4.5:1, AAA text 7:1, large text 3:1 (AAA 4.5:1), icons and borders 3:1.' + (v.customBackground ? '' : ' Add a background in the second box to test your own.'));
+    var note = el('p', 'sub', 'AA text needs 4.5:1, AAA text 7:1, large text 3:1 (AAA 4.5:1), icons and borders 3:1.' + (v.customBackground ? '' : ' Choose Background above the picker to test your own.'));
     var cbody = el('div');
     cbody.appendChild(rows);
     cbody.appendChild(note);
@@ -11654,6 +11752,498 @@ var init_client = __esm({
   }
 });
 
+// src/lab/picker.ts
+function wheelAt(x, y, size) {
+  const r = size / 2;
+  const dx = x - r;
+  const dy = y - r;
+  return { h: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, s: Math.min(1, Math.hypot(dx, dy) / r) };
+}
+function wheelPoint(h, s, size) {
+  const r = size / 2;
+  const t = h * Math.PI / 180;
+  return { x: r + Math.cos(t) * s * r, y: r + Math.sin(t) * s * r };
+}
+function squareAt(x, y, width, height) {
+  const unit = (n) => Math.min(1, Math.max(0, n));
+  return { s: unit(x / width), v: 1 - unit(y / height) };
+}
+function pixelAt(x, y, shownWidth, shownHeight, width, height) {
+  const clampTo = (n, max) => Math.min(max - 1, Math.max(0, Math.floor(n)));
+  return { x: clampTo(x / shownWidth * width, width), y: clampTo(y / shownHeight * height, height) };
+}
+var PICKER_FUNCTIONS;
+var init_picker = __esm({
+  "src/lab/picker.ts"() {
+    "use strict";
+    init_color();
+    PICKER_FUNCTIONS = [
+      rgbToHsl2,
+      rgbToHsv,
+      hsvToRgb,
+      hsvaToHex,
+      hexToHsva,
+      wheelAt,
+      wheelPoint,
+      squareAt,
+      pixelAt
+    ];
+  }
+});
+
+// src/lab/pickerClient.ts
+function pickerClientSource() {
+  return String.raw`
+  // ---- Color picker ----
+  ` + PICKER_FUNCTIONS.map((f) => f.toString()).join("\n  ") + String.raw`
+  var PICKER_DEFAULT = '` + PICKER_DEFAULT + String.raw`';
+  var pick = { mode: 'wheel', target: 'colour', color: hexToHsva(PICKER_DEFAULT), back: hexToHsva('#ffffff'), image: null, at: null };
+  // What the picker last wrote, so that its own result coming back does not move the markers.
+  var pickWrote = { colour: null, back: null };
+  var wheelBase = null;
+
+  function picked() { return pick.target === 'back' ? pick.back : pick.color; }
+
+  // Redraws the markers and sliders from the state.
+  function paintPicker() {
+    var c = picked();
+    var solid = hsvaToHex({ h: c.h, s: c.s, v: c.v, a: 1 });
+    var wheel = $('pk-wheel'), ctx = wheel.getContext('2d');
+    var size = wheel.width;
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(wheelBase, 0, 0);
+    ctx.globalAlpha = 1 - c.v;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    var p = wheelPoint(c.h, c.s, 100);
+    placeMark($('pk-wheel-mark'), p.x, p.y, solid);
+    $('pk-square').style.backgroundColor = hsvaToHex({ h: c.h, s: 1, v: 1, a: 1 });
+    $('pk-square').style.backgroundImage = 'linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)';
+    placeMark($('pk-square-mark'), c.s * 100, (1 - c.v) * 100, solid);
+    $('pk-hue').value = Math.round(c.h);
+    $('pk-hue').style.backgroundImage = 'linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)';
+    $('pk-value').value = Math.round(c.v * 100);
+    $('pk-value').style.backgroundImage = 'linear-gradient(to right, #000, ' + hsvaToHex({ h: c.h, s: c.s, v: 1, a: 1 }) + ')';
+    $('pk-alpha').value = Math.round(c.a * 100);
+    $('pk-alpha').style.backgroundImage = 'linear-gradient(to right, transparent, ' + solid + ')';
+    $('pk-chip').style.backgroundColor = hsvaToHex(c);
+    if (document.activeElement !== $('pk-hex')) $('pk-hex').value = hsvaToHex(c);
+    $('pk-wheel').setAttribute('aria-valuetext', 'Hue ' + Math.round(c.h) + ' degrees, saturation ' + Math.round(c.s * 100) + '%');
+    $('pk-square').setAttribute('aria-valuetext', 'Saturation ' + Math.round(c.s * 100) + '%, brightness ' + Math.round(c.v * 100) + '%');
+    $('pk-nobg').hidden = extra.value === '';
+  }
+  function placeMark(mark, left, top, color) {
+    mark.style.left = left + '%';
+    mark.style.top = top + '%';
+    mark.style.backgroundColor = color;
+  }
+
+  // A choice made in the picker: show it and run the tool.
+  function setPicked(change) {
+    var c = picked();
+    Object.keys(change).forEach(function (k) { c[k] = change[k]; });
+    var hex = hsvaToHex(c);
+    if (pick.target === 'back') { extra.value = hex; pickWrote.back = hex; }
+    else { input.value = hex; pickWrote.colour = hex; }
+    paintPicker();
+    request(false);
+  }
+
+  // Follow a value that came from elsewhere, such as an editor selection or the HEX field.
+  function syncPicker(v) {
+    var colour = pickWrote.colour !== null && input.value === pickWrote.colour ? null : hexToHsva(v.hex, pick.color);
+    if (colour) { pick.color = colour; pickWrote.colour = input.value; }
+    if (v.background && !(pickWrote.back !== null && extra.value === pickWrote.back)) {
+      pick.back = hexToHsva(v.background, pick.back) || pick.back;
+      pickWrote.back = extra.value;
+    }
+    paintPicker();
+  }
+
+  function setPickerMode(mode) {
+    pick.mode = mode;
+    ['wheel', 'gradient', 'image'].forEach(function (m) {
+      $('pk-tab-' + m).setAttribute('aria-pressed', String(m === mode));
+      $('pk-mode-' + m).hidden = m !== mode;
+    });
+    $('pk-value-row').hidden = mode !== 'wheel';
+    $('pk-hue-row').hidden = mode !== 'gradient';
+  }
+  function setPickerTarget(target) {
+    pick.target = target;
+    $('pk-for-colour').setAttribute('aria-pressed', String(target === 'colour'));
+    $('pk-for-back').setAttribute('aria-pressed', String(target === 'back'));
+    paintPicker();
+  }
+
+  // Calls move(x, y, width, height) while the pointer is held down on the element.
+  function dragOn(node, move) {
+    function at(e) {
+      var r = node.getBoundingClientRect();
+      move(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    }
+    node.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      node.focus();
+      node.setPointerCapture(e.pointerId);
+      at(e);
+    });
+    node.addEventListener('pointermove', function (e) { if (node.hasPointerCapture(e.pointerId)) at(e); });
+  }
+  function arrows(node, move) {
+    node.addEventListener('keydown', function (e) {
+      var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      move(d[0], d[1], e.shiftKey ? 10 : 1);
+    });
+  }
+
+  // ---- Dropper on an image ----
+  function loadImage(file) {
+    if (!file) return;
+    createImageBitmap(file).then(function (bitmap) {
+      var scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+      var canvas = $('pk-image');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      pick.image = ctx;
+      pick.at = { x: Math.floor(canvas.width / 2), y: Math.floor(canvas.height / 2) };
+      $('pk-image-area').hidden = false;
+      setPickerMode('image');
+      drawLoupe(pick.at);
+      setStatus('Image loaded. Click it to pick a colour.', 'okc');
+    }, function () { setStatus('That file is not an image that can be opened. Try PNG, JPEG, GIF, WebP or BMP.', 'err'); });
+  }
+  function pixelHsva(at) {
+    var d = pick.image.getImageData(at.x, at.y, 1, 1).data;
+    var hex2 = function (n) { return (n < 16 ? '0' : '') + n.toString(16); };
+    return hexToHsva('#' + hex2(d[0]) + hex2(d[1]) + hex2(d[2]) + (d[3] < 255 ? hex2(d[3]) : ''), picked());
+  }
+  // An enlarged view of the pixels around a point, with the middle one outlined.
+  function drawLoupe(at) {
+    var loupe = $('pk-loupe'), ctx = loupe.getContext('2d');
+    var n = 11, cell = loupe.width / n;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, loupe.width, loupe.height);
+    ctx.drawImage($('pk-image'), at.x - 5, at.y - 5, n, n, 0, 0, loupe.width, loupe.height);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(5 * cell, 5 * cell, cell, cell);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#fff';
+    ctx.strokeRect(5 * cell, 5 * cell, cell, cell);
+    $('pk-under').textContent = hsvaToHex(pixelHsva(at));
+  }
+  function imagePoint(e) {
+    var canvas = $('pk-image'), r = canvas.getBoundingClientRect();
+    return pixelAt(e.clientX - r.left, e.clientY - r.top, r.width, r.height, canvas.width, canvas.height);
+  }
+
+  function initPicker() {
+    // The wheel at full brightness is drawn once. Lower brightness is black laid over it.
+    var size = $('pk-wheel').width;
+    wheelBase = document.createElement('canvas');
+    wheelBase.width = wheelBase.height = size;
+    var bctx = wheelBase.getContext('2d');
+    var img = bctx.createImageData(size, size);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var w = wheelAt(x + 0.5, y + 0.5, size);
+        var edge = size / 2 - Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+        var rgb = hsvToRgb(w.h, w.s, 1);
+        var i = (y * size + x) * 4;
+        img.data[i] = rgb[0];
+        img.data[i + 1] = rgb[1];
+        img.data[i + 2] = rgb[2];
+        img.data[i + 3] = Math.max(0, Math.min(1, edge)) * 255;
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+
+    dragOn($('pk-wheel'), function (x, y, w) { setPicked(wheelAt(x, y, w)); });
+    arrows($('pk-wheel'), function (dx, dy, step) {
+      var c = picked();
+      setPicked({ h: (c.h + dx * step + 360) % 360, s: Math.min(1, Math.max(0, c.s - (dy * step) / 100)) });
+    });
+    dragOn($('pk-square'), function (x, y, w, h) { setPicked(squareAt(x, y, w, h)); });
+    arrows($('pk-square'), function (dx, dy, step) {
+      var c = picked();
+      setPicked({ s: Math.min(1, Math.max(0, c.s + (dx * step) / 100)), v: Math.min(1, Math.max(0, c.v - (dy * step) / 100)) });
+    });
+    $('pk-hue').addEventListener('input', function () { setPicked({ h: Number($('pk-hue').value) }); });
+    $('pk-value').addEventListener('input', function () { setPicked({ v: Number($('pk-value').value) / 100 }); });
+    $('pk-alpha').addEventListener('input', function () { setPicked({ a: Number($('pk-alpha').value) / 100 }); });
+    $('pk-hex').addEventListener('input', function () {
+      var typed = $('pk-hex').value;
+      if (pick.target === 'back') { extra.value = typed; pickWrote.back = null; }
+      else { input.value = typed; pickWrote.colour = null; }
+      request(false);
+    });
+    $('pk-hex').addEventListener('blur', paintPicker);
+    ['wheel', 'gradient', 'image'].forEach(function (m) {
+      $('pk-tab-' + m).addEventListener('click', function () { setPickerMode(m); });
+    });
+    $('pk-for-colour').addEventListener('click', function () { setPickerTarget('colour'); });
+    $('pk-for-back').addEventListener('click', function () { setPickerTarget('back'); });
+    $('pk-nobg').addEventListener('click', function () {
+      extra.value = '';
+      pickWrote.back = null;
+      pick.back = hexToHsva('#ffffff');
+      setPickerTarget('colour');
+      request(true);
+    });
+
+    var file = $('pk-file'), canvas = $('pk-image'), drop = $('pk-mode-image');
+    $('pk-open').addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () { loadImage(file.files[0]); file.value = ''; });
+    drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); loadImage(e.dataTransfer.files[0]); });
+    document.addEventListener('paste', function (e) {
+      if (toolId !== 'color' || !e.clipboardData) return;
+      var item = Array.prototype.filter.call(e.clipboardData.items, function (it) { return it.type.indexOf('image/') === 0; })[0];
+      if (!item) return;
+      e.preventDefault();
+      loadImage(item.getAsFile());
+    });
+    canvas.addEventListener('pointermove', function (e) { if (pick.image) drawLoupe(imagePoint(e)); });
+    canvas.addEventListener('pointerleave', function () { if (pick.image) drawLoupe(pick.at); });
+    canvas.addEventListener('pointerdown', function (e) {
+      if (!pick.image || e.button !== 0) return;
+      pick.at = imagePoint(e);
+      drawLoupe(pick.at);
+      setPicked(pixelHsva(pick.at));
+    });
+    arrows(canvas, function (dx, dy, step) {
+      if (!pick.image) return;
+      pick.at = { x: Math.min(canvas.width - 1, Math.max(0, pick.at.x + dx * step)), y: Math.min(canvas.height - 1, Math.max(0, pick.at.y + dy * step)) };
+      drawLoupe(pick.at);
+    });
+    canvas.addEventListener('keydown', function (e) {
+      if (!pick.image || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      setPicked(pixelHsva(pick.at));
+    });
+    setPickerMode('wheel');
+    paintPicker();
+  }
+`;
+}
+var PICKER_DEFAULT;
+var init_pickerClient = __esm({
+  "src/lab/pickerClient.ts"() {
+    "use strict";
+    init_picker();
+    PICKER_DEFAULT = "#1f6feb";
+  }
+});
+
+// src/tools/developer/cronBuilder.ts
+function cronChoice(text3, min, max) {
+  const c = { mode: "custom", step: 2, from: min, to: max, list: [], text: text3 };
+  const inRange = (n) => n >= min && n <= max;
+  const step2 = /^\*\/(\d+)$/.exec(text3);
+  const range = /^(\d+)-(\d+)$/.exec(text3);
+  if (text3 === "*") c.mode = "every";
+  else if (step2 && Number(step2[1]) >= 1 && Number(step2[1]) <= max) {
+    c.mode = "step";
+    c.step = Number(step2[1]);
+  } else if (range && inRange(Number(range[1])) && inRange(Number(range[2])) && Number(range[1]) <= Number(range[2])) {
+    c.mode = "range";
+    c.from = Number(range[1]);
+    c.to = Number(range[2]);
+  } else if (/^\d+(,\d+)*$/.test(text3) && text3.split(",").map(Number).every(inRange)) {
+    c.mode = "list";
+    c.list = text3.split(",").map(Number);
+  }
+  return c;
+}
+function cronField(c) {
+  if (c.mode === "every") return "*";
+  if (c.mode === "step") return "*/" + c.step;
+  if (c.mode === "range") return Math.min(c.from, c.to) + "-" + Math.max(c.from, c.to);
+  if (c.mode === "list" && c.list.length)
+    return c.list.slice().sort((a, b) => a - b).join(",");
+  return c.mode === "list" ? "*" : c.text;
+}
+var CRON_FUNCTIONS;
+var init_cronBuilder = __esm({
+  "src/tools/developer/cronBuilder.ts"() {
+    "use strict";
+    CRON_FUNCTIONS = [cronChoice, cronField];
+  }
+});
+
+// src/workbench/cronBuilder.ts
+function cronClientSource() {
+  return String.raw`
+  // ---- Cron builder ----
+  ` + CRON_FUNCTIONS.map((f) => f.toString()).join("\n  ") + String.raw`
+  var CRON_DEFAULT = '` + CRON_DEFAULT + String.raw`';
+  var CRON_PRESETS = ` + JSON.stringify(CRON_PRESETS) + String.raw`;
+  var CRON_FIELDS = [
+    { label: 'Minute', unit: 'minutes', min: 0, max: 59, step: 5 },
+    { label: 'Hour', unit: 'hours', min: 0, max: 23, step: 2 },
+    { label: 'Day of month', unit: 'days', min: 1, max: 31, step: 2 },
+    { label: 'Month', unit: 'months', min: 1, max: 12, step: 3, names: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
+    { label: 'Weekday', unit: 'weekdays', min: 0, max: 6, step: 2, names: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] }
+  ];
+  var cronRows = [];
+
+  function cronName(f, n) { return f.names ? f.names[n - f.min] : String(n); }
+  function cronParts() {
+    var parts = (input.value.trim() || CRON_DEFAULT).split(/\s+/);
+    return parts.length === 5 ? parts : ['*', '*', '*', '*', '*'];
+  }
+  function cronSet(expr) {
+    input.value = expr;
+    paintCron();
+    request(false);
+  }
+  function cronWrite(index, choice) {
+    var parts = cronParts();
+    parts[index] = cronField(choice);
+    cronSet(parts.join(' '));
+  }
+  function cronRead(index) {
+    return cronChoice(cronParts()[index], CRON_FIELDS[index].min, CRON_FIELDS[index].max);
+  }
+
+  // Shows the expression in the controls, whether it was built here, typed or pasted.
+  function paintCron() {
+    var box = $('cron-expr');
+    if (document.activeElement !== box) box.value = input.value.trim() || CRON_DEFAULT;
+    var parts = cronParts();
+    cronRows.forEach(function (row, i) {
+      var c = cronRead(i);
+      row.mode.value = c.mode;
+      row.custom.hidden = c.mode !== 'custom';
+      row.shown.textContent = parts[i];
+      row.step.hidden = c.mode !== 'step';
+      row.range.hidden = c.mode !== 'range';
+      row.list.hidden = c.mode !== 'list';
+      row.stepSelect.value = String(c.step);
+      row.from.value = String(c.from);
+      row.to.value = String(c.to);
+      row.chips.forEach(function (chip) { chip.node.setAttribute('aria-pressed', String(c.list.indexOf(chip.value) >= 0)); });
+    });
+  }
+
+  function cronSelect(label, values) {
+    var s = el('select');
+    s.setAttribute('aria-label', label);
+    values.forEach(function (v) { var o = el('option', '', v[1]); o.value = v[0]; s.appendChild(o); });
+    return s;
+  }
+
+  function cronRow(f, index) {
+    var row = { chips: [] };
+    var box = el('fieldset', 'cron-field');
+    box.appendChild(el('legend', '', f.label));
+    var head = el('div', 'cron-line');
+    row.mode = cronSelect(f.label + ' rule', [['every', 'Every'], ['step', 'Every N'], ['range', 'From a range'], ['list', 'Chosen'], ['custom', 'As typed']]);
+    row.custom = row.mode.lastChild;
+    row.shown = el('span', 'mono dim');
+    head.appendChild(row.mode);
+    head.appendChild(row.shown);
+    box.appendChild(head);
+
+    var values = [];
+    for (var n = f.min; n <= f.max; n++) values.push([String(n), cronName(f, n)]);
+    var steps = [];
+    for (var k = 1; k <= f.max; k++) steps.push([String(k), String(k)]);
+    row.step = el('div', 'cron-line');
+    row.stepSelect = cronSelect(f.label + ' interval', steps);
+    row.step.appendChild(el('span', '', 'every'));
+    row.step.appendChild(row.stepSelect);
+    row.step.appendChild(el('span', '', f.unit));
+    row.range = el('div', 'cron-line');
+    row.from = cronSelect(f.label + ' from', values);
+    row.to = cronSelect(f.label + ' to', values);
+    row.range.appendChild(row.from);
+    row.range.appendChild(el('span', '', 'to'));
+    row.range.appendChild(row.to);
+    row.list = el('div', 'cron-chips');
+    row.list.setAttribute('role', 'group');
+    row.list.setAttribute('aria-label', f.label + ' values');
+    values.forEach(function (v) {
+      var b = button('cron-chip', v[1]);
+      var value = Number(v[0]);
+      b.addEventListener('click', function () {
+        var c = cronRead(index);
+        var at = c.list.indexOf(value);
+        if (at < 0) c.list.push(value);
+        else if (c.list.length > 1) c.list.splice(at, 1);
+        cronWrite(index, c);
+      });
+      row.chips.push({ node: b, value: value });
+      row.list.appendChild(b);
+    });
+    [row.step, row.range, row.list].forEach(function (n) { box.appendChild(n); });
+
+    row.mode.addEventListener('change', function () {
+      var c = cronRead(index);
+      if (row.mode.value === 'custom') return;
+      c.mode = row.mode.value;
+      if (c.mode === 'step') c.step = f.step;
+      if (c.mode === 'list' && !c.list.length) c.list = [f.min];
+      cronWrite(index, c);
+    });
+    row.stepSelect.addEventListener('change', function () { var c = cronRead(index); c.step = Number(row.stepSelect.value); cronWrite(index, c); });
+    function rangeChanged() { var c = cronRead(index); c.from = Number(row.from.value); c.to = Number(row.to.value); cronWrite(index, c); }
+    row.from.addEventListener('change', rangeChanged);
+    row.to.addEventListener('change', rangeChanged);
+    $('cron-fields').appendChild(box);
+    return row;
+  }
+
+  function initCron() {
+    CRON_PRESETS.forEach(function (p) {
+      var b = button('cron-chip', p[1]);
+      b.addEventListener('click', function () { cronSet(p[0]); });
+      $('cron-presets').appendChild(b);
+    });
+    cronRows = CRON_FIELDS.map(cronRow);
+    $('cron-expr').addEventListener('input', function () { input.value = $('cron-expr').value; paintCron(); request(false); });
+    $('cron-expr').addEventListener('blur', paintCron);
+  }
+`;
+}
+var CRON_DEFAULT, CRON_PRESETS, CRON_HTML;
+var init_cronBuilder2 = __esm({
+  "src/workbench/cronBuilder.ts"() {
+    "use strict";
+    init_cronBuilder();
+    CRON_DEFAULT = "0 9 * * 1-5";
+    CRON_PRESETS = [
+      ["* * * * *", "Every minute"],
+      ["*/5 * * * *", "Every 5 minutes"],
+      ["0 * * * *", "Hourly"],
+      ["0 0 * * *", "Daily at midnight"],
+      ["0 9 * * 1-5", "Weekdays at 9"],
+      ["0 0 * * 0", "Weekly on Sunday"],
+      ["0 0 1 * *", "Monthly"],
+      ["0 0 1 1 *", "Yearly"]
+    ];
+    CRON_HTML = `<section id="cron-pane" class="pane pk" aria-label="Cron builder" hidden>
+        <div class="pane-head"><span>Build or paste</span></div>
+        <div class="pk-body">
+          <input id="cron-expr" class="pk-hex cron-expr mono" type="text" spellcheck="false" autocomplete="off" aria-label="Cron expression: minute, hour, day of month, month, weekday">
+          <div id="cron-presets" class="cron-chips" role="group" aria-label="Common schedules"></div>
+          <div id="cron-fields"></div>
+        </div>
+      </section>`;
+  }
+});
+
 // src/workbench/client.ts
 function jsonForScript(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
@@ -11804,11 +12394,22 @@ function buildClientScript(data) {
     sub.appendChild(document.createTextNode(t.hint || 'Paste or type. The result updates as you type.'));
     input.placeholder = t.hint || 'Paste or type here.';
     var compare = t.group === 'Compare';
-    var wide = compare || t.group === 'Color' || t.group === 'Data';
+    var picking = id === 'color';
+    var building = id === 'cron';
+    var panel = picking || building;
+    var wide = !panel && (compare || t.group === 'Color' || t.group === 'Data');
     work.classList.toggle('compare', wide);
     work.classList.toggle('solo', wide && !t.extra);
-    work.classList.toggle('lab', t.group === 'Color' || t.group === 'Data');
-    extraPane.hidden = !t.extra;
+    work.classList.toggle('lab', wide && (t.group === 'Color' || t.group === 'Data'));
+    work.classList.toggle('picking', panel);
+    work.classList.toggle('building', building);
+    $('cron-pane').hidden = !building;
+    $('picker-pane').hidden = !picking;
+    $('in-pane').hidden = panel;
+    $('swap').hidden = panel;
+    if (picking) paintPicker();
+    if (building) paintCron();
+    extraPane.hidden = !t.extra || panel;
     $('extra-title').textContent = t.extra || '';
     $('in-title').textContent = t.extra && !compare ? 'Input' : (compare ? t.hint : 'Input');
     $('again').hidden = !t.generator;
@@ -11831,7 +12432,7 @@ function buildClientScript(data) {
       var t = current();
       if (!t) return;
       if (toolId === 'recipe') { vscode.postMessage({ type: 'recipeRun', input: input.value, steps: recipeState.steps }); return; }
-      vscode.postMessage({ type: 'transform', id: toolId, input: input.value, extra: t.extra ? extra.value : '', options: optState[toolId] || {} });
+      vscode.postMessage({ type: 'transform', id: toolId, input: input.value.trim() ? input.value : toolId === 'color' ? PICKER_DEFAULT : toolId === 'cron' ? CRON_DEFAULT : input.value, extra: t.extra ? extra.value : '', options: optState[toolId] || {} });
     }, now ? 0 : 150);
   }
 
@@ -12140,6 +12741,7 @@ function buildClientScript(data) {
     else if (v && v.kind === 'magic') showMagic(v);
     else if (v && v.kind === 'diff') showDiff(v);
     else if (v && v.kind === 'jsondiff') showJsonDiff(v);
+    else if (v && v.kind === 'bytes') showBytes(v);
     else if (v && v.kind === 'color') showColor(v);
     else if (v && v.kind === 'palette') showPalette(v);
     else if (v && v.kind === 'tokens') showTokens(v);
@@ -12148,6 +12750,43 @@ function buildClientScript(data) {
     $('out-count').textContent = r.text ? r.text.length + ' chars' : '';
     setStatus(r.text ? 'Ready' : 'Nothing to show yet', r.text ? 'okc' : '');
     setStats(r);
+  }
+
+  // ---- A decoded file ----
+  function showBytes(v) {
+    resultEl.className = 'result';
+    resultEl.textContent = '';
+    var cards = el('div', 'cards');
+    var raw = atob(v.base64), data = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+    var blob = new Blob([data]);
+    var about = el('p', 'sub', v.label + ', ' + fmtBytes(v.size));
+    var actions = el('div', 'actions');
+    var save = button('btn primary', 'Save as file');
+    save.addEventListener('click', function () { vscode.postMessage({ type: 'saveFile', data: v.base64, ext: v.ext }); });
+    actions.appendChild(save);
+    var body = el('div');
+    body.appendChild(about);
+    if (v.image) {
+      var canvas = el('canvas', 'decoded');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Decoded ' + v.label);
+      body.appendChild(canvas);
+      createImageBitmap(blob).then(function (bitmap) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        about.textContent = v.label + ', ' + bitmap.width + ' x ' + bitmap.height + ' pixels, ' + fmtBytes(v.size);
+        bitmap.close();
+      }, function () { canvas.remove(); about.textContent += '. The picture is damaged or incomplete, so there is no preview.'; });
+      var pickFrom = button('btn', 'Pick colours from it');
+      pickFrom.addEventListener('click', function () { choose('color', true); loadImage(blob); });
+      actions.appendChild(pickFrom);
+    }
+    body.appendChild(actions);
+    cards.appendChild(card('Decoded file', body));
+    cards.appendChild(card('Bytes', pre(v.hexDump), v.hexDump));
+    resultEl.appendChild(cards);
   }
 
   // ---- Magic view ----
@@ -12484,6 +13123,8 @@ function buildClientScript(data) {
     }
   }
   ${labClientSource()}
+  ${pickerClientSource()}
+  ${cronClientSource()}
 
   // ---- Command bar ----
   function barOpen() { return !scrim.hidden; }
@@ -12620,16 +13261,18 @@ function buildClientScript(data) {
   $('fav').addEventListener('click', function () { toggleFav(toolId); });
   $('swap').addEventListener('click', function () {
     if (!latest || !latest.ok) { setStatus('Nothing to swap: the result is an error.', 'err'); return; }
+    if (latest.view && latest.view.kind === 'bytes') { setStatus('The result is a file, not text. Use Save as file.', 'err'); return; }
     input.value = latest.text;
     request(true);
   });
-  $('clear').addEventListener('click', function () { input.value = ''; extra.value = ''; request(true); input.focus(); });
+  $('clear').addEventListener('click', function () { input.value = ''; extra.value = ''; if (toolId === 'cron') paintCron(); request(true); input.focus(); });
   $('copy').addEventListener('click', function () {
     if (!latest || !latest.ok || !latest.text) { setStatus('Nothing to copy yet.', 'err'); return; }
     copy(latest.text);
   });
   $('replace').addEventListener('click', function () {
     if (!latest || !latest.ok) { setStatus('Fix the error before replacing.', 'err'); return; }
+    if (latest.view && latest.view.kind === 'bytes') { setStatus('The result is a file, not text. Use Save as file.', 'err'); return; }
     vscode.postMessage({ type: 'replace', text: latest.text });
   });
 
@@ -12652,15 +13295,17 @@ function buildClientScript(data) {
       if (msg.input !== undefined) input.value = msg.input;
       if (msg.extra !== undefined) extra.value = msg.extra;
       if (msg.recipe) { setRecipe(msg.recipe, ''); choose('recipe', true); }
-      else if (msg.tool) choose(msg.tool, true); else request(true);
+      else if (msg.tool) choose(msg.tool, true); else { if (toolId === 'cron') paintCron(); request(true); }
     }
   });
 
   input.value = DATA.initialInput;
   extra.value = DATA.initialExtra || '';
   if (DATA.initialRecipe) setRecipe(DATA.initialRecipe, '');
+  initPicker();
+  initCron();
   choose(DATA.initialTool, false);
-  input.focus();
+  if (toolId !== 'color' && toolId !== 'cron') input.focus();
 })();`;
 }
 var init_client2 = __esm({
@@ -12668,6 +13313,8 @@ var init_client2 = __esm({
     "use strict";
     init_registry();
     init_client();
+    init_pickerClient();
+    init_cronBuilder2();
   }
 });
 
@@ -13763,6 +14410,7 @@ var init_styles = __esm({
   .step .tog { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 12px; text-align: left;
     color: var(--tb-muted); border-top: 1px solid var(--tb-hair); }
   .step .tog:hover { background: var(--tb-surface-2); color: var(--tb-fg); }
+  canvas.decoded { display: block; max-width: 100%; max-height: 320px; margin: 8px 0; border: 1px solid var(--tb-hair-strong); }
   .step .tog svg { transition: transform 120ms var(--tb-ease); }
   .step .tog[aria-expanded="true"] svg { transform: rotate(90deg); }
   .step .sout { padding: 8px 12px; border-top: 1px solid var(--tb-hair); background: var(--tb-surface); max-height: 260px; overflow: auto; }
@@ -14694,6 +15342,46 @@ var init_styles2 = __esm({
   .work.compare.solo > .pane:first-child { grid-column: 1 / -1; }
   .work.compare.lab { grid-template-rows: minmax(84px, 0.2fr) minmax(0, 1fr); }
   .convgrid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .work.picking { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .work.picking .convgrid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  .work.picking.building { grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); }
+  .cron-expr { flex: none; width: 100%; font-size: 1.25em; }
+  .cron-field { margin: 0 0 8px; padding: 6px 10px 8px; border: 1px solid var(--tb-hair); border-radius: var(--tb-radius-sm); min-width: 0; }
+  .cron-field legend { padding: 0 4px; color: var(--tb-muted); font-size: 0.85em; }
+  .cron-line { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 4px; }
+  .cron-line select { padding: 3px 6px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm);
+    background: var(--vscode-input-background, var(--tb-bg)); color: var(--vscode-input-foreground, var(--tb-fg)); }
+  .cron-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .cron-chip { min-width: 30px; padding: 2px 8px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm); }
+  .cron-chip[aria-pressed="true"] { background: var(--tb-accent-soft); border-color: var(--tb-accent); color: var(--tb-accent-text); }
+  .dim { color: var(--tb-muted); }
+  .pk-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px 2px; }
+  .pk-body > * { flex: none; }
+  .pk-tabs { align-self: flex-start; }
+  .pk-area { position: relative; width: 100%; max-width: 240px; align-self: center; }
+  .pk-area canvas, .pk-square { display: block; width: 100%; aspect-ratio: 1; cursor: crosshair; touch-action: none; forced-color-adjust: none; }
+  .pk-wheel canvas { border-radius: 50%; }
+  .pk-square { border-radius: var(--tb-radius-sm); }
+  .pk-mark { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+    border: 2px solid white; box-shadow: 0 0 0 1px black; forced-color-adjust: none; }
+  .pk-image { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pk-image p { margin: 0; }
+  #pk-image { display: block; max-width: 100%; max-height: 320px; cursor: crosshair; touch-action: none; border: 1px solid var(--tb-hair-strong); }
+  .pk-under { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  #pk-loupe { width: 88px; height: 88px; border: 1px solid var(--tb-hair-strong); }
+  .pk-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; color: var(--tb-muted); font-size: 0.92em; }
+  .pk-range { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border-radius: 999px;
+    border: 1px solid var(--tb-hair-strong); cursor: pointer; forced-color-adjust: none; }
+  .pk-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: white;
+    border: 1px solid black; }
+  .pk-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .swatch.pk-chip { width: 32px; height: 28px; }
+  .pk-hex { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm);
+    background: var(--vscode-input-background, var(--tb-bg)); color: var(--vscode-input-foreground, var(--tb-fg)); }
+  @media (max-width: 760px) {
+    .work.picking { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: auto; }
+  }
+
   .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--tb-hair-strong);
     vertical-align: middle; flex: none; forced-color-adjust: none; }
   .swatch.sm { width: 12px; height: 12px; }
@@ -14784,6 +15472,49 @@ var init_styles2 = __esm({
   }
 });
 
+// src/lab/pickerHtml.ts
+var tab, slider, PICKER_HTML;
+var init_pickerHtml = __esm({
+  "src/lab/pickerHtml.ts"() {
+    "use strict";
+    tab = (id, label, pressed) => `<button id="${id}" type="button" aria-pressed="${pressed}">${label}</button>`;
+    slider = (id, label, max) => `<label class="pk-row" id="${id}-row"><span>${label}</span><input id="${id}" class="pk-range" type="range" min="0" max="${max}"></label>`;
+    PICKER_HTML = `<section id="picker-pane" class="pane pk" aria-label="Colour picker" hidden>
+        <div class="pane-head"><span>Pick a colour</span>
+          <span class="tools"><span class="seg" role="group" aria-label="Pick for">${tab("pk-for-colour", "Colour", true)}${tab("pk-for-back", "Background", false)}</span></span>
+        </div>
+        <div class="pk-body">
+          <div class="seg pk-tabs" role="group" aria-label="Picker">${tab("pk-tab-wheel", "Wheel", true)}${tab("pk-tab-gradient", "Gradient", false)}${tab("pk-tab-image", "Image", false)}</div>
+          <div id="pk-mode-wheel" class="pk-area pk-wheel">
+            <canvas id="pk-wheel" width="440" height="440" tabindex="0" role="slider" aria-label="Colour wheel: left and right change hue, up and down change saturation"></canvas>
+            <span id="pk-wheel-mark" class="pk-mark" aria-hidden="true"></span>
+          </div>
+          <div id="pk-mode-gradient" class="pk-area" hidden>
+            <div id="pk-square" class="pk-square" tabindex="0" role="slider" aria-label="Gradient: left and right change saturation, up and down change brightness"></div>
+            <span id="pk-square-mark" class="pk-mark" aria-hidden="true"></span>
+          </div>
+          <div id="pk-mode-image" class="pk-image" hidden>
+            <button id="pk-open" class="btn" type="button">Choose an image</button>
+            <input id="pk-file" type="file" accept="image/*" hidden>
+            <p class="sub">Or paste a screenshot with Ctrl+V, or hold Shift and drop a file here. The image stays on this computer.</p>
+            <div id="pk-image-area" hidden>
+              <canvas id="pk-image" tabindex="0" role="img" aria-label="Your image: arrow keys move the dropper, Enter picks the colour"></canvas>
+              <div class="pk-under"><canvas id="pk-loupe" width="110" height="110" aria-hidden="true"></canvas><span id="pk-under" class="mono"></span></div>
+            </div>
+          </div>
+          ${slider("pk-hue", "Hue", 360)}
+          ${slider("pk-value", "Brightness", 100)}
+          ${slider("pk-alpha", "Opacity", 100)}
+          <div class="pk-current">
+            <span id="pk-chip" class="swatch pk-chip" aria-hidden="true"></span>
+            <input id="pk-hex" class="pk-hex mono" type="text" spellcheck="false" autocomplete="off" aria-label="Colour value. You can paste HEX, rgb(), hsl() or a name">
+            <button id="pk-nobg" class="btn" type="button" hidden>Remove background</button>
+          </div>
+        </div>
+      </section>`;
+  }
+});
+
 // src/workbench/html.ts
 function buildWorkbenchHtml(o) {
   const described = new Map(describeTools().map((t) => [t.id, t]));
@@ -14842,7 +15573,7 @@ function buildWorkbenchHtml(o) {
     <div id="options" class="options"></div>
     <div id="hint" class="hint" role="status" hidden></div>
     <div id="work" class="work">
-      <section class="pane" aria-labelledby="in-title">
+      <section class="pane" id="in-pane" aria-labelledby="in-title">
         <div class="pane-head"><span id="in-title">Input</span><span class="tools num" id="in-count">0 chars</span></div>
         <textarea id="input" spellcheck="false" aria-labelledby="in-title"></textarea>
       </section>
@@ -14850,6 +15581,8 @@ function buildWorkbenchHtml(o) {
         <div class="pane-head"><span id="extra-title"></span></div>
         <textarea id="extra" spellcheck="false" aria-labelledby="extra-title"></textarea>
       </section>
+      ${PICKER_HTML}
+      ${CRON_HTML}
       <section class="pane result-pane" aria-labelledby="out-title">
         <div class="pane-head">
           <span id="out-title">Result</span>
@@ -14888,6 +15621,8 @@ var init_html2 = __esm({
     init_client2();
     init_styles();
     init_styles2();
+    init_pickerHtml();
+    init_cronBuilder2();
     init_registry();
     escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -15007,6 +15742,10 @@ function detect(text3) {
         add("base64-decode", 0.3, "Base64 alphabet, but the bytes are not UTF-8 text");
       }
     }
+    const head = /^data:[^,]{0,200};base64,/i.exec(s)?.[0] ?? "";
+    const start = s.slice(head.length, head.length + 64).replace(/\s+/g, "");
+    const type = start.length >= 16 ? fileTypeOf(base64Bytes(start.slice(0, start.length & ~3)) ?? Buffer.alloc(0)) : void 0;
+    if (type) add("base64-decode", 0.95, `Base64 of a file: ${type.label}`);
     if (/^-?\d{9,10}$/.test(s)) add("timestamp", 0.9, "Unix time in seconds");
     else if (/^-?\d{12,13}$/.test(s)) add("timestamp", 0.9, "Unix time in milliseconds");
     else if (/^\d{11}$/.test(s)) add("timestamp", 0.45, "Possibly Unix time");
@@ -15241,6 +15980,18 @@ async function onMessage(msg2) {
     case "used": {
       if (msg2.id && state3) await state3.markToolboxUsed(msg2.id);
       postState();
+      return;
+    }
+    case "saveFile": {
+      const ext = /^[a-z0-9]{1,5}$/.test(msg2.ext ?? "") ? msg2.ext : "bin";
+      const folder = vscode21.workspace.workspaceFolders?.[0]?.uri;
+      const uri = await vscode21.window.showSaveDialog({
+        defaultUri: folder && vscode21.Uri.joinPath(folder, `decoded.${ext}`),
+        filters: { [ext.toUpperCase()]: [ext], "All files": ["*"] }
+      });
+      if (!uri) return;
+      await vscode21.workspace.fs.writeFile(uri, Buffer.from(msg2.data ?? "", "base64"));
+      void panel2.webview.postMessage({ type: "status", message: "File saved." });
       return;
     }
     case "copy": {

@@ -75,13 +75,27 @@ The Toolbox is one panel for the text tools: a tool list on the left, your input
 - **Recipes:** open *Recipe builder* in the Toolbox. A recipe is a list of tools run top to bottom, each feeding the next. Add steps, move them up and down, switch a step off, and open a step's *Output* to see what it produced. If a step fails the chain stops, that step is marked *Failed* with the message and the later steps show *Not run*. *Save*, *Rename* and *Delete* manage your recipes (up to 50, 20 steps each). *Export* copies a recipe as JSON text and *Import* reads it back; recipes that name an unknown tool are refused. Five recipes come built in: *Decode JWT payload*, *URL-decoded JSON pretty*, *Base64 JSON to TypeScript types*, *Epoch to ISO* and *Query string to JSON*.
 - **Run Recipe:** *Dev Tool: Run Recipe on Selection or Clipboard* lets you pick a recipe and runs it on the editor selection, or on the clipboard when nothing is selected. The result opens in a new document, is copied, or replaces the selection after you confirm. The status bar of the Toolbox shows the steps and the time of the whole chain.
 - **New small tools:** JWT payload, Query string to JSON, Epoch to ISO date, UUID and ULID inspector, Colour converter, YAML to JSON (maps, lists and plain values only), cURL command reader, Semantic version, IP address and CIDR, and Email list cleaner.
+## Decoding images and files
+
+**Base64 decode** shows text as before. When the bytes are a file (PNG, JPEG, GIF, WebP, BMP, ICO, PDF, ZIP, gzip, WAV, MP3, MP4) or are not text at all, it shows the type, the size and a hex dump, previews images, and offers **Save as file** and, for images, **Pick colours from it**. Data URIs such as `data:image/png;base64,...` work too. Nothing is opened or run.
+
+## Cron
+
+Open **Cron** in the Toolbox. Choose a common schedule or set each field (**Every**, **Every N**, **From a range**, **Chosen**), or paste an expression into the box at the top to fill the controls. The result explains it and lists the next five run times in local time. Rules the controls cannot show, such as `1-10/2`, stay as typed.
+
 ## Color and Data Lab
 
 Open these from the Toolbox tool list (groups *Color*, *Data* and *Convert*) or with **Ctrl+K**. Everything runs inside the extension: nothing is sent anywhere and no extra package is installed.
 
 ### Color tool
 
-Type a colour as hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own (second box). Each verdict shows an icon and words (*AA text: pass*, *AAA text: fail*, *AA large text*, *UI parts*), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
+Pick the colour instead of typing it:
+
+- **Wheel:** hue and saturation, with a brightness slider.
+- **Gradient:** saturation and brightness in a square, with a hue slider.
+- **Image:** choose an image, paste a screenshot with **Ctrl+V** or hold **Shift** and drop a file, then click a pixel. A magnifier shows the pixels under the dropper.
+
+The wheel and the gradient work from the keyboard with the arrow keys (**Shift** for bigger steps). The opacity slider adds alpha. The **Colour** and **Background** buttons choose which of the two you are picking. To enter an exact value, paste it into the field next to the swatch: hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own. Each verdict shows an icon and words (*AA text: pass*, *AAA text: fail*, *AA large text*, *UI parts*), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
 
 ### Palette lab
 

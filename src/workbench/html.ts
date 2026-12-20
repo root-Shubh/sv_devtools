@@ -4,6 +4,8 @@
 import { buildClientScript, jsonForScript } from "./client";
 import { TOOLBOX_CSS } from "./styles";
 import { LAB_CSS } from "../lab/styles";
+import { PICKER_HTML } from "../lab/pickerHtml";
+import { CRON_HTML } from "./cronBuilder";
 import { describeTools, ToolMeta } from "./registry";
 import type { Recipe } from "./recipes";
 
@@ -90,7 +92,7 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
     <div id="options" class="options"></div>
     <div id="hint" class="hint" role="status" hidden></div>
     <div id="work" class="work">
-      <section class="pane" aria-labelledby="in-title">
+      <section class="pane" id="in-pane" aria-labelledby="in-title">
         <div class="pane-head"><span id="in-title">Input</span><span class="tools num" id="in-count">0 chars</span></div>
         <textarea id="input" spellcheck="false" aria-labelledby="in-title"></textarea>
       </section>
@@ -98,6 +100,8 @@ export function buildWorkbenchHtml(o: WorkbenchOptions): string {
         <div class="pane-head"><span id="extra-title"></span></div>
         <textarea id="extra" spellcheck="false" aria-labelledby="extra-title"></textarea>
       </section>
+      ${PICKER_HTML}
+      ${CRON_HTML}
       <section class="pane result-pane" aria-labelledby="out-title">
         <div class="pane-head">
           <span id="out-title">Result</span>

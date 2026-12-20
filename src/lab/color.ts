@@ -148,6 +148,38 @@ export function rgbToHsv(c: Rgb): { h: number; s: number; v: number } {
   return { h, s: max === 0 ? 0 : (max - min) / max, v: max };
 }
 
+export interface Hsva {
+  h: number; // 0..360
+  s: number; // 0..1
+  v: number; // 0..1
+  a: number; // 0..1
+}
+
+export function hsvaToHex(c: Hsva): string {
+  const hex2 = (n: number): string =>
+    Math.round(Math.min(255, Math.max(0, n)))
+      .toString(16)
+      .padStart(2, "0");
+  const [r, g, b] = hsvToRgb(c.h, c.s, c.v);
+  return "#" + hex2(r) + hex2(g) + hex2(b) + (c.a < 1 ? hex2(c.a * 255) : "");
+}
+
+// Reads #rrggbb or #rrggbbaa. Grey has no hue and black has no saturation, so those are kept from
+// `previous`: otherwise the picker marker would jump to red when the colour passes through them.
+export function hexToHsva(hex: string, previous?: Hsva): Hsva | undefined {
+  const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(hex);
+  if (!m) return undefined;
+  const n = parseInt(m[1], 16);
+  const a = m[2] === undefined ? 1 : parseInt(m[2], 16) / 255;
+  const { h, s, v } = rgbToHsv({ r: n >> 16, g: (n >> 8) & 255, b: n & 255, a });
+  return {
+    h: s === 0 && previous ? previous.h : h,
+    s: v === 0 && previous ? previous.s : s,
+    v,
+    a
+  };
+}
+
 export function parseColor(input: string): ParseResult {
   const s = input.trim().toLowerCase();
   if (s === "") return { ok: false, message: "Enter a colour, such as #1f6feb, rgb(31 111 235) or tomato." };
