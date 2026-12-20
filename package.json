@@ -1,8 +1,8 @@
 {
   "name": "sv-devtools",
   "displayName": "Dev Tool",
-  "description": "AI workbench and developer toolbox: chat with Claude Code, Codex, Copilot or an API model, fix terminal errors, plus diff, regex, JSON and encoding tools.",
-  "version": "2.1.0",
+  "description": "Developer toolbox and AI workbench: converters, diff, regex, JSON, colour lab, API client, secret scanner, and chat with Claude Code, Codex, Copilot or an API model.",
+  "version": "1.0.0",
   "publisher": "root-shubh",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -22,20 +22,31 @@
     "vscode": "^1.93.0"
   },
   "categories": [
+    "AI",
     "Formatters",
     "Other"
   ],
   "keywords": [
     "developer tools",
-    "diff",
-    "regex",
+    "toolbox",
     "json",
+    "regex",
+    "diff",
     "base64",
-    "url encode",
+    "jwt",
     "uuid",
     "hash",
-    "jwt",
-    "utilities"
+    "converter",
+    "yaml",
+    "api client",
+    "rest client",
+    "http",
+    "curl",
+    "secret scanner",
+    "color contrast",
+    "claude",
+    "codex",
+    "mcp"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -81,368 +92,392 @@
     "commands": [
       {
         "command": "devtool.openTool",
-        "title": "Dev Tool: Open Tool"
+        "title": "Open Tool",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.searchTools",
-        "title": "Dev Tool: Search Tools",
-        "icon": "$(search)"
+        "title": "Search Tools",
+        "icon": "$(search)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.toggleFavorite",
-        "title": "Dev Tool: Toggle Favorite",
-        "icon": "$(star-empty)"
+        "title": "Toggle Favorite",
+        "icon": "$(star-empty)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.diffSwap",
-        "title": "Dev Tool: Swap Diff Sides"
+        "title": "Swap Diff Sides",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.diffClear",
-        "title": "Dev Tool: Clear Diff Inputs"
+        "title": "Clear Diff Inputs",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.diffSummary",
-        "title": "Dev Tool: Diff Summary"
+        "title": "Diff Summary",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.diffCopy",
-        "title": "Dev Tool: Copy Differences"
+        "title": "Copy Differences",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.regexReplace",
-        "title": "Dev Tool: Regex Replace Preview"
+        "title": "Regex Replace Preview",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.regexCopy",
-        "title": "Dev Tool: Copy Regex"
+        "title": "Copy Regex",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.quickClipboard",
-        "title": "Dev Tool: Quick Diff - Selection vs Clipboard"
+        "title": "Quick Diff - Selection vs Clipboard",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.quickTwoSelections",
-        "title": "Dev Tool: Quick Diff - Two Selections"
+        "title": "Quick Diff - Two Selections",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.quickFiles",
-        "title": "Dev Tool: Quick Diff - Two Files"
+        "title": "Quick Diff - Two Files",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.jsonFormat",
-        "title": "Dev Tool: JSON Format / Minify / Validate"
+        "title": "JSON Format / Minify / Validate",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.showTools",
-        "title": "Dev Tool: Show Tools View",
+        "title": "Show Tools View",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.refreshTools",
-        "title": "Dev Tool: Refresh Tools View",
+        "title": "Refresh Tools View",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.clearState",
-        "title": "Dev Tool: Clear Favourites and Recently Used",
+        "title": "Clear Favourites and Recently Used",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.reloadWindow",
-        "title": "Dev Tool: Reload Window (restart extensions)",
+        "title": "Reload Window (restart extensions)",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.version",
-        "title": "Dev Tool: Show Version",
+        "title": "Show Version",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.sha256",
-        "title": "Dev Tool: SHA-256 of File",
+        "title": "SHA-256 of File",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.base64",
-        "title": "Dev Tool: Base64 of File",
+        "title": "Base64 of File",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.stats",
-        "title": "Dev Tool: Line, Word and Character Count",
+        "title": "Line, Word and Character Count",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.jsonValidate",
-        "title": "Dev Tool: Validate JSON File",
+        "title": "Validate JSON File",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.jsonFormat",
-        "title": "Dev Tool: Format JSON File",
+        "title": "Format JSON File",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.base64Encode",
-        "title": "Dev Tool: Base64 Encode",
+        "title": "Base64 Encode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.base64Decode",
-        "title": "Dev Tool: Base64 Decode",
+        "title": "Base64 Decode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.urlEncodeComponent",
-        "title": "Dev Tool: URL Encode",
+        "title": "URL Encode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.urlDecode",
-        "title": "Dev Tool: URL Decode",
+        "title": "URL Decode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.htmlEncode",
-        "title": "Dev Tool: HTML Entities Encode",
+        "title": "HTML Entities Encode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.htmlDecode",
-        "title": "Dev Tool: HTML Entities Decode",
+        "title": "HTML Entities Decode",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.textToHex",
-        "title": "Dev Tool: Text to Hex",
+        "title": "Text to Hex",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.hexToText",
-        "title": "Dev Tool: Hex to Text",
+        "title": "Hex to Text",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.formatJson",
-        "title": "Dev Tool: Format JSON",
+        "title": "Format JSON",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.minifyJson",
-        "title": "Dev Tool: Minify JSON",
+        "title": "Minify JSON",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.formatSql",
-        "title": "Dev Tool: Format SQL",
+        "title": "Format SQL",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.formatXml",
-        "title": "Dev Tool: Format XML",
+        "title": "Format XML",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.sortLines",
-        "title": "Dev Tool: Sort Lines",
+        "title": "Sort Lines",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.dedupeLines",
-        "title": "Dev Tool: Remove Duplicate Lines",
+        "title": "Remove Duplicate Lines",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.trimLines",
-        "title": "Dev Tool: Trim Lines",
+        "title": "Trim Lines",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.removeEmptyLines",
-        "title": "Dev Tool: Remove Empty Lines",
+        "title": "Remove Empty Lines",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.uppercase",
-        "title": "Dev Tool: Uppercase",
+        "title": "Uppercase",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.lowercase",
-        "title": "Dev Tool: Lowercase",
+        "title": "Lowercase",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.countStats",
-        "title": "Dev Tool: Count Characters, Words and Lines",
+        "title": "Count Characters, Words and Lines",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.sha256",
-        "title": "Dev Tool: SHA-256",
+        "title": "SHA-256",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.md5",
-        "title": "Dev Tool: MD5",
+        "title": "MD5",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.jsonEscape",
-        "title": "Dev Tool: Escape as JSON String",
+        "title": "Escape as JSON String",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.jsonUnescape",
-        "title": "Dev Tool: Unescape JSON String",
+        "title": "Unescape JSON String",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.compareWithClipboard",
-        "title": "Dev Tool: Compare with Clipboard",
+        "title": "Compare with Clipboard",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.openRegex",
-        "title": "Dev Tool: Open in Regex Playground",
+        "title": "Open in Regex Playground",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.openWorkbench",
-        "title": "Dev Tool: Open Toolbox",
+        "title": "Open Toolbox",
         "category": "Dev Tool",
         "icon": "$(tools)"
       },
       {
         "command": "devtool.magicClipboard",
-        "title": "Dev Tool: Smart Paste (Detect Clipboard)",
+        "title": "Smart Paste (Detect Clipboard)",
         "category": "Dev Tool",
         "icon": "$(wand)"
       },
       {
         "command": "devtool.runRecipe",
-        "title": "Dev Tool: Run Recipe on Selection or Clipboard",
+        "title": "Run Recipe on Selection or Clipboard",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.file.dataUri",
-        "title": "Dev Tool: Image to Data URI",
+        "title": "Image to Data URI",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.literalJava",
-        "title": "Dev Tool: Java String Literal",
+        "title": "Java String Literal",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.literalCSharp",
-        "title": "Dev Tool: C# String Literal",
+        "title": "C# String Literal",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.ctx.literalPython",
-        "title": "Dev Tool: Python String Literal",
+        "title": "Python String Literal",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.terminal.fix",
-        "title": "Dev Tool: Fix Terminal Problem with Agent",
-        "icon": "$(sparkle)"
+        "title": "Fix Terminal Problem with Agent",
+        "icon": "$(sparkle)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.terminal.clear",
-        "title": "Dev Tool: Clear Terminal Issues",
-        "icon": "$(clear-all)"
+        "title": "Clear Terminal Issues",
+        "icon": "$(clear-all)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.ai.setApiKey",
-        "title": "Dev Tool: Set API Key"
+        "title": "Set API Key",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.chat.popOut",
-        "title": "Dev Tool: Open Chat in New Window",
-        "icon": "$(multiple-windows)"
+        "title": "Open Chat in New Window",
+        "icon": "$(multiple-windows)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.agent.terminal",
-        "title": "Dev Tool: Open Agent Terminal",
-        "icon": "$(terminal)"
+        "title": "Open Agent Terminal",
+        "icon": "$(terminal)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.conn.addSsh",
-        "title": "Dev Tool: Add SSH Connection",
-        "icon": "$(remote)"
+        "title": "Add SSH Connection",
+        "icon": "$(remote)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.conn.addDb",
-        "title": "Dev Tool: Add Database Connection",
-        "icon": "$(database)"
+        "title": "Add Database Connection",
+        "icon": "$(database)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.conn.open",
-        "title": "Dev Tool: Open Connection",
-        "icon": "$(plug)"
+        "title": "Open Connection",
+        "icon": "$(plug)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.conn.remove",
-        "title": "Dev Tool: Remove Connection",
-        "icon": "$(trash)"
+        "title": "Remove Connection",
+        "icon": "$(trash)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.tokens.set",
-        "title": "Dev Tool: Set Service Token",
-        "icon": "$(key)"
+        "title": "Set Service Token",
+        "icon": "$(key)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.codeMap",
-        "title": "Dev Tool: Open Code Map",
-        "icon": "$(type-hierarchy)"
+        "title": "Open Code Map",
+        "icon": "$(type-hierarchy)",
+        "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.open",
-        "title": "Dev Tool: Open Dev Flow",
+        "title": "Open Dev Flow",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.newTicketBranch",
-        "title": "Dev Tool: New Ticket and Branch",
+        "title": "New Ticket and Branch",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.commit",
-        "title": "Dev Tool: Commit with Convention",
+        "title": "Commit with Convention",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.openPr",
-        "title": "Dev Tool: Open Pull Request",
+        "title": "Open Pull Request",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.scanStaged",
-        "title": "Dev Tool: Scan Staged Changes for Secrets",
+        "title": "Scan Staged Changes for Secrets",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.flow.scanTree",
-        "title": "Dev Tool: Scan Working Tree for Secrets",
+        "title": "Scan Working Tree for Secrets",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.http.new",
-        "title": "Dev Tool: API Client - New Request",
+        "title": "API Client - New Request",
         "category": "Dev Tool",
         "icon": "$(globe)"
       },
       {
         "command": "devtool.http.send",
-        "title": "Dev Tool: API Client - Send Request in This File",
+        "title": "API Client - Send Request in This File",
         "category": "Dev Tool"
       },
       {
         "command": "devtool.http.importCurl",
-        "title": "Dev Tool: API Client - Import cURL from Clipboard",
+        "title": "API Client - Import cURL from Clipboard",
         "category": "Dev Tool"
       }
     ],
@@ -952,22 +987,24 @@
     ]
   },
   "scripts": {
-    "compile": "tsc -p ./",
+    "compile": "node scripts/clean.js && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "node --test out/test/",
+    "test": "node --test \"out/test/**/*.test.js\"",
     "package": "npm run bundle && vsce package --no-dependencies",
     "check:changelog": "node scripts/check-changelog.js",
     "lint": "eslint src scripts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.js\" package.json",
-    "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.js\" package.json",
-    "coverage": "node --test --experimental-test-coverage out/test/",
+    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
+    "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
+    "coverage": "node --test --experimental-test-coverage \"out/test/**/*.test.js\"",
     "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --sourcemap --outfile=dist/extension.js",
-    "vscode:prepublish": "npm run bundle"
+    "vscode:prepublish": "npm run bundle",
+    "test:e2e": "node e2e/run.js"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.93.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "3.9.1",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
@@ -981,5 +1018,6 @@
       "description": "Dev Tool can run coding CLIs and capture terminal output."
     },
     "virtualWorkspaces": false
-  }
+  },
+  "pricing": "Free"
 }

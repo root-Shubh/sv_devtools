@@ -1,0 +1,41 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 builds the .vsix and publishes it as a GitHub release.
+# It does not publish to the VS Code Marketplace.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag matches the version in package.json
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm run compile
+      - run: npm test
+      - name: Build the package
+        run: npx vsce package --no-dependencies -o "sv-devtools-${TAG#v}.vsix"
+      - name: Release notes from the changelog
+        run: awk -v h="## [${TAG#v}]" 'index($0,h)==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > notes.md && test -s notes.md
+      - name: Create or update the release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Dev Tool ${TAG#v}" --notes-file notes.md --draft=false
+            gh release upload "$TAG" "sv-devtools-${TAG#v}.vsix" --clobber
+          else
+            gh release create "$TAG" "sv-devtools-${TAG#v}.vsix" --title "Dev Tool ${TAG#v}" --notes-file notes.md --verify-tag
+          fi
