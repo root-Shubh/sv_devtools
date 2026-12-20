@@ -40,7 +40,7 @@ This is the checklist for publishing Dev Tool. Publishing is a visible, hard-to-
    npx @vscode/vsce publish --no-dependencies
    ```
    Or publish the tested file: `npx @vscode/vsce publish --packagePath sv-devtools-<version>.vsix`.
-6. Tag the release on GitHub (`v<version>`) and attach the `.vsix`.
+6. Tag the `master` commit `v<version>` and push the tag. The *Release* workflow builds the `.vsix` and publishes the GitHub release.
 7. Check the listing at https://marketplace.visualstudio.com/items?itemName=root-shubh.sv-devtools.
 
 ## Notes
