@@ -1,13 +1,31 @@
 // Saved SSH hosts, databases and service tokens. Details stay in VS Code storage, secrets in secret storage.
 import * as vscode from "vscode";
+import { randomBytes } from "crypto";
 import { DbConnection, dbCommand, isToken, SshConnection, sshArgs } from "../mcp/validate";
 import { isSafePath } from "../ai/agents";
+import { buildConnectionsHtml } from "./connectionsHtml";
+import { dbFromForm, serviceFromForm, SERVICES, sshFromForm } from "./connectionsForm";
 
 type Item = { type: "ssh"; c: SshConnection } | { type: "db"; c: DbConnection };
+type Kind = "ssh" | "db" | "service";
+
+interface Message {
+  type: string;
+  kind?: Kind;
+  name?: string;
+  original?: string;
+  values?: Record<string, string>;
+}
+
+const report = (e: unknown) => {
+  if (e instanceof vscode.CancellationError) return;
+  void vscode.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+};
 
 export class Connections implements vscode.TreeDataProvider<Item> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  private panel: vscode.WebviewPanel | undefined;
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -28,48 +46,126 @@ export class Connections implements vscode.TreeDataProvider<Item> {
     return [...this.ssh().map((c): Item => ({ type: "ssh", c })), ...this.db().map((c): Item => ({ type: "db", c }))];
   }
 
-  private async ask(title: string, optional = false, password = false): Promise<string> {
-    const value = await vscode.window.showInputBox({ title, password, ignoreFocusOut: true });
-    if (value === undefined || (!optional && !value.trim())) throw new vscode.CancellationError();
-    return value.trim();
-  }
-
-  private async save(key: "devtool.ssh" | "devtool.db", item: { name: string }): Promise<void> {
-    const list = this.context.globalState.get<{ name: string }[]>(key, []).filter((c) => c.name !== item.name);
-    await this.context.globalState.update(key, [...list, item]);
-    this.changed.fire();
-  }
-
-  async addSsh(): Promise<void> {
-    const c: SshConnection = {
-      name: await this.ask("Name for this server"),
-      host: await this.ask("Host name or ~/.ssh/config alias"),
-      user: (await this.ask("User (optional)", true)) || undefined,
-      port: Number(await this.ask("Port (optional)", true)) || undefined,
-      identityFile: (await this.ask("Key file path (optional)", true)) || undefined
-    };
-    sshArgs(c); // validates
-    if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
-    await this.save("devtool.ssh", c);
-  }
-
-  async addDb(): Promise<void> {
-    const picked = await vscode.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" });
-    const kind = picked as DbConnection["kind"] | undefined;
-    if (!kind) return;
-    const c: DbConnection = { kind, name: await this.ask("Name for this database"), database: "" };
-    c.database = await this.ask(kind === "sqlite" ? "Database file path" : "Database name");
-    let password = "";
-    if (kind !== "sqlite") {
-      c.host = (await this.ask("Host (empty for localhost)", true)) || undefined;
-      c.port = Number(await this.ask("Port (optional)", true)) || undefined;
-      c.user = (await this.ask("User (a read-only account is safest)", true)) || undefined;
-      password = await this.ask("Password (optional)", true, true);
+  private find(kind: Kind | undefined, name: string): Item | undefined {
+    if (kind === "ssh") {
+      const c = this.ssh().find((x) => x.name === name);
+      return c && { type: "ssh", c };
     }
-    dbCommand(c);
-    if (password) await this.context.secrets.store(`devtool.db.${c.name}`, password);
-    else await this.context.secrets.delete(`devtool.db.${c.name}`);
-    await this.save("devtool.db", c);
+    const c = kind === "db" ? this.db().find((x) => x.name === name) : undefined;
+    return c && { type: "db", c };
+  }
+
+  private async services() {
+    const config = vscode.workspace.getConfiguration("devtool");
+    return Promise.all(
+      SERVICES.map(async (service) => ({
+        service,
+        hasToken: !!(await this.context.secrets.get(`devtool.token.${service}`)),
+        url: service === "github" ? undefined : config.get<string>(`${service}.url`, ""),
+        email: service === "jira" ? config.get<string>("jira.email", "") : undefined
+      }))
+    );
+  }
+
+  // Passwords and tokens stay here: the page only learns whether one is saved.
+  private async post(): Promise<void> {
+    const db = await Promise.all(
+      this.db().map(async (c) => ({ ...c, hasSecret: !!(await this.context.secrets.get(`devtool.db.${c.name}`)) }))
+    );
+    const data = { ssh: this.ssh(), db, services: await this.services() };
+    await this.panel?.webview.postMessage({ type: "state", data });
+  }
+
+  private refresh(): void {
+    this.changed.fire();
+    void this.post();
+  }
+
+  // Opens the Connections page, with the form for one kind of connection when asked.
+  show(kind?: Kind): void {
+    const openForm = () => {
+      if (kind) void this.panel?.webview.postMessage({ type: "form", kind });
+    };
+    if (this.panel) {
+      this.panel.reveal();
+      openForm();
+      return;
+    }
+    const panel = vscode.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode.ViewColumn.Active, {
+      enableScripts: true,
+      localResourceRoots: [],
+      retainContextWhenHidden: true
+    });
+    this.panel = panel;
+    panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel.onDidDispose(() => (this.panel = undefined));
+    panel.webview.onDidReceiveMessage((msg: Message) => {
+      if (msg.type === "ready") void this.post().then(openForm, report);
+      else this.handle(msg).catch(report);
+    });
+    panel.webview.html = buildConnectionsHtml(randomBytes(16).toString("hex"));
+  }
+
+  private async handle(msg: Message): Promise<void> {
+    if (msg.type === "save") return this.saveForm(msg);
+    if (msg.type === "remove") return this.confirmRemove(msg.kind, msg.name ?? "");
+    const item = msg.type === "open" ? this.find(msg.kind, msg.name ?? "") : undefined;
+    if (item) await this.open(item);
+  }
+
+  private async confirmRemove(kind: Kind | undefined, name: string): Promise<void> {
+    const item = this.find(kind, name);
+    const service = kind === "service" ? SERVICES.find((s) => s === name) : undefined;
+    if (!item && !service) return;
+    const what = service ? `Remove the saved ${service} token?` : `Delete the connection "${name}"?`;
+    const yes = service ? "Remove" : "Delete";
+    if ((await vscode.window.showWarningMessage(what, { modal: true }, yes)) !== yes) return;
+    if (item) return this.remove(item);
+    await this.context.secrets.delete(`devtool.token.${service}`);
+    this.refresh();
+  }
+
+  private async saveForm(msg: Message): Promise<void> {
+    const values = msg.values ?? {};
+    const invalid = async (errors: Record<string, string>) => {
+      await this.panel?.webview.postMessage({ type: "invalid", errors });
+    };
+    if (msg.kind === "service") {
+      const hasToken = !!(await this.context.secrets.get(`devtool.token.${values.service}`));
+      const r = serviceFromForm(values, hasToken);
+      if (!r.ok) return invalid(r.errors);
+      const { service, token, url, email } = r.value;
+      const config = vscode.workspace.getConfiguration("devtool");
+      if (url !== undefined) await config.update(`${service}.url`, url, vscode.ConfigurationTarget.Global);
+      if (email !== undefined) await config.update("jira.email", email, vscode.ConfigurationTarget.Global);
+      if (token) await this.context.secrets.store(`devtool.token.${service}`, token);
+    } else if (msg.kind === "ssh") {
+      const taken = this.ssh().map((x) => x.name);
+      const r = sshFromForm(values, taken, msg.original, isSafePath);
+      if (!r.ok) return invalid(r.errors);
+      await this.save("devtool.ssh", r.value, msg.original);
+    } else {
+      const taken = this.db().map((x) => x.name);
+      const r = dbFromForm(values, taken, msg.original);
+      if (!r.ok) return invalid(r.errors);
+      const oldKey = `devtool.db.${msg.original ?? r.value.name}`;
+      const password = values.password || (msg.original ? await this.context.secrets.get(oldKey) : undefined);
+      if (msg.original && msg.original !== r.value.name) await this.context.secrets.delete(oldKey);
+      const key = `devtool.db.${r.value.name}`;
+      if (password && r.value.kind !== "sqlite") await this.context.secrets.store(key, password);
+      else await this.context.secrets.delete(key);
+      await this.save("devtool.db", r.value, msg.original);
+    }
+    this.refresh();
+    await this.panel?.webview.postMessage({ type: "saved", message: "Saved." });
+  }
+
+  // An edit replaces the entry under its old name and keeps its place in the list.
+  private async save(key: "devtool.ssh" | "devtool.db", item: { name: string }, original?: string): Promise<void> {
+    const list = this.context.globalState.get<{ name: string }[]>(key, []);
+    const at = list.findIndex((c) => c.name === (original ?? item.name));
+    const next = at < 0 ? [...list, item] : list.map((c, i) => (i === at ? item : c));
+    await this.context.globalState.update(key, next);
   }
 
   // Opens an ordinary terminal for SSH, so the terminal watcher sees the session too.
@@ -103,39 +199,20 @@ export class Connections implements vscode.TreeDataProvider<Item> {
       this.context.globalState.get<{ name: string }[]>(key, []).filter((x) => x.name !== c.name)
     );
     if (type === "db") await this.context.secrets.delete(`devtool.db.${c.name}`);
-    this.changed.fire();
+    this.refresh();
   }
 
   register(): vscode.Disposable[] {
-    const report = (e: unknown) => {
-      if (e instanceof vscode.CancellationError) return;
-      const message = e instanceof Error ? e.message : String(e);
-      void vscode.window.showErrorMessage(`Dev Tool: ${message}`);
-    };
-    const run = (name: string, fn: (item: Item) => Promise<void>) => {
-      return vscode.commands.registerCommand(name, (item: Item) => fn.call(this, item).catch(report));
-    };
     return [
       vscode.window.registerTreeDataProvider("devtool.connections", this),
-      run("devtool.conn.addSsh", this.addSsh),
-      run("devtool.conn.addDb", this.addDb),
-      run("devtool.conn.open", this.open),
-      run("devtool.conn.remove", this.remove),
-      vscode.commands.registerCommand("devtool.tokens.set", async () => {
-        const service = await vscode.window.showQuickPick(["github", "gitlab", "jira"], { title: "Service" });
-        if (!service) return;
-        const token = await vscode.window.showInputBox({
-          title: `${service} token (empty removes it)`,
-          prompt: "Stored in VS Code secret storage. Use a read-only token.",
-          password: true,
-          ignoreFocusOut: true
-        });
-        if (token === undefined) return;
-        if (token) await this.context.secrets.store(`devtool.token.${service}`, token.trim());
-        else await this.context.secrets.delete(`devtool.token.${service}`);
-        if (service !== "github")
-          await vscode.commands.executeCommand("workbench.action.openSettings", `devtool.${service}`);
-      })
+      vscode.commands.registerCommand("devtool.conn.manage", () => this.show()),
+      vscode.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
+      vscode.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
+      vscode.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
+      vscode.commands.registerCommand("devtool.conn.open", (item: Item) => this.open(item).catch(report)),
+      vscode.commands.registerCommand("devtool.conn.remove", (item: Item) =>
+        this.confirmRemove(item.type, item.c.name).catch(report)
+      )
     ];
   }
 }

@@ -81,6 +81,8 @@ async function onMessage(msg: {
   input?: string;
   extra?: string;
   text?: string;
+  data?: string;
+  ext?: string;
   options?: Options;
   steps?: unknown;
   name?: string;
@@ -181,6 +183,18 @@ async function onMessage(msg: {
     case "used": {
       if (msg.id && state) await state.markToolboxUsed(msg.id);
       postState();
+      return;
+    }
+    case "saveFile": {
+      const ext = /^[a-z0-9]{1,5}$/.test(msg.ext ?? "") ? (msg.ext as string) : "bin";
+      const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+      const uri = await vscode.window.showSaveDialog({
+        defaultUri: folder && vscode.Uri.joinPath(folder, `decoded.${ext}`),
+        filters: { [ext.toUpperCase()]: [ext], "All files": ["*"] }
+      });
+      if (!uri) return;
+      await vscode.workspace.fs.writeFile(uri, Buffer.from(msg.data ?? "", "base64"));
+      void panel.webview.postMessage({ type: "status", message: "File saved." });
       return;
     }
     case "copy": {
