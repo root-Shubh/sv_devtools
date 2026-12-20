@@ -28,3 +28,12 @@ jobs:
       - run: npm run compile
       - run: npm test
       - run: npm run check:changelog
+      - name: Smoke test in VS Code (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:e2e
+      - name: Smoke test in VS Code
+        if: runner.os != 'Linux'
+        run: npm run test:e2e
+      - name: Committed bundle is up to date
+        if: runner.os == 'Linux'
+        run: npm run bundle && git diff --exit-code -- dist

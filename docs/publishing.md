@@ -12,13 +12,20 @@ This is the checklist for publishing Dev Tool. Publishing is a visible, hard-to-
    ```
    Paste the token when asked.
 
+## Before the first release
+
+- The display name (`displayName` in `package.json`) must be unique on the Marketplace. "Dev Tool" is generic; if publishing is refused, rename it.
+- Add screenshots to the README if you want them on the listing. Screenshots must not show real tokens, hosts or company data.
+
 ## Each release
 
 1. Make sure `develop` has the release changes, and that CI is green on all three platforms.
 2. Check the metadata and changelog:
    ```bash
    npm run check:changelog
+   npm run compile
    npm test
+   npm run test:e2e
    npm run lint
    npm run format:check
    ```

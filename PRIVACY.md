@@ -4,7 +4,7 @@ Dev Tool is built to keep your data on your computer.
 
 ## The toolbox
 
-The diff, regex, JSON, encoding, generator and reference tools run on your machine and make no network requests. Files are read only when you ask; files over 5 MB and binary files are refused.
+The diff, regex, JSON, encoding, colour, data, generator and reference tools run on your machine and make no network requests. The API Client, Dev Flow and the AI workbench are described separately below. Files are read only when you ask; files over 5 MB and binary files are refused.
 
 ## Smart detection and the clipboard
 
