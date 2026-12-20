@@ -97,5 +97,11 @@ export const TOOLS: readonly ToolDefinition[] = [
     label: "JWT Decoder",
     category: "developer",
     description: "Decode header and payload (no signature check)"
+  },
+  {
+    id: "api-client",
+    label: "API Client",
+    category: "developer",
+    description: "Send HTTP requests, import cURL, copy as code, collections"
   }
 ];

@@ -7,6 +7,7 @@ import { loadTool, registerTool } from "./tools/loader";
 import { registerContextActions } from "./ui/contextActions";
 import { registerFileActions } from "./ui/fileActions";
 import { registerHarness } from "./ui/harness";
+import { registerFlow } from "./flow/register";
 
 export function activate(context: vscode.ExtensionContext): void {
   registerTool("text-diff", async () => (await import("./tools/text/diffTool")).tool);
@@ -24,9 +25,11 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTool("json-to-ts", async () => (await import("./tools/json/toTsTool")).tool);
   registerTool("encoding-conversion", async () => (await import("./tools/encoding/conversionTool")).tool);
   registerTool("generators", async () => (await import("./tools/generators/generatorsTool")).tool);
+  registerTool("api-client", async () => (await import("./http/commands")).tool);
   registerContextActions(context);
   registerFileActions(context);
   registerHarness(context);
+  registerFlow(context);
   registerTool("developer-references", async () => (await import("./tools/developer/referencesTool")).tool);
   registerTool("developer-utilities", async () => (await import("./tools/developer/utilitiesTool")).tool);
   registerTool("jwt-decode", async () => (await import("./tools/developer/jwtTool")).tool);
@@ -136,6 +139,24 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("devtool.openWorkbench", async () =>
       (await import("./ui/workbench")).openWorkbench(context)
     ),
+    vscode.commands.registerCommand("devtool.magicClipboard", async () =>
+      (await import("./ui/magic")).magicClipboard(context)
+    ),
+    vscode.commands.registerCommand("devtool.runRecipe", async () =>
+      (await import("./ui/magic")).runRecipeCommand(context)
+    ),
+    vscode.commands.registerCommand("devtool.http.new", async () =>
+      (await import("./http/commands")).newRequest(context)
+    ),
+    vscode.commands.registerCommand("devtool.http.send", async (line?: number) =>
+      (await import("./http/commands")).sendFromFile(context, typeof line === "number" ? line : undefined)
+    ),
+    vscode.commands.registerCommand("devtool.http.importCurl", async () =>
+      (await import("./http/commands")).importCurl(context)
+    ),
+    vscode.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
+      provideCodeLenses: async (doc) => new (await import("./http/commands")).RequestCodeLens().provideCodeLenses(doc)
+    }),
     vscode.commands.registerCommand("devtool.version", () =>
       vscode.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
     )
