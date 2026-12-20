@@ -3,6 +3,12 @@
 src/**
 out/**
 scripts/**
+e2e/**
+SECURITY.md
+.vscode-test/**
+docs/contributing.md
+docs/developer-guide.md
+docs/publishing.md
 **/*.ts
 **/*.map
 **/*.js.map
