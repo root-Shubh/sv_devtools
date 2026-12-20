@@ -30,5 +30,6 @@ export const TOOL_ICONS: Record<string, string> = {
   generators: "wand",
   "developer-utilities": "tools",
   "developer-references": "book",
-  "jwt-decode": "verified"
+  "jwt-decode": "verified",
+  "api-client": "globe"
 };

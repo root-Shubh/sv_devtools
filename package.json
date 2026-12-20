@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "AI workbench and developer toolbox: chat with Claude Code, Codex, Copilot or an API model, fix terminal errors, plus diff, regex, JSON and encoding tools.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "root-shubh",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -38,7 +38,9 @@
     "utilities"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:http"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -63,6 +65,11 @@
         {
           "id": "devtool.connections",
           "name": "Connections"
+        },
+        {
+          "type": "webview",
+          "id": "devtool.flow",
+          "name": "Dev Flow"
         },
         {
           "id": "devtool.tools",
@@ -308,6 +315,17 @@
         "icon": "$(tools)"
       },
       {
+        "command": "devtool.magicClipboard",
+        "title": "Dev Tool: Smart Paste (Detect Clipboard)",
+        "category": "Dev Tool",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "devtool.runRecipe",
+        "title": "Dev Tool: Run Recipe on Selection or Clipboard",
+        "category": "Dev Tool"
+      },
+      {
         "command": "devtool.file.dataUri",
         "title": "Dev Tool: Image to Data URI",
         "category": "Dev Tool"
@@ -380,6 +398,52 @@
         "command": "devtool.codeMap",
         "title": "Dev Tool: Open Code Map",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "devtool.flow.open",
+        "title": "Dev Tool: Open Dev Flow",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.flow.newTicketBranch",
+        "title": "Dev Tool: New Ticket and Branch",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.flow.commit",
+        "title": "Dev Tool: Commit with Convention",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.flow.openPr",
+        "title": "Dev Tool: Open Pull Request",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.flow.scanStaged",
+        "title": "Dev Tool: Scan Staged Changes for Secrets",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.flow.scanTree",
+        "title": "Dev Tool: Scan Working Tree for Secrets",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.http.new",
+        "title": "Dev Tool: API Client - New Request",
+        "category": "Dev Tool",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "devtool.http.send",
+        "title": "Dev Tool: API Client - Send Request in This File",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.http.importCurl",
+        "title": "Dev Tool: API Client - Import cURL from Clipboard",
+        "category": "Dev Tool"
       }
     ],
     "menus": {
@@ -709,6 +773,12 @@
         "when": "true"
       },
       {
+        "command": "devtool.magicClipboard",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "true"
+      },
+      {
         "command": "devtool.terminal.fix",
         "key": "ctrl+alt+f",
         "mac": "cmd+alt+f"
@@ -741,6 +811,11 @@
     "configuration": {
       "title": "Dev Tool",
       "properties": {
+        "devtool.magic.watchClipboard": {
+          "type": "boolean",
+          "default": false,
+          "description": "When the Toolbox is open and you switch to it, read the clipboard and suggest the right tool if it recognises the text. Off by default: the clipboard is never read unless you run Smart Paste or turn this on. Nothing is sent anywhere."
+        },
         "devtool.terminal.watch": {
           "type": "boolean",
           "default": true,
@@ -818,9 +893,63 @@
           "default": {},
           "scope": "machine",
           "description": "Extra MCP servers for Claude Code and Copilot CLI, in mcpServers format. Codex uses its own config.toml."
+        },
+        "devtool.flow.statusBar": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the branch ticket and PR/CI state in the status bar. Polls GitHub and Jira while enabled."
+        },
+        "devtool.flow.pollSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 15,
+          "description": "Status bar polling interval in seconds. Paused when the window is unfocused; backs off after errors."
+        },
+        "devtool.flow.coAuthor": {
+          "type": "string",
+          "default": "",
+          "description": "Adds a Co-Authored-By trailer to commits made with Commit with Convention, e.g. Name <name@example.com>. Empty adds none."
+        },
+        "devtool.flow.projectKey": {
+          "type": "string",
+          "default": "",
+          "description": "Default Jira project key for New Ticket and Branch. Empty uses the key of the current branch."
+        },
+        "devtool.flow.prFooter": {
+          "type": "string",
+          "default": "",
+          "description": "Text appended to the pull request body, if any."
+        },
+        "devtool.http.allowMetadataAddresses": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Allow the API Client to reach link-local and cloud metadata addresses such as 169.254.169.254. Off by default."
+        },
+        "devtool.http.storage": {
+          "type": "string",
+          "enum": [
+            "global",
+            "workspace"
+          ],
+          "default": "global",
+          "description": "Where API Client collections and environments are saved: VS Code global storage, or a readable file at .devtool/http/collections.json in the workspace. Secrets and credentials are never written to it."
         }
       }
-    }
+    },
+    "languages": [
+      {
+        "id": "http",
+        "aliases": [
+          "HTTP",
+          "REST"
+        ],
+        "extensions": [
+          ".http",
+          ".rest"
+        ]
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",

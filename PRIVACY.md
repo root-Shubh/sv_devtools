@@ -6,6 +6,10 @@ Dev Tool is built to keep your data on your computer.
 
 The diff, regex, JSON, encoding, generator and reference tools run on your machine and make no network requests. Files are read only when you ask; files over 5 MB and binary files are refused.
 
+## Smart detection and the clipboard
+
+Smart detection, Magic decode and recipes run on your machine and make no network requests. Dev Tool reads the clipboard only in two cases: when you run *Dev Tool: Smart Paste (Detect Clipboard)*, or *Run Recipe on Selection or Clipboard* with no selection, and when you turn on `devtool.magic.watchClipboard`, which is off by default. With that setting on, the clipboard is read each time you switch to the open Toolbox, and only a short description of what it looks like is shown; the text is used only if you press *Use clipboard*. Saved recipes are kept in VS Code's global state on your machine and contain tool names and options, not your input text.
+
 ## The AI workbench
 
 - **When data leaves your machine:** only when you press Send or Fix in terminal, or run *Fix Terminal Problem with Agent*. Your message and the attachments you chose go to the agent you picked (a coding CLI or an API endpoint), under that provider's terms. A CLI agent can also read files in your project and reference folders.
@@ -17,6 +21,22 @@ The diff, regex, JSON, encoding, generator and reference tools run on your machi
 - **Secret masking:** common keys, tokens and passwords are masked in captured and attached text. This is best effort. It does not cover what you type in the chat box or files a CLI reads itself.
 - **Fix context file:** the latest one is kept in the extension's storage folder until the next fix.
 - **API keys:** kept in VS Code secret storage.
+- **No telemetry.**
+
+## Dev Flow and Secret Guard
+
+- **Network:** Dev Flow talks to GitHub (`api.github.com`) and your Jira site only when you open the Dev Flow view, press a flow action, or have enabled the status bar (`devtool.flow.statusBar`, off by default; it then polls every `devtool.flow.pollSeconds`, paused when the window is unfocused). It uses the GitHub and Jira tokens already in VS Code secret storage and sends them only to those services.
+- **Git:** it runs `git` in your workspace (status, diff, log, fetch). Push happens only when you confirm *Open PR*, and never for protected branches.
+- **Secret Guard** scans locally. It makes no network request, never prints a full secret (findings are masked) and stores nothing except the optional `.devtool/secret-allow.json` that you create.
+## The API Client
+
+- **When requests are sent:** only when you press Send or run *Send Request in This File*. Requests are made by the extension on your computer, straight to the address you entered. The panel itself cannot reach the network. No proxy, relay or Dev Tool server is involved.
+- **What is stored:** collections and environments, in VS Code global storage or, if you choose `devtool.http.storage = workspace`, in `.devtool/http/collections.json` in your project. Literal credentials (Authorization, Cookie, X-API-Key, any header or parameter matching token, secret, key or password, and auth fields) are removed before anything is written. Use `{{variables}}` instead.
+- **Secret variables:** values are kept in VS Code secret storage. They are not written to settings, collection files, exports or history.
+- **History:** the last 50 requests (method, address, request shape, status, time, size) in VS Code global storage. Credentials are masked and response bodies are never kept. Clear it from the History tab.
+- **Responses:** shown in the panel and kept in memory only. They are written to disk only when you use *Save response*. Bodies are untrusted: they are displayed as text and never executed.
+- **Blocked by default:** link-local and cloud metadata addresses (169.254.169.254 and similar), including after DNS lookups and redirects. `devtool.http.allowMetadataAddresses` turns the block off.
+- **TLS:** certificates are verified. Turning that off is per request and clearly marked.
 - **No telemetry.**
 
 ## What is not covered
