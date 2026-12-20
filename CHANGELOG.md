@@ -4,6 +4,15 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-20
+
+### Added
+- Color tool: pick a colour from a wheel, a gradient square or, with a dropper, from any image (choose, paste or Shift-drag it), with brightness and opacity sliders. The picker replaces the two text boxes and can also set the background to test against.
+- **Cron** (was *Cron explainer*) now has a builder: common schedules and a rule for each of the five fields. Pasting an expression fills the builder. The explanation now mentions both day rules when both are set.
+- **Connections** page: saved SSH servers, databases and service tokens as cards, with one form to add or edit them. It replaces the one-question-at-a-time boxes. Saved connections and secrets carry over unchanged.
+- Tidier side bar: the other views start collapsed under Chat on a new install, Dev Flow actions are a compact grid and the Chat header takes less room.
+- Base64 decode shows images and other files: preview, type, size, hex dump, **Save as file** and **Pick colours from it**. Data URIs are accepted.
+
 ### Changed
 - The extension is published as `svroot.sv-devtools`. If you installed an earlier `.vsix` (`root-shubh.sv-devtools`), uninstall it first.
 

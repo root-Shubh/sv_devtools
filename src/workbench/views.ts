@@ -1,6 +1,7 @@
 // Structured results for the Toolbox views. Pure functions: the extension runs a transform and, for tools
 // with a purpose-built view, also builds the data that view needs. No VS Code imports.
 
+import { base64Bytes, base64Decode, fileTypeOf } from "../tools/encoding/base64";
 import { runTransform, findTransform } from "./transforms";
 import { viewSpecFor, relativeTime } from "./registry";
 import { formatJson, validateJson, positionToLineColumn } from "../tools/json/format";
@@ -28,6 +29,7 @@ export interface Chip {
 }
 
 export type ToolView =
+  | { kind: "bytes"; label: string; ext: string; image: boolean; size: number; hexDump: string; base64: string }
   | { kind: "json"; value: unknown; valid: true }
   | {
       kind: "jwt";
@@ -248,6 +250,34 @@ export function buildTimestampView(
   };
 }
 
+// ---- Base64 that is a file rather than text ----
+
+function hexDump(bytes: Buffer, limit = 512): string {
+  const lines: string[] = [];
+  for (let i = 0; i < Math.min(bytes.length, limit); i += 16) {
+    const row = bytes.subarray(i, Math.min(i + 16, limit));
+    const hex = [...row].map((x) => x.toString(16).padStart(2, "0")).join(" ");
+    const ascii = [...row].map((x) => (x >= 32 && x < 127 ? String.fromCharCode(x) : ".")).join("");
+    lines.push(`${i.toString(16).padStart(6, "0")}  ${hex.padEnd(47)}  ${ascii}`);
+  }
+  if (bytes.length > limit) lines.push(`... ${bytes.length - limit} more bytes`);
+  return lines.join("\n");
+}
+
+function binaryView(input: string): Extract<ToolView, { kind: "bytes" }> | undefined {
+  const bytes = base64Bytes(input);
+  if (!bytes || bytes.length === 0) return undefined;
+  const type = fileTypeOf(bytes);
+  if (!type && base64Decode(input).ok) return undefined;
+  return {
+    kind: "bytes",
+    ...(type ?? { label: "Binary data", ext: "bin", image: false }),
+    size: bytes.length,
+    hexDump: hexDump(bytes),
+    base64: bytes.toString("base64")
+  };
+}
+
 // ---- Hashes, Base64, URL ----
 
 function chipsFor(id: string, input: string, output: string): Chip[] | undefined {
@@ -268,7 +298,7 @@ function chipsFor(id: string, input: string, output: string): Chip[] | undefined
         { label: "Bytes in", value: String(byteLength(input)), copy: false }
       ];
     case "base64-decode": {
-      const bytes = Buffer.from(input.trim().replace(/-/g, "+").replace(/_/g, "/"), "base64");
+      const bytes = base64Bytes(input) ?? Buffer.alloc(0);
       return [
         { label: "Text", value: output },
         { label: "Hex bytes", value: clip(bytes.toString("hex"), 1000) },
@@ -423,6 +453,11 @@ export function runToolbox(
   });
 
   // The Color and Data Lab tools read their options directly (purpose, formats, language).
+  const file = id === "base64-decode" ? binaryView(input) : undefined;
+  if (file) {
+    const text = `${file.label}, ${file.size} bytes`;
+    return finish({ ok: true as const, text, view: file, outputBytes: file.size });
+  }
   let result = runLabTool(id, input, extra, options) ?? runTransform(id, input, extra);
   if (result.ok && id === "json-format" && options.indent !== undefined) {
     const f = formatJson(input, indentFor(options));

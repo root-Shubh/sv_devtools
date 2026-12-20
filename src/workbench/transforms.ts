@@ -168,9 +168,9 @@ export const TRANSFORMS: readonly Transform[] = [
   },
   {
     id: "cron",
-    label: "Cron explainer",
+    label: "Cron",
     group: "Inspect",
-    hint: "Five fields, such as 0 9 * * 1-5",
+    hint: "Build a schedule or paste one to have it explained",
     run: (x) => {
       const r = nextRuns(x, new Date(), 5);
       if (!r.ok) return r;

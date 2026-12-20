@@ -108,9 +108,19 @@ export function describeCron(expr: string): string {
       ? "Every minute"
       : m === "0" && h === "*"
         ? "At the start of every hour"
-        : `At minute ${m} past hour ${h}`;
+        : /^\*\/\d+$/.test(m)
+          ? `Every ${m.slice(2)} minutes${h === "*" ? "" : ` past hour ${h}`}`
+          : h === "*"
+            ? `At minute ${m} past every hour`
+            : `At minute ${m} past hour ${h}`;
   const day =
-    dom === "*" && dow === "*" ? "every day" : dom !== "*" ? `on day ${dom} of the month` : `on weekday(s) ${dow}`;
+    dom === "*" && dow === "*"
+      ? "every day"
+      : dom === "*"
+        ? `on weekday(s) ${dow}`
+        : dow === "*"
+          ? `on day ${dom} of the month`
+          : `on day ${dom} of the month or on weekday(s) ${dow}`;
   const month = mon === "*" ? "" : ` in month(s) ${mon}`;
   return `${time}, ${day}${month}.`;
 }
