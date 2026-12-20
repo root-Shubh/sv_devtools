@@ -6,7 +6,15 @@ import * as path from "node:path";
 // Performance guard: the activation path must not import tool modules statically.
 // Tools are loaded on first use, so opening VS Code stays fast.
 const ROOT = path.join(__dirname, "..", "..", "src");
-const ALLOWED_STATIC = ["vscode", "./views/", "./tools/registry", "./tools/loader", "./state/", "./ui/"];
+const ALLOWED_STATIC = [
+  "vscode",
+  "./views/",
+  "./tools/registry",
+  "./tools/loader",
+  "./state/",
+  "./ui/",
+  "./flow/register"
+];
 
 function staticImports(file: string): string[] {
   const text = fs.readFileSync(file, "utf8");
