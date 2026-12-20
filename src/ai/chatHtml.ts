@@ -10,8 +10,10 @@ export function buildChatHtml(nonce: string): string {
   * { box-sizing: border-box; }
   body { margin:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
     font-size:var(--vscode-font-size); color:var(--vscode-foreground); }
-  header { display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; }
-  select { flex:1 1 40%; min-width:0; padding:4px 8px; border-radius:6px; color:var(--vscode-dropdown-foreground);
+  header { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 6px; padding:6px 10px; }
+  header button { background:transparent; color:var(--vscode-descriptionForeground); padding:1px 8px; font-size:.9em; }
+  header button:hover { background:var(--vscode-toolbar-hoverBackground); color:var(--vscode-foreground); }
+  select { flex:1 1 40%; min-width:0; padding:3px 6px; border-radius:6px; color:var(--vscode-dropdown-foreground);
     background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border); }
   button { font:inherit; cursor:pointer; border:0; border-radius:6px; padding:5px 12px;
     color:var(--vscode-button-secondaryForeground); background:var(--vscode-button-secondaryBackground); }
@@ -24,7 +26,7 @@ export function buildChatHtml(nonce: string): string {
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
   .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
-  .empty { margin:48px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
+  .empty { margin:16px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
   .empty h2 { margin:0 0 6px; font-size:1.25em; font-weight:600; color:var(--vscode-foreground); }
   header { border-bottom:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
   footer { padding:8px 10px 10px; }

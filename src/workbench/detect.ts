@@ -2,7 +2,7 @@
 // Every check is a cheap shape test first, so 100 kB of text is classified in a few milliseconds.
 
 import { magicDecode, describeChain, isPrintable } from "./magic";
-import { base64Decode } from "../tools/encoding/base64";
+import { base64Bytes, base64Decode, fileTypeOf } from "../tools/encoding/base64";
 import { findTransform } from "./transforms";
 
 export interface Candidate {
@@ -174,6 +174,13 @@ export function detect(text: string): Candidate[] {
         add("base64-decode", 0.3, "Base64 alphabet, but the bytes are not UTF-8 text");
       }
     }
+
+    // A data URI or Base64 that starts like a known file, such as an image
+    const head = /^data:[^,]{0,200};base64,/i.exec(s)?.[0] ?? "";
+    const start = s.slice(head.length, head.length + 64).replace(/\s+/g, "");
+    const type =
+      start.length >= 16 ? fileTypeOf(base64Bytes(start.slice(0, start.length & ~3)) ?? Buffer.alloc(0)) : undefined;
+    if (type) add("base64-decode", 0.95, `Base64 of a file: ${type.label}`);
 
     // Numbers and dates
     if (/^-?\d{9,10}$/.test(s)) add("timestamp", 0.9, "Unix time in seconds");

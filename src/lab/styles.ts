@@ -6,6 +6,46 @@ export const LAB_CSS = String.raw`
   .work.compare.solo > .pane:first-child { grid-column: 1 / -1; }
   .work.compare.lab { grid-template-rows: minmax(84px, 0.2fr) minmax(0, 1fr); }
   .convgrid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .work.picking { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .work.picking .convgrid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  .work.picking.building { grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); }
+  .cron-expr { flex: none; width: 100%; font-size: 1.25em; }
+  .cron-field { margin: 0 0 8px; padding: 6px 10px 8px; border: 1px solid var(--tb-hair); border-radius: var(--tb-radius-sm); min-width: 0; }
+  .cron-field legend { padding: 0 4px; color: var(--tb-muted); font-size: 0.85em; }
+  .cron-line { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 4px; }
+  .cron-line select { padding: 3px 6px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm);
+    background: var(--vscode-input-background, var(--tb-bg)); color: var(--vscode-input-foreground, var(--tb-fg)); }
+  .cron-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .cron-chip { min-width: 30px; padding: 2px 8px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm); }
+  .cron-chip[aria-pressed="true"] { background: var(--tb-accent-soft); border-color: var(--tb-accent); color: var(--tb-accent-text); }
+  .dim { color: var(--tb-muted); }
+  .pk-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px 2px; }
+  .pk-body > * { flex: none; }
+  .pk-tabs { align-self: flex-start; }
+  .pk-area { position: relative; width: 100%; max-width: 240px; align-self: center; }
+  .pk-area canvas, .pk-square { display: block; width: 100%; aspect-ratio: 1; cursor: crosshair; touch-action: none; forced-color-adjust: none; }
+  .pk-wheel canvas { border-radius: 50%; }
+  .pk-square { border-radius: var(--tb-radius-sm); }
+  .pk-mark { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+    border: 2px solid white; box-shadow: 0 0 0 1px black; forced-color-adjust: none; }
+  .pk-image { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pk-image p { margin: 0; }
+  #pk-image { display: block; max-width: 100%; max-height: 320px; cursor: crosshair; touch-action: none; border: 1px solid var(--tb-hair-strong); }
+  .pk-under { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  #pk-loupe { width: 88px; height: 88px; border: 1px solid var(--tb-hair-strong); }
+  .pk-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; color: var(--tb-muted); font-size: 0.92em; }
+  .pk-range { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border-radius: 999px;
+    border: 1px solid var(--tb-hair-strong); cursor: pointer; forced-color-adjust: none; }
+  .pk-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: white;
+    border: 1px solid black; }
+  .pk-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .swatch.pk-chip { width: 32px; height: 28px; }
+  .pk-hex { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--tb-hair-strong); border-radius: var(--tb-radius-sm);
+    background: var(--vscode-input-background, var(--tb-bg)); color: var(--vscode-input-foreground, var(--tb-fg)); }
+  @media (max-width: 760px) {
+    .work.picking { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: auto; }
+  }
+
   .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--tb-hair-strong);
     vertical-align: middle; flex: none; forced-color-adjust: none; }
   .swatch.sm { width: 12px; height: 12px; }
