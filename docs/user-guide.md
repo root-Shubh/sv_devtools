@@ -79,6 +79,10 @@ The Toolbox is one panel for the text tools: a tool list on the left, your input
 
 **Base64 decode** shows text as before. When the bytes are a file (PNG, JPEG, GIF, WebP, BMP, ICO, PDF, ZIP, gzip, WAV, MP3, MP4) or are not text at all, it shows the type, the size and a hex dump, previews images, and offers **Save as file** and, for images, **Pick colours from it**. Data URIs such as `data:image/png;base64,...` work too. Nothing is opened or run.
 
+## Connections
+
+Run **Dev Tool: Manage Connections** (the plug button on the Connections view). The page lists SSH servers, databases and the GitHub, GitLab and Jira tokens as cards. **Add connection** opens one form with every field; **Edit** reuses it. Leave a password or token empty to keep the saved one. **Delete** and **Remove token** ask first. Saved secrets are never shown again and are never sent to the page.
+
 ## Cron
 
 Open **Cron** in the Toolbox. Choose a common schedule or set each field (**Every**, **Every N**, **From a range**, **Chosen**), or paste an expression into the box at the top to fill the controls. The result explains it and lists the next five run times in local time. Rules the controls cannot show, such as `1-10/2`, stay as typed.

@@ -43,11 +43,11 @@ __export(base64_exports, {
   base64Encode: () => base64Encode,
   fileTypeOf: () => fileTypeOf
 });
-function base64Encode(text3) {
-  return { ok: true, text: Buffer.from(text3, "utf8").toString("base64") };
+function base64Encode(text4) {
+  return { ok: true, text: Buffer.from(text4, "utf8").toString("base64") };
 }
-function base64Bytes(text3) {
-  const normalized = text3.replace(/^\s*data:[^,]{0,200};base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+function base64Bytes(text4) {
+  const normalized = text4.replace(/^\s*data:[^,]{0,200};base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
   if (!STRICT.test(normalized) || normalized.length % 4 === 1) return void 0;
   return Buffer.from(normalized + "=".repeat((4 - normalized.length % 4) % 4), "base64");
 }
@@ -57,8 +57,8 @@ function fileTypeOf(bytes) {
   );
   return found && { label: found.label, ext: found.ext, image: found.image };
 }
-function base64Decode(text3) {
-  const decoded = base64Bytes(text3);
+function base64Decode(text4) {
+  const decoded = base64Bytes(text4);
   if (!decoded) return { ok: false, message: "Input is not valid Base64." };
   if (decoded.length === 0) return { ok: true, text: "" };
   const roundTrip = decoded.toString("utf8");
@@ -120,11 +120,11 @@ __export(url_exports, {
   urlDecode: () => urlDecode,
   urlEncode: () => urlEncode
 });
-function urlEncode(text3, mode = "component") {
-  return { ok: true, text: mode === "component" ? encodeURIComponent(text3) : encodeURI(text3) };
+function urlEncode(text4, mode = "component") {
+  return { ok: true, text: mode === "component" ? encodeURIComponent(text4) : encodeURI(text4) };
 }
-function urlDecode(text3, plusAsSpace = false) {
-  const input = plusAsSpace ? text3.replace(/\+/g, " ") : text3;
+function urlDecode(text4, plusAsSpace = false) {
+  const input = plusAsSpace ? text4.replace(/\+/g, " ") : text4;
   try {
     return { ok: true, text: decodeURIComponent(input) };
   } catch {
@@ -151,11 +151,11 @@ __export(conversion_exports, {
   unicodeEscape: () => unicodeEscape,
   unicodeUnescape: () => unicodeUnescape
 });
-function htmlEncode(text3) {
-  return { ok: true, text: text3.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]) };
+function htmlEncode(text4) {
+  return { ok: true, text: text4.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]) };
 }
-function htmlDecode(text3) {
-  const out = text3.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, body) => {
+function htmlDecode(text4) {
+  const out = text4.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, body) => {
     if (body[0] === "#") {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
       if (code < 0 || code > 1114111) return whole;
@@ -165,19 +165,19 @@ function htmlDecode(text3) {
   });
   return { ok: true, text: out };
 }
-function unicodeEscape(text3) {
+function unicodeEscape(text4) {
   let out = "";
-  for (let i = 0; i < text3.length; i++) {
-    const code = text3.charCodeAt(i);
-    out += code < 128 ? text3[i] : "\\u" + code.toString(16).padStart(4, "0");
+  for (let i = 0; i < text4.length; i++) {
+    const code = text4.charCodeAt(i);
+    out += code < 128 ? text4[i] : "\\u" + code.toString(16).padStart(4, "0");
   }
   return { ok: true, text: out };
 }
-function unicodeUnescape(text3) {
+function unicodeUnescape(text4) {
   try {
     return {
       ok: true,
-      text: text3.replace(
+      text: text4.replace(
         /\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g,
         (_w, braced, four) => String.fromCodePoint(parseInt(braced ?? four, 16))
       )
@@ -186,8 +186,8 @@ function unicodeUnescape(text3) {
     return { ok: false, message: "Invalid Unicode escape." };
   }
 }
-function textToHex(text3) {
-  return { ok: true, text: Array.from(utf8(text3), (b) => b.toString(16).padStart(2, "0")).join(" ") };
+function textToHex(text4) {
+  return { ok: true, text: Array.from(utf8(text4), (b) => b.toString(16).padStart(2, "0")).join(" ") };
 }
 function hexToText(hex) {
   const cleaned = hex.replace(/0x/gi, "").replace(/[\s,]/g, "");
@@ -199,8 +199,8 @@ function hexToText(hex) {
   for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(cleaned.substr(i * 2, 2), 16);
   return decodeUtf8(bytes);
 }
-function textToBinary(text3) {
-  return { ok: true, text: Array.from(utf8(text3), (b) => b.toString(2).padStart(8, "0")).join(" ") };
+function textToBinary(text4) {
+  return { ok: true, text: Array.from(utf8(text4), (b) => b.toString(2).padStart(8, "0")).join(" ") };
 }
 function binaryToText(bits) {
   const cleaned = bits.replace(/[\s,]/g, "");
@@ -219,12 +219,12 @@ function decodeUtf8(bytes) {
     return { ok: false, message: "Bytes are not valid UTF-8 text." };
   }
 }
-function stringEscape(text3) {
-  return { ok: true, text: JSON.stringify(text3).slice(1, -1) };
+function stringEscape(text4) {
+  return { ok: true, text: JSON.stringify(text4).slice(1, -1) };
 }
-function stringUnescape(text3) {
+function stringUnescape(text4) {
   try {
-    const converted = text3.replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1");
+    const converted = text4.replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1");
     return { ok: true, text: JSON.parse(`"${converted}"`) };
   } catch {
     return { ok: false, message: "Not a valid escaped string." };
@@ -236,7 +236,7 @@ var init_conversion = __esm({
     "use strict";
     HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     HTML_NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
-    utf8 = (text3) => new TextEncoder().encode(text3);
+    utf8 = (text4) => new TextEncoder().encode(text4);
   }
 });
 
@@ -248,11 +248,11 @@ __export(format_exports, {
   positionToLineColumn: () => positionToLineColumn,
   validateJson: () => validateJson
 });
-function positionToLineColumn(text3, offset) {
+function positionToLineColumn(text4, offset) {
   let line = 1;
   let column = 1;
-  for (let i = 0; i < offset && i < text3.length; i++) {
-    if (text3[i] === "\n") {
+  for (let i = 0; i < offset && i < text4.length; i++) {
+    if (text4[i] === "\n") {
       line++;
       column = 1;
     } else {
@@ -261,32 +261,32 @@ function positionToLineColumn(text3, offset) {
   }
   return { line, column };
 }
-function validateJson(text3) {
-  if (text3.trim() === "") {
+function validateJson(text4) {
+  if (text4.trim() === "") {
     return { ok: false, message: "Input is empty." };
   }
   try {
-    JSON.parse(text3);
-    return { ok: true, text: text3 };
+    JSON.parse(text4);
+    return { ok: true, text: text4 };
   } catch (err) {
     const raw = err instanceof Error ? err.message : "Invalid JSON.";
     const match = /position (\d+)/.exec(raw);
     if (match) {
-      const { line, column } = positionToLineColumn(text3, Number(match[1]));
+      const { line, column } = positionToLineColumn(text4, Number(match[1]));
       return { ok: false, message: `Invalid JSON at line ${line}, column ${column}: ${raw}`, line, column };
     }
     return { ok: false, message: `Invalid JSON: ${raw}` };
   }
 }
-function formatJson(text3, indent2 = 2) {
-  const v = validateJson(text3);
+function formatJson(text4, indent2 = 2) {
+  const v = validateJson(text4);
   if (!v.ok) return v;
-  return { ok: true, text: JSON.stringify(JSON.parse(text3), null, indent2) };
+  return { ok: true, text: JSON.stringify(JSON.parse(text4), null, indent2) };
 }
-function minifyJson(text3) {
-  const v = validateJson(text3);
+function minifyJson(text4) {
+  const v = validateJson(text4);
   if (!v.ok) return v;
-  return { ok: true, text: JSON.stringify(JSON.parse(text3)) };
+  return { ok: true, text: JSON.stringify(JSON.parse(text4)) };
 }
 var init_format = __esm({
   "src/tools/json/format.ts"() {
@@ -295,8 +295,8 @@ var init_format = __esm({
 });
 
 // src/tools/json/parse.ts
-function isBlank(text3) {
-  return text3.trim() === "";
+function isBlank(text4) {
+  return text4.trim() === "";
 }
 var EMPTY_INPUT_MESSAGE;
 var init_parse = __esm({
@@ -318,8 +318,8 @@ __export(utilities_exports, {
 });
 function csvCell(value) {
   if (value === void 0 || value === null) return "";
-  const text3 = typeof value === "object" ? JSON.stringify(value) : String(value);
-  return /[",\r\n]/.test(text3) ? `"${text3.replace(/"/g, '""')}"` : text3;
+  const text4 = typeof value === "object" ? JSON.stringify(value) : String(value);
+  return /[",\r\n]/.test(text4) ? `"${text4.replace(/"/g, '""')}"` : text4;
 }
 function jsonToCsv(json) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
@@ -343,15 +343,15 @@ function jsonToCsv(json) {
   }
   return { ok: true, text: lines3.join("\n") };
 }
-function parseCsv(text3) {
+function parseCsv(text4) {
   const rows = [];
   let row = [];
   let field = "";
   let quoted = false;
-  for (let i = 0; i < text3.length; i++) {
-    const c = text3[i];
+  for (let i = 0; i < text4.length; i++) {
+    const c = text4[i];
     if (quoted) {
-      if (c === '"' && text3[i + 1] === '"') {
+      if (c === '"' && text4[i + 1] === '"') {
         field += '"';
         i++;
       } else if (c === '"') {
@@ -364,7 +364,7 @@ function parseCsv(text3) {
     } else if (c === ",") {
       row.push(field);
       field = "";
-    } else if (c === "\r" && text3[i + 1] === "\n") {
+    } else if (c === "\r" && text4[i + 1] === "\n") {
     } else if (c === "\n") {
       row.push(field);
       rows.push(row);
@@ -427,12 +427,12 @@ function jsonPath(json, path5) {
   if (current.length === 0) return { ok: false, message: "No match." };
   return { ok: true, text: JSON.stringify(current.length === 1 ? current[0] : current, null, 2) };
 }
-function escapeJsonString(text3) {
-  return JSON.stringify(text3).slice(1, -1);
+function escapeJsonString(text4) {
+  return JSON.stringify(text4).slice(1, -1);
 }
-function unescapeJsonString(text3) {
+function unescapeJsonString(text4) {
   try {
-    return { ok: true, text: JSON.parse(`"${text3}"`) };
+    return { ok: true, text: JSON.parse(`"${text4}"`) };
   } catch {
     return { ok: false, message: "Not a valid escaped JSON string." };
   }
@@ -459,9 +459,9 @@ __export(utilities_exports2, {
   rgbToHex: () => rgbToHex,
   rgbToHsl: () => rgbToHsl
 });
-function parseField(text3, f) {
+function parseField(text4, f) {
   const out = /* @__PURE__ */ new Set();
-  for (const part of text3.split(",")) {
+  for (const part of text4.split(",")) {
     const [range, stepText] = part.split("/");
     const step2 = stepText === void 0 ? 1 : Number(stepText);
     if (!Number.isInteger(step2) || step2 < 1) return `Invalid step in ${f.name}: "${part}".`;
@@ -525,7 +525,7 @@ function describeCron(expr) {
   const parts = expr.trim().split(/\s+/);
   if (parts.length !== 5) return "";
   const [m, h, dom, mon, dow] = parts;
-  const time = m === "*" && h === "*" ? "Every minute" : m === "0" && h === "*" ? "At the start of every hour" : /^\*\/\d+$/.test(m) && h === "*" ? `Every ${m.slice(2)} minutes` : h === "*" ? `At minute ${m} past every hour` : `At minute ${m} past hour ${h}`;
+  const time = m === "*" && h === "*" ? "Every minute" : m === "0" && h === "*" ? "At the start of every hour" : /^\*\/\d+$/.test(m) ? `Every ${m.slice(2)} minutes${h === "*" ? "" : ` past hour ${h}`}` : h === "*" ? `At minute ${m} past every hour` : `At minute ${m} past hour ${h}`;
   const day = dom === "*" && dow === "*" ? "every day" : dom === "*" ? `on weekday(s) ${dow}` : dow === "*" ? `on day ${dom} of the month` : `on day ${dom} of the month or on weekday(s) ${dow}`;
   const month = mon === "*" ? "" : ` in month(s) ${mon}`;
   return `${time}, ${day}${month}.`;
@@ -679,10 +679,10 @@ function validateXml(xml) {
   const r = formatXml(xml);
   return r.ok ? { ok: true, text: "Well-formed XML." } : r;
 }
-function visualiseEscapes(text3) {
+function visualiseEscapes(text4) {
   const rows = [];
   const named = { "\n": "\\n", "\r": "\\r", "	": "\\t", " ": "space" };
-  for (const ch of text3) {
+  for (const ch of text4) {
     const cp = ch.codePointAt(0) ?? 0;
     const label = named[ch] ?? (cp < 32 || cp === 127 ? "control" : ch);
     rows.push(
@@ -750,67 +750,67 @@ __export(textUtils_exports, {
   sortLines: () => sortLines,
   trimLines: () => trimLines
 });
-function removeDuplicateLines(text3, ignoreCase = false) {
+function removeDuplicateLines(text4, ignoreCase = false) {
   const seen2 = /* @__PURE__ */ new Set();
-  return splitLines(text3).filter((line) => {
+  return splitLines(text4).filter((line) => {
     const key = ignoreCase ? line.toLowerCase() : line;
     if (seen2.has(key)) return false;
     seen2.add(key);
     return true;
   }).join("\n");
 }
-function sortLines(text3, options = {}) {
+function sortLines(text4, options = {}) {
   const cmp = (a, b) => {
     const x = options.ignoreCase ? a.toLowerCase() : a;
     const y = options.ignoreCase ? b.toLowerCase() : b;
     return x < y ? -1 : x > y ? 1 : 0;
   };
-  const sorted = splitLines(text3).sort(cmp);
+  const sorted = splitLines(text4).sort(cmp);
   return (options.descending ? sorted.reverse() : sorted).join("\n");
 }
-function reverseLines(text3) {
-  return splitLines(text3).reverse().join("\n");
+function reverseLines(text4) {
+  return splitLines(text4).reverse().join("\n");
 }
-function trimLines(text3) {
-  return splitLines(text3).map((l) => l.trim()).join("\n");
+function trimLines(text4) {
+  return splitLines(text4).map((l) => l.trim()).join("\n");
 }
-function removeEmptyLines(text3) {
-  return splitLines(text3).filter((l) => l.trim() !== "").join("\n");
+function removeEmptyLines(text4) {
+  return splitLines(text4).filter((l) => l.trim() !== "").join("\n");
 }
-function findReplace(text3, find2, replacement, options = {}) {
-  if (find2 === "") return { text: text3, count: 0, error: "Search text is empty." };
+function findReplace(text4, find2, replacement, options = {}) {
+  if (find2 === "") return { text: text4, count: 0, error: "Search text is empty." };
   const flags = "g" + (options.ignoreCase ? "i" : "");
   const source2 = options.useRegex ? find2 : find2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let re;
   try {
     re = new RegExp(source2, flags);
   } catch (err) {
-    return { text: text3, count: 0, error: err instanceof Error ? err.message : "Invalid pattern." };
+    return { text: text4, count: 0, error: err instanceof Error ? err.message : "Invalid pattern." };
   }
   let count = 0;
-  const out = text3.replace(re, (...args) => {
+  const out = text4.replace(re, (...args) => {
     count++;
     return options.useRegex ? replacement.replace(/\$(\d)/g, (_, n) => args[Number(n)] ?? "") : replacement;
   });
   return { text: out, count };
 }
-function convertLineEndings(text3, to) {
-  const lf = text3.replace(/\r\n/g, "\n");
+function convertLineEndings(text4, to) {
+  const lf = text4.replace(/\r\n/g, "\n");
   return to === "crlf" ? lf.replace(/\n/g, "\r\n") : lf;
 }
-function countStats(text3) {
-  const trimmed = text3.trim();
+function countStats(text4) {
+  const trimmed = text4.trim();
   return {
-    characters: [...text3].length,
+    characters: [...text4].length,
     words: trimmed === "" ? 0 : trimmed.split(/\s+/).length,
-    lines: text3 === "" ? 0 : text3.split(/\r?\n/).length
+    lines: text4 === "" ? 0 : text4.split(/\r?\n/).length
   };
 }
 var splitLines;
 var init_textUtils = __esm({
   "src/tools/text/textUtils.ts"() {
     "use strict";
-    splitLines = (text3) => text3.split(/\r?\n/);
+    splitLines = (text4) => text4.split(/\r?\n/);
   }
 });
 
@@ -821,15 +821,15 @@ __export(hash_exports, {
   hashAll: () => hashAll,
   hashText: () => hashText
 });
-function hashText(text3, algorithm) {
-  return (0, import_crypto.createHash)(algorithm).update(text3, "utf8").digest("hex");
+function hashText(text4, algorithm) {
+  return (0, import_crypto.createHash)(algorithm).update(text4, "utf8").digest("hex");
 }
-function hashAll(text3) {
+function hashAll(text4) {
   return {
-    md5: hashText(text3, "md5"),
-    sha1: hashText(text3, "sha1"),
-    sha256: hashText(text3, "sha256"),
-    sha512: hashText(text3, "sha512")
+    md5: hashText(text4, "md5"),
+    sha1: hashText(text4, "sha1"),
+    sha256: hashText(text4, "sha256"),
+    sha512: hashText(text4, "sha512")
   };
 }
 var import_crypto, HASH_ALGORITHMS;
@@ -1372,8 +1372,8 @@ function loremIpsum(words2) {
   const n = Math.min(5e3, Math.max(1, Math.floor(words2)));
   const out = [];
   for (let i = 0; i < n; i++) out.push(LOREM[i % LOREM.length]);
-  const text3 = out.join(" ");
-  return text3.charAt(0).toUpperCase() + text3.slice(1) + ".";
+  const text4 = out.join(" ");
+  return text4.charAt(0).toUpperCase() + text4.slice(1) + ".";
 }
 function sampleJson(spec, rows) {
   const fields = spec.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
@@ -1427,8 +1427,8 @@ function sqlInserts(table, json) {
     if (v === null || v === void 0) return "NULL";
     if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
     if (typeof v === "number") return Number.isFinite(v) ? String(v) : "NULL";
-    const text3 = typeof v === "string" ? v : JSON.stringify(v);
-    return `'${text3.replace(/'/g, "''")}'`;
+    const text4 = typeof v === "string" ? v : JSON.stringify(v);
+    return `'${text4.replace(/'/g, "''")}'`;
   };
   const head = `INSERT INTO ${table} (${columns.join(", ")}) VALUES`;
   const lines3 = rows.map((r) => `  (${columns.map((c) => literal(r[c])).join(", ")})`);
@@ -1454,18 +1454,18 @@ var init_generators = __esm({
 });
 
 // src/workbench/magic.ts
-function isPrintable(text3) {
-  if (text3.length === 0) return false;
-  for (let i = 0; i < text3.length; i++) {
-    const c = text3.charCodeAt(i);
+function isPrintable(text4) {
+  if (text4.length === 0) return false;
+  for (let i = 0; i < text4.length; i++) {
+    const c = text4.charCodeAt(i);
     if (c === 65533) return false;
     if (c < 32 && c !== 9 && c !== 10 && c !== 13) return false;
     if (c >= 127 && c < 160) return false;
   }
   return true;
 }
-function looksJson(text3) {
-  const t = text3.trim();
+function looksJson(text4) {
+  const t = text4.trim();
   if (!/^[[{]/.test(t)) return false;
   try {
     JSON.parse(t);
@@ -1912,7 +1912,7 @@ var init_magicTransforms = __esm({
     init_ulid();
     init_magic();
     fail = (message) => ({ ok: false, message });
-    ok = (text3) => ({ ok: true, text: text3 });
+    ok = (text4) => ({ ok: true, text: text4 });
     pretty = (v) => JSON.stringify(v, null, 2);
     UUID_EPOCH_OFFSET_MS = 12219292800000n;
     toIpv4 = (n) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255].join(".");
@@ -2095,8 +2095,8 @@ function splitKey(content) {
   }
   return void 0;
 }
-function parseYaml(text3) {
-  const lines3 = text3.replace(/^\uFEFF/, "").split(/\r?\n/);
+function parseYaml(text4) {
+  const lines3 = text4.replace(/^\uFEFF/, "").split(/\r?\n/);
   let pos = 0;
   const info = (idx) => {
     const raw = lines3[idx];
@@ -2391,9 +2391,9 @@ var init_yaml = __esm({
           }
           this.i++;
         }
-        const text3 = this.s.slice(start, this.i).trim();
-        if (!isKey) rejectIndicators(text3, this.line);
-        return isKey ? text3 : resolvePlain(text3);
+        const text4 = this.s.slice(start, this.i).trim();
+        if (!isKey) rejectIndicators(text4, this.line);
+        return isKey ? text4 : resolvePlain(text4);
       }
       seq(depth) {
         this.i++;
@@ -2447,8 +2447,8 @@ var init_yaml = __esm({
 });
 
 // src/lab/toml.ts
-function parseToml(text3) {
-  return new Reader(text3.replace(/^\uFEFF/, "")).parse();
+function parseToml(text4) {
+  return new Reader(text4.replace(/^\uFEFF/, "")).parse();
 }
 function scalar(v, path5) {
   if (v === null || v === void 0) throw new Error(`TOML has no null: "${path5}" is null. Remove it or use a string.`);
@@ -2966,8 +2966,8 @@ function elementValue(el) {
     groups.set(kid.name, list);
   }
   for (const [name, list] of groups) out[name] = list.length === 1 ? list[0] : list;
-  const text3 = el.kids.length ? joined.trim() : joined;
-  if (text3 !== "") out["#text"] = text3;
+  const text4 = el.kids.length ? joined.trim() : joined;
+  if (text4 !== "") out["#text"] = text4;
   return out;
 }
 function checkName(name) {
@@ -3040,13 +3040,13 @@ var init_xml = __esm({
 });
 
 // src/lab/data.ts
-function parseDelimited(text3, delimiter) {
+function parseDelimited(text4, delimiter) {
   const rows = [];
   let row = [];
   let field = "";
   let quoted = false;
   let wasQuoted = false;
-  const src = text3.replace(/^\uFEFF/, "");
+  const src = text4.replace(/^\uFEFF/, "");
   const endRow = () => {
     row.push(field);
     rows.push(row);
@@ -3078,8 +3078,8 @@ function parseDelimited(text3, delimiter) {
   if (field !== "" || row.length > 0) endRow();
   return rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
-function detectDelimiter(text3) {
-  const head = text3.split(/\r?\n/).slice(0, 5).join("\n");
+function detectDelimiter(text4) {
+  const head = text4.split(/\r?\n/).slice(0, 5).join("\n");
   let best = ",";
   let bestCount = -1;
   for (const d of [",", ";", "	", "|"]) {
@@ -3100,8 +3100,8 @@ function inferCell(s) {
   }
   return s;
 }
-function csvToValue(text3, infer) {
-  const rows = parseDelimited(text3, detectDelimiter(text3));
+function csvToValue(text4, infer) {
+  const rows = parseDelimited(text4, detectDelimiter(text4));
   if (rows.length === 0) throw new Error("The CSV is empty.");
   const headers = rows[0].map((h, i) => h.trim() === "" ? `column${i + 1}` : h.trim());
   const seen2 = /* @__PURE__ */ new Map();
@@ -3145,9 +3145,9 @@ function valueToCsv(value) {
   for (const o of objects2) lines3.push(headers.map((h) => csvCell2(o[h])).join(","));
   return lines3.join("\n") + "\n";
 }
-function ndjsonToValue(text3) {
+function ndjsonToValue(text4) {
   const out = [];
-  text3.split(/\r?\n/).forEach((line, i) => {
+  text4.split(/\r?\n/).forEach((line, i) => {
     if (line.trim() === "") return;
     try {
       out.push(JSON.parse(line));
@@ -3639,10 +3639,10 @@ function tokenize(line) {
   if (cur) out.push(cur);
   return out;
 }
-function parsePalette(text3) {
+function parsePalette(text4) {
   const entries = [];
   const errors = [];
-  const lines3 = text3.split(/\r?\n/);
+  const lines3 = text4.split(/\r?\n/);
   for (let i = 0; i < lines3.length; i++) {
     let line = lines3[i].replace(/\/\*.*?\*\//g, "").replace(/(^|\s)\/\/.*$/, "").trim();
     if (!line || line === "{" || line === "}" || /^:root\b/.test(line)) continue;
@@ -4103,10 +4103,10 @@ extension Color {
 }`;
   return { css, json, ts, android, swift };
 }
-function tokenContrast(text3) {
+function tokenContrast(text4) {
   const tokens = [];
   const errors = [];
-  text3.split(/\r?\n/).forEach((raw, i) => {
+  text4.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/\/\*.*?\*\//g, "").replace(/(^|\s)\/\/.*$/, "").trim();
     if (!line || /^[{}]$/.test(line) || /^:root\b/.test(line)) return;
     const m = /^([-$@]*[A-Za-z_][\w.-]*)\s*[:=]\s*(.+?);?$/.exec(line.replace(/[{}]/g, ""));
@@ -5581,9 +5581,9 @@ ${unifiedDiff(a, b)}` };
         group: "Inspect",
         hint: "Text to search",
         extra: "Pattern (flags g and m)",
-        run: (text3, pattern = "") => {
+        run: (text4, pattern = "") => {
           if (!pattern) return { ok: true, text: "" };
-          const r = findMatches({ pattern, flags: "gm", text: text3 });
+          const r = findMatches({ pattern, flags: "gm", text: text4 });
           if (r.error) return { ok: false, message: r.error };
           const lines3 = r.matches.map((m, i) => `${i + 1}. at ${m.index}: ${m.match}`);
           return { ok: true, text: [`${r.matches.length}${r.truncated ? "+" : ""} matches`, ...lines3].join("\n") };
@@ -5842,9 +5842,9 @@ function describeTools(transforms = TRANSFORMS) {
     };
   });
 }
-function fuzzyScore(query, text3) {
+function fuzzyScore(query, text4) {
   const q = query.toLowerCase();
-  const t = text3.toLowerCase();
+  const t = text4.toLowerCase();
   if (q === "") return 0;
   let score = 0;
   let from = 0;
@@ -5973,25 +5973,25 @@ var init_registry = __esm({
 });
 
 // src/workbench/jsonLocate.ts
-function findJsonErrorOffset(text3) {
+function findJsonErrorOffset(text4) {
   let i = 0;
-  const n = text3.length;
+  const n = text4.length;
   const fail2 = () => {
     throw i;
   };
   const ws = () => {
-    while (i < n && (text3[i] === " " || text3[i] === "	" || text3[i] === "\n" || text3[i] === "\r")) i++;
+    while (i < n && (text4[i] === " " || text4[i] === "	" || text4[i] === "\n" || text4[i] === "\r")) i++;
   };
   const literal = (word) => {
     for (const ch of word) {
-      if (text3[i] !== ch) fail2();
+      if (text4[i] !== ch) fail2();
       i++;
     }
   };
   const string = () => {
     i++;
     while (i < n) {
-      const c = text3[i];
+      const c = text4[i];
       if (c === '"') {
         i++;
         return;
@@ -5999,10 +5999,10 @@ function findJsonErrorOffset(text3) {
       if (c < " ") fail2();
       if (c === "\\") {
         i++;
-        const e = text3[i];
+        const e = text4[i];
         if (e === "u") {
           for (let k = 1; k <= 4; k++)
-            if (!/[0-9a-fA-F]/.test(text3[i + k] ?? "")) {
+            if (!/[0-9a-fA-F]/.test(text4[i + k] ?? "")) {
               i += k;
               fail2();
             }
@@ -6015,46 +6015,46 @@ function findJsonErrorOffset(text3) {
     fail2();
   };
   const number = () => {
-    if (text3[i] === "-") i++;
-    if (text3[i] === "0") i++;
-    else if (/[1-9]/.test(text3[i] ?? "")) while (/[0-9]/.test(text3[i] ?? "")) i++;
+    if (text4[i] === "-") i++;
+    if (text4[i] === "0") i++;
+    else if (/[1-9]/.test(text4[i] ?? "")) while (/[0-9]/.test(text4[i] ?? "")) i++;
     else fail2();
-    if (text3[i] === ".") {
+    if (text4[i] === ".") {
       i++;
-      if (!/[0-9]/.test(text3[i] ?? "")) fail2();
-      while (/[0-9]/.test(text3[i] ?? "")) i++;
+      if (!/[0-9]/.test(text4[i] ?? "")) fail2();
+      while (/[0-9]/.test(text4[i] ?? "")) i++;
     }
-    if (text3[i] === "e" || text3[i] === "E") {
+    if (text4[i] === "e" || text4[i] === "E") {
       i++;
-      if (text3[i] === "+" || text3[i] === "-") i++;
-      if (!/[0-9]/.test(text3[i] ?? "")) fail2();
-      while (/[0-9]/.test(text3[i] ?? "")) i++;
+      if (text4[i] === "+" || text4[i] === "-") i++;
+      if (!/[0-9]/.test(text4[i] ?? "")) fail2();
+      while (/[0-9]/.test(text4[i] ?? "")) i++;
     }
   };
   const value = () => {
     ws();
-    const c = text3[i];
+    const c = text4[i];
     if (c === "{") {
       i++;
       ws();
-      if (text3[i] === "}") {
+      if (text4[i] === "}") {
         i++;
         return;
       }
       for (; ; ) {
         ws();
-        if (text3[i] !== '"') fail2();
+        if (text4[i] !== '"') fail2();
         string();
         ws();
-        if (text3[i] !== ":") fail2();
+        if (text4[i] !== ":") fail2();
         i++;
         value();
         ws();
-        if (text3[i] === ",") {
+        if (text4[i] === ",") {
           i++;
           continue;
         }
-        if (text3[i] === "}") {
+        if (text4[i] === "}") {
           i++;
           return;
         }
@@ -6063,18 +6063,18 @@ function findJsonErrorOffset(text3) {
     } else if (c === "[") {
       i++;
       ws();
-      if (text3[i] === "]") {
+      if (text4[i] === "]") {
         i++;
         return;
       }
       for (; ; ) {
         value();
         ws();
-        if (text3[i] === ",") {
+        if (text4[i] === ",") {
           i++;
           continue;
         }
-        if (text3[i] === "]") {
+        if (text4[i] === "]") {
           i++;
           return;
         }
@@ -6305,7 +6305,7 @@ function chipsFor(id, input, output2) {
       return void 0;
   }
 }
-function buildView(id, input, extra, text3, options, now) {
+function buildView(id, input, extra, text4, options, now) {
   switch (viewSpecFor(id).result) {
     case "json":
       return { kind: "json", value: JSON.parse(input), valid: true };
@@ -6342,8 +6342,8 @@ function buildView(id, input, extra, text3, options, now) {
     case "magic":
       return buildMagicView(input);
     case "chips": {
-      const chips = chipsFor(id, input, text3);
-      return chips && text3 ? { kind: "chips", chips } : void 0;
+      const chips = chipsFor(id, input, text4);
+      return chips && text4 ? { kind: "chips", chips } : void 0;
     }
     case "color":
     case "palette":
@@ -6402,8 +6402,8 @@ function runToolbox(id, input, extra = "", options = {}, now = /* @__PURE__ */ n
   });
   const file = id === "base64-decode" ? binaryView(input) : void 0;
   if (file) {
-    const text3 = `${file.label}, ${file.size} bytes`;
-    return finish({ ok: true, text: text3, view: file, outputBytes: file.size });
+    const text4 = `${file.label}, ${file.size} bytes`;
+    return finish({ ok: true, text: text4, view: file, outputBytes: file.size });
   }
   let result = runLabTool(id, input, extra, options) ?? runTransform(id, input, extra);
   if (result.ok && id === "json-format" && options.indent !== void 0) {
@@ -6499,11 +6499,11 @@ function validateRecipe(value) {
   }
   return { ok: true, recipe: { name, steps } };
 }
-function parseRecipeJson(text3) {
-  if (text3.length > MAX_RECIPE_JSON) return { ok: false, message: "That recipe text is too large." };
+function parseRecipeJson(text4) {
+  if (text4.length > MAX_RECIPE_JSON) return { ok: false, message: "That recipe text is too large." };
   let value;
   try {
-    value = JSON.parse(text3);
+    value = JSON.parse(text4);
   } catch {
     return { ok: false, message: "That is not valid JSON." };
   }
@@ -6744,9 +6744,9 @@ var codeLiteral_exports = {};
 __export(codeLiteral_exports, {
   toStringLiteral: () => toStringLiteral
 });
-function toStringLiteral(text3, lang) {
+function toStringLiteral(text4, lang) {
   let out = "";
-  for (const ch of text3) {
+  for (const ch of text4) {
     const cp = ch.codePointAt(0) ?? 0;
     switch (ch) {
       case "\\":
@@ -6883,8 +6883,8 @@ __export(regexTool_exports, {
   usePattern: () => usePattern
 });
 function highlight(editor) {
-  const text3 = editor.document.getText();
-  const { matches, error, truncated } = findMatches({ pattern: state.pattern, flags: state.flags, text: text3 });
+  const text4 = editor.document.getText();
+  const { matches, error, truncated } = findMatches({ pattern: state.pattern, flags: state.flags, text: text4 });
   if (error) {
     editor.setDecorations(matchDecoration, []);
     return;
@@ -6978,8 +6978,8 @@ async function replace() {
     placeHolder: "$2 $1"
   });
   if (replacement === void 0 || !state.doc) return;
-  const text3 = state.doc.getText();
-  const { result, count, error } = replacePreview({ pattern: state.pattern, flags: state.flags, text: text3 }, replacement);
+  const text4 = state.doc.getText();
+  const { result, count, error } = replacePreview({ pattern: state.pattern, flags: state.flags, text: text4 }, replacement);
   if (error) {
     void vscode5.window.showErrorMessage(`Regex error: ${error}`);
     return;
@@ -7131,8 +7131,8 @@ var init_agents = __esm({
 });
 
 // src/ai/redact.ts
-function redact(text3) {
-  return RULES.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text3);
+function redact(text4) {
+  return RULES.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text4);
 }
 var RULES;
 var init_redact = __esm({
@@ -7202,11 +7202,11 @@ function dbCommand(c, sql) {
   };
 }
 function assertReadOnlySql(sql) {
-  const text3 = sql.trim().replace(/;\s*$/, "");
-  if (!/^(select|with|show|explain|describe)\b/i.test(text3) || /[;\\]/.test(text3)) {
+  const text4 = sql.trim().replace(/;\s*$/, "");
+  if (!/^(select|with|show|explain|describe)\b/i.test(text4) || /[;\\]/.test(text4)) {
     throw new Error("Only a single read query is allowed (select, with, show, explain, describe).");
   }
-  return text3;
+  return text4;
 }
 function httpsBase(url) {
   const base = url.trim().replace(/\/+$/, "");
@@ -7237,8 +7237,10 @@ function buildChatHtml(nonce2) {
   * { box-sizing: border-box; }
   body { margin:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
     font-size:var(--vscode-font-size); color:var(--vscode-foreground); }
-  header { display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; }
-  select { flex:1 1 40%; min-width:0; padding:4px 8px; border-radius:6px; color:var(--vscode-dropdown-foreground);
+  header { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 6px; padding:6px 10px; }
+  header button { background:transparent; color:var(--vscode-descriptionForeground); padding:1px 8px; font-size:.9em; }
+  header button:hover { background:var(--vscode-toolbar-hoverBackground); color:var(--vscode-foreground); }
+  select { flex:1 1 40%; min-width:0; padding:3px 6px; border-radius:6px; color:var(--vscode-dropdown-foreground);
     background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border); }
   button { font:inherit; cursor:pointer; border:0; border-radius:6px; padding:5px 12px;
     color:var(--vscode-button-secondaryForeground); background:var(--vscode-button-secondaryBackground); }
@@ -7251,7 +7253,7 @@ function buildChatHtml(nonce2) {
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
   .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
-  .empty { margin:48px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
+  .empty { margin:16px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
   .empty h2 { margin:0 0 6px; font-size:1.25em; font-weight:600; color:var(--vscode-foreground); }
   header { border-bottom:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
   footer { padding:8px 10px 10px; }
@@ -7522,8 +7524,8 @@ async function streamApi(r, onText, signal) {
     const lines3 = pending2.split("\n");
     pending2 = lines3.pop() ?? "";
     for (const line of lines3) {
-      const text3 = textFromSseLine(line.trimEnd());
-      if (text3) onText(text3);
+      const text4 = textFromSseLine(line.trimEnd());
+      if (text4) onText(text4);
     }
   }
   const last2 = textFromSseLine(pending2.trimEnd());
@@ -7744,14 +7746,14 @@ function openCodeMap(index) {
       }
     }
   });
-  webview.html = buildMapHtml((0, import_crypto6.randomBytes)(16).toString("base64"));
+  webview.html = buildMapHtml((0, import_crypto7.randomBytes)(16).toString("base64"));
 }
-var vscode10, import_crypto6, panel;
+var vscode10, import_crypto7, panel;
 var init_codeMap = __esm({
   "src/ui/codeMap.ts"() {
     "use strict";
     vscode10 = __toESM(require("vscode"));
-    import_crypto6 = require("crypto");
+    import_crypto7 = require("crypto");
     init_mapHtml();
   }
 });
@@ -7949,15 +7951,15 @@ var init_rules = __esm({
 // src/flow/clients.ts
 async function request(f, url, init) {
   const res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(2e4) });
-  const text3 = await res.text();
+  const text4 = await res.text();
   if (!res.ok) {
     if (res.status === 401 || res.status === 403)
       throw new ApiError(`Access denied (${res.status}). Check the saved token.`, res.status);
-    throw new ApiError(`Request failed (${res.status}): ${redact(text3).slice(0, 200)}`, res.status);
+    throw new ApiError(`Request failed (${res.status}): ${redact(text4).slice(0, 200)}`, res.status);
   }
-  if (!text3) return {};
+  if (!text4) return {};
   try {
-    return JSON.parse(text3);
+    return JSON.parse(text4);
   } catch {
     throw new ApiError("The server did not return JSON.", res.status);
   }
@@ -7977,16 +7979,16 @@ var init_clients = __esm({
       status;
     };
     enc2 = encodeURIComponent;
-    adf = (text3, link2) => ({
+    adf = (text4, link2) => ({
       type: "doc",
       version: 1,
       content: [
         {
           type: "paragraph",
           content: link2 ? [
-            { type: "text", text: `${text3} ` },
+            { type: "text", text: `${text4} ` },
             { type: "text", text: link2, marks: [{ type: "link", attrs: { href: link2 } }] }
-          ] : [{ type: "text", text: text3 }]
+          ] : [{ type: "text", text: text4 }]
         }
       ]
     });
@@ -8025,8 +8027,8 @@ var init_clients = __esm({
         if (!/^\d+$/.test(id)) throw new Error("Invalid transition id.");
         await this.call("POST", `/issue/${this.key(key)}/transitions`, { transition: { id } });
       }
-      async comment(key, text3, link2) {
-        await this.call("POST", `/issue/${this.key(key)}/comment`, { body: adf(text3, link2) });
+      async comment(key, text4, link2) {
+        await this.call("POST", `/issue/${this.key(key)}/comment`, { body: adf(text4, link2) });
       }
       async createIssue(project, type, summary) {
         const raw = await this.call("POST", "/issue", {
@@ -8149,13 +8151,13 @@ function chainCard(m) {
     const step2 = c.steps[i];
     if (!step2) return;
     const n = step2.ahead;
-    const text3 = n === null ? "unknown" : n === 0 ? "in sync" : `${n} commit${n === 1 ? "" : "s"} to promote`;
+    const text4 = n === null ? "unknown" : n === 0 ? "in sync" : `${n} commit${n === 1 ? "" : "s"} to promote`;
     const icon = n === null ? "?" : n === 0 ? "\u2713" : "\u2191";
     const cls = n === null ? "mute" : n === 0 ? "ok" : "wait";
     const width = n ? Math.min(n, MAX_BAR) : 0;
     const next = c.next === step2 ? ` <span class="chip">next</span>` : "";
     parts.push(
-      `<li class="edge"><span class="rail" aria-hidden="true"><span class="fill w${width}"></span></span><span class="st ${cls}"><span aria-hidden="true">${icon}</span> ${esc(step2.from)} to ${esc(step2.to)}: ${text3}</span>${next}</li>`
+      `<li class="edge"><span class="rail" aria-hidden="true"><span class="fill w${width}"></span></span><span class="st ${cls}"><span aria-hidden="true">${icon}</span> ${esc(step2.from)} to ${esc(step2.to)}: ${text4}</span>${next}</li>`
     );
   });
   return `<section class="card"><h2>Promotion</h2><ol class="chain" aria-label="Promotion chain">${parts.join("")}</ol></section>`;
@@ -8169,15 +8171,15 @@ function renderFlowBody(m) {
 <button data-cmd="refresh" class="ghost" title="Refresh">Refresh</button></header>
 ${notes}
 ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
-<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}">${esc(t)}</button>`).join("")}</div>
+<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
 <p class="mute small">Every action shows exactly what it will do and asks first. Nothing here merges or pushes to protected branches.</p></section>
 <footer class="mute small">Updated ${esc(m.updatedLabel)} <button data-cmd="setTokens" class="link">Set tokens</button> <button data-cmd="openSettings" class="link">Settings</button></footer>`;
 }
 function buildFlowHtml(opts) {
   const csp = `default-src 'none'; style-src 'nonce-${opts.nonce}'; script-src 'nonce-${opts.nonce}'; img-src ${opts.cspSource} data:;`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT}</script></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS2}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT2}</script></body></html>`;
 }
-var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS, SCRIPT;
+var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS2, SCRIPT2;
 var init_html = __esm({
   "src/flow/html.ts"() {
     "use strict";
@@ -8207,7 +8209,7 @@ var init_html = __esm({
       const i = ICON[s];
       return `<span class="st ${i.cls}"><span aria-hidden="true">${i.icon}</span> ${i.word}</span>`;
     };
-    link = (url, text3) => /^https:\/\//.test(url) ? `<a href="${esc(url)}">${esc(text3)}</a>` : esc(text3);
+    link = (url, text4) => /^https:\/\//.test(url) ? `<a href="${esc(url)}">${esc(text4)}</a>` : esc(text4);
     MERGE_TEXT = {
       clean: "Ready to merge",
       blocked: "Blocked (checks or reviews)",
@@ -8228,7 +8230,7 @@ var init_html = __esm({
       ["scan", "Scan staged for secrets"]
     ];
     WIDTHS = Array.from({ length: MAX_BAR + 1 }, (_, i) => `.w${i}{width:${i * 100 / MAX_BAR}%}`).join("");
-    CSS = WIDTHS + `
+    CSS2 = WIDTHS + `
 :root{color-scheme:light dark}
 body{margin:0;padding:8px 10px 16px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background,var(--vscode-editor-background))}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
@@ -8246,9 +8248,13 @@ p{margin:4px 0;line-height:1.4}.title{font-weight:600;word-break:break-word}
 .edge{margin:2px 0 2px 4px;padding-left:14px;border-left:2px solid var(--vscode-widget-border,#8886);font-size:12px}
 .rail{display:block;height:4px;margin:3px 0;border-radius:0 2px 2px 0;background:var(--vscode-widget-border,#8883);max-width:160px}
 .fill{display:block;height:100%;border-radius:0 2px 2px 0;background:var(--vscode-progressBar-background,#0e70c0)}
-.actions{display:flex;flex-direction:column;gap:5px}
 button{font:inherit;cursor:pointer;color:var(--vscode-button-foreground);background:var(--vscode-button-background);border:1px solid var(--vscode-button-border,transparent);border-radius:3px;padding:4px 10px;text-align:left}
 button:hover{background:var(--vscode-button-hoverBackground)}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.actions button{color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground);text-align:center;font-size:12px;padding:5px 6px}
+.actions button:hover{background:var(--vscode-button-secondaryHoverBackground)}
+.actions button.main{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+.actions button.main:hover{background:var(--vscode-button-hoverBackground)}
 button.ghost{background:transparent;color:var(--vscode-textLink-foreground);border-color:var(--vscode-widget-border,#8886)}
 button.link{background:none;border:0;padding:0 4px;color:var(--vscode-textLink-foreground);text-decoration:underline}
 a{color:var(--vscode-textLink-foreground)}
@@ -8259,7 +8265,7 @@ footer{margin-top:8px}
 @media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s}}
 `;
-    SCRIPT = `
+    SCRIPT2 = `
 const vscode = acquireVsCodeApi();
 const main = document.getElementById("main");
 window.addEventListener("message", (e) => { if (e.data && e.data.type === "body" && typeof e.data.html === "string") main.innerHTML = e.data.html; });
@@ -8423,10 +8429,10 @@ function scanLine(line, lineNo, file) {
   }
   return kept;
 }
-function scanText(text3, opts = {}) {
+function scanText(text4, opts = {}) {
   const file = opts.file ?? "";
   const allow = opts.allow ?? EMPTY;
-  const lines3 = text3.split(/\r?\n/);
+  const lines3 = text4.split(/\r?\n/);
   const first = opts.firstLine ?? 1;
   const out = [];
   for (let i = 0; i < lines3.length; i++) {
@@ -8457,10 +8463,10 @@ function scanDiff(diff, allow = EMPTY) {
     }
     if (!file) continue;
     if (l.startsWith("+")) {
-      const text3 = l.slice(1);
-      const marked = text3.includes(ALLOW_MARKER) || prevAdded.includes(ALLOW_MARKER);
-      if (!marked) out.push(...scanText(text3, { file, allow, firstLine: line }));
-      prevAdded = text3;
+      const text4 = l.slice(1);
+      const marked = text4.includes(ALLOW_MARKER) || prevAdded.includes(ALLOW_MARKER);
+      if (!marked) out.push(...scanText(text4, { file, allow, firstLine: line }));
+      prevAdded = text4;
       line++;
     } else if (l.startsWith(" ")) {
       prevAdded = "";
@@ -8473,11 +8479,11 @@ function summarize2(findings) {
   const n = (s) => findings.filter((f) => f.severity === s).length;
   return `${n("high")} high, ${n("medium")} medium, ${n("low")} low`;
 }
-var import_crypto8, ALLOW_MARKER, MAX_LINE, PLACEHOLDER, looksLikeCode, RULES2, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
+var import_crypto9, ALLOW_MARKER, MAX_LINE, PLACEHOLDER, looksLikeCode, RULES2, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
 var init_secretScan = __esm({
   "src/flow/secretScan.ts"() {
     "use strict";
-    import_crypto8 = require("crypto");
+    import_crypto9 = require("crypto");
     ALLOW_MARKER = "devtool:allow-secret";
     MAX_LINE = 2e4;
     PLACEHOLDER = /^(?:\$|<|\{|%|\[|\*+$|x+$|\.+$|-+$)|changeme|change_me|example|placeholder|your[_-]|process\.env|getenv|env\[|dummy|redacted|^(?:password|secret|token|null|none|true|false|undefined)$/i;
@@ -8550,7 +8556,7 @@ var init_secretScan = __esm({
       }
     ];
     RULE_IDS = RULES2.map((r) => r.id);
-    fingerprintOf = (secret) => (0, import_crypto8.createHash)("sha256").update(secret).digest("hex").slice(0, 8);
+    fingerprintOf = (secret) => (0, import_crypto9.createHash)("sha256").update(secret).digest("hex").slice(0, 8);
     SEVERITY_ORDER = { high: 3, medium: 2, low: 1 };
     EMPTY = { paths: [], rules: [], fingerprints: [] };
     hasHigh = (findings) => findings.some((f) => f.severity === "high");
@@ -8723,12 +8729,12 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto9, fs4, path3, vscode12, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto10, fs4, path3, vscode12, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
-    import_crypto9 = require("crypto");
+    import_crypto10 = require("crypto");
     fs4 = __toESM(require("fs"));
     path3 = __toESM(require("path"));
     vscode12 = __toESM(require("vscode"));
@@ -8827,7 +8833,7 @@ var init_controller = __esm({
       attachView(view) {
         this.view = view;
         view.webview.options = { enableScripts: true, localResourceRoots: [] };
-        view.webview.html = buildFlowHtml({ nonce: (0, import_crypto9.randomBytes)(16).toString("base64"), cspSource: view.webview.cspSource });
+        view.webview.html = buildFlowHtml({ nonce: (0, import_crypto10.randomBytes)(16).toString("base64"), cspSource: view.webview.cspSource });
         this.viewVisible = view.visible;
         view.webview.onDidReceiveMessage((msg2) => {
           if (msg2.type === "ready") void this.refresh();
@@ -8986,9 +8992,9 @@ var init_controller = __esm({
               try {
                 const full = path3.join(root, rel);
                 if (fs4.statSync(full).size > 1e6) continue;
-                const text3 = fs4.readFileSync(full, "utf8");
-                if (text3.includes("\0")) continue;
-                out.push(...scanText(text3, { file: rel.replace(/\\/g, "/"), allow }));
+                const text4 = fs4.readFileSync(full, "utf8");
+                if (text4.includes("\0")) continue;
+                out.push(...scanText(text4, { file: rel.replace(/\\/g, "/"), allow }));
               } catch {
               }
             }
@@ -9102,9 +9108,9 @@ ${body}`, { file: "" }), "Open anyway");
       async commentPr() {
         const { jira: jira2 } = await this.needJira();
         const pr = await this.currentPr();
-        const text3 = `Pull request #${pr.number}:`;
-        await this.confirm(`Comment on ${pr.key}?`, [`${text3} ${pr.url}`], "Add comment");
-        await jira2.comment(pr.key, text3, pr.url);
+        const text4 = `Pull request #${pr.number}:`;
+        await this.confirm(`Comment on ${pr.key}?`, [`${text4} ${pr.url}`], "Add comment");
+        await jira2.comment(pr.key, text4, pr.url);
         void vscode12.window.showInformationMessage(`Commented on ${pr.key}.`);
       }
       async transition() {
@@ -9255,9 +9261,9 @@ async function copyDifferences() {
     return;
   }
   try {
-    const text3 = formatDifferences(diffLines(left.getText(), right.getText(), options));
-    await vscode14.env.clipboard.writeText(text3);
-    void vscode14.window.showInformationMessage(text3 ? "Differences copied to clipboard." : "No differences to copy.");
+    const text4 = formatDifferences(diffLines(left.getText(), right.getText(), options));
+    await vscode14.env.clipboard.writeText(text4);
+    void vscode14.window.showInformationMessage(text4 ? "Differences copied to clipboard." : "No differences to copy.");
   } catch (err) {
     void vscode14.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
   }
@@ -9452,13 +9458,13 @@ async function run6() {
     { placeHolder: "JSON action" }
   );
   if (!pick2) return;
-  const { text: text3 } = source();
+  const { text: text4 } = source();
   if (pick2.id === "validate") {
-    const r = validateJson(text3);
+    const r = validateJson(text4);
     void vscode16.window.showInformationMessage(r.ok ? "Valid JSON." : r.message);
     return;
   }
-  const result = pick2.id === "format" ? formatJson(text3) : minifyJson(text3);
+  const result = pick2.id === "format" ? formatJson(text4) : minifyJson(text4);
   await show2(result, pick2.label);
 }
 var vscode16, tool5;
@@ -9581,9 +9587,9 @@ async function run10() {
     uppercase: format.startsWith("Uppercase"),
     noDashes: format.endsWith("no dashes")
   });
-  const text3 = ids.join("\n");
-  await vscode18.env.clipboard.writeText(text3);
-  const doc = await vscode18.workspace.openTextDocument({ content: text3, language: "plaintext" });
+  const text4 = ids.join("\n");
+  await vscode18.env.clipboard.writeText(text4);
+  const doc = await vscode18.workspace.openTextDocument({ content: text4, language: "plaintext" });
   await vscode18.window.showTextDocument(doc, { preview: true, viewColumn: vscode18.ViewColumn.Beside });
   void vscode18.window.showInformationMessage(`${ids.length} UUID(s) generated and copied.`);
 }
@@ -9686,8 +9692,8 @@ async function findAndReplace() {
 }
 async function countStats2() {
   const editor = vscode19.window.activeTextEditor;
-  const text3 = editor ? editor.document.getText(editor.selection.isEmpty ? void 0 : editor.selection) : "";
-  const s = countStats(text3);
+  const text4 = editor ? editor.document.getText(editor.selection.isEmpty ? void 0 : editor.selection) : "";
+  const s = countStats(text4);
   void vscode19.window.showInformationMessage(`Characters: ${s.characters}, words: ${s.words}, lines: ${s.lines}`);
 }
 var vscode19, tool11;
@@ -9756,9 +9762,9 @@ __export(generatorsTool_exports, {
   run: () => run15,
   tool: () => tool14
 });
-async function output(text3, label) {
-  await vscode20.env.clipboard.writeText(text3);
-  const doc = await vscode20.workspace.openTextDocument({ content: text3, language: "plaintext" });
+async function output(text4, label) {
+  await vscode20.env.clipboard.writeText(text4);
+  const doc = await vscode20.workspace.openTextDocument({ content: text4, language: "plaintext" });
   await vscode20.window.showTextDocument(doc, { preview: true, viewColumn: vscode20.ViewColumn.Beside });
   void vscode20.window.showInformationMessage(`${label} copied to clipboard.`);
 }
@@ -10126,9 +10132,9 @@ function tokenize2(input) {
   push();
   return out;
 }
-function safeJson(text3) {
+function safeJson(text4) {
   try {
-    JSON.parse(text3);
+    JSON.parse(text4);
     return true;
   } catch {
     return false;
@@ -10509,9 +10515,9 @@ function parsedJson(r) {
     return void 0;
   }
 }
-function indent(text3, spaces) {
+function indent(text4, spaces) {
   const pad = " ".repeat(spaces);
-  return text3.split("\n").map((l, i) => i === 0 ? l : pad + l).join("\n");
+  return text4.split("\n").map((l, i) => i === 0 ? l : pad + l).join("\n");
 }
 function toCurl(r) {
   const first = ["curl"];
@@ -10820,8 +10826,8 @@ var init_codegen = __esm({
 });
 
 // src/http/redact.ts
-function redactKeepingVariables(text3) {
-  return text3.split(/(\{\{\s*[A-Za-z0-9_.$-]+\s*\}\})/).map((part, idx) => idx % 2 === 1 ? part : redact(part)).join("");
+function redactKeepingVariables(text4) {
+  return text4.split(/(\{\{\s*[A-Za-z0-9_.$-]+\s*\}\})/).map((part, idx) => idx % 2 === 1 ? part : redact(part)).join("");
 }
 function isSensitiveHeader(name) {
   const n = name.trim().toLowerCase();
@@ -11043,13 +11049,13 @@ function sanitizeEnvironments(v) {
     })
   }));
 }
-function validateCollection(text3) {
-  if (Buffer.byteLength(text3, "utf8") > MAX_IMPORT_BYTES) {
+function validateCollection(text4) {
+  if (Buffer.byteLength(text4, "utf8") > MAX_IMPORT_BYTES) {
     return { ok: false, errors: [`File is larger than ${MAX_IMPORT_BYTES / 1024 / 1024} MB`] };
   }
   let data;
   try {
-    data = JSON.parse(text3);
+    data = JSON.parse(text4);
   } catch (e) {
     return { ok: false, errors: [`Not valid JSON: ${e instanceof Error ? e.message : String(e)}`] };
   }
@@ -11092,10 +11098,10 @@ function serializeStore(data) {
   const { data: clean, removed } = scrubStore(data);
   return { text: JSON.stringify({ format: "devtool-http-store", ...clean }, null, 2) + "\n", removed };
 }
-function parseStore(text3) {
-  if (!text3) return emptyStore();
+function parseStore(text4) {
+  if (!text4) return emptyStore();
   try {
-    const d = JSON.parse(text3);
+    const d = JSON.parse(text4);
     if (!isObj6(d)) return emptyStore();
     const errors = [];
     return {
@@ -11162,8 +11168,8 @@ async function buildVariables(env11, getSecret, fileVars2 = {}) {
   for (const [k, v] of Object.entries(fileVars2)) if (!secretNames.has(k)) vars[k] = v;
   return { vars, secretNames };
 }
-function maskSecrets(text3, vars, secretNames) {
-  let out = text3;
+function maskSecrets(text4, vars, secretNames) {
+  let out = text4;
   for (const name of secretNames) {
     const value = vars[name];
     if (value) out = out.split(value).join("\u2022\u2022\u2022\u2022");
@@ -12047,12 +12053,12 @@ var init_pickerClient = __esm({
 });
 
 // src/tools/developer/cronBuilder.ts
-function cronChoice(text3, min, max) {
-  const c = { mode: "custom", step: 2, from: min, to: max, list: [], text: text3 };
+function cronChoice(text4, min, max) {
+  const c = { mode: "custom", step: 2, from: min, to: max, list: [], text: text4 };
   const inRange = (n) => n >= min && n <= max;
-  const step2 = /^\*\/(\d+)$/.exec(text3);
-  const range = /^(\d+)-(\d+)$/.exec(text3);
-  if (text3 === "*") c.mode = "every";
+  const step2 = /^\*\/(\d+)$/.exec(text4);
+  const range = /^(\d+)-(\d+)$/.exec(text4);
+  if (text4 === "*") c.mode = "every";
   else if (step2 && Number(step2[1]) >= 1 && Number(step2[1]) <= max) {
     c.mode = "step";
     c.step = Number(step2[1]);
@@ -12060,9 +12066,9 @@ function cronChoice(text3, min, max) {
     c.mode = "range";
     c.from = Number(range[1]);
     c.to = Number(range[2]);
-  } else if (/^\d+(,\d+)*$/.test(text3) && text3.split(",").map(Number).every(inRange)) {
+  } else if (/^\d+(,\d+)*$/.test(text4) && text4.split(",").map(Number).every(inRange)) {
     c.mode = "list";
-    c.list = text3.split(",").map(Number);
+    c.list = text4.split(",").map(Number);
   }
   return c;
 }
@@ -14752,26 +14758,26 @@ function buildBodyView(body, contentTypeHeader, truncated) {
   const textual = mime.startsWith("text/") || /json|xml|javascript|html|x-www-form-urlencoded|yaml|csv|svg/.test(mime) || mime === "";
   if (!textual && looksBinary(body)) return { kind: "binary", hex: hexPreview(body) };
   if (textual && looksBinary(body)) return { kind: "binary", hex: hexPreview(body) };
-  const text3 = decodeText(body, ct);
-  const jsonish = /json/.test(mime) || (mime === "" || mime === "text/plain") && /^\s*[[{]/.test(text3);
+  const text4 = decodeText(body, ct);
+  const jsonish = /json/.test(mime) || (mime === "" || mime === "text/plain") && /^\s*[[{]/.test(text4);
   if (jsonish) {
     try {
-      const value = JSON.parse(text3);
-      return { kind: "json", value, text: text3, pretty: JSON.stringify(value, null, 2) };
+      const value = JSON.parse(text4);
+      return { kind: "json", value, text: text4, pretty: JSON.stringify(value, null, 2) };
     } catch {
     }
   }
-  const html = /html/.test(mime) || mime === "" && /^\s*<(!doctype html|html)/i.test(text3);
-  const xml = !html && (/xml/.test(mime) || /^\s*<\?xml/i.test(text3));
+  const html = /html/.test(mime) || mime === "" && /^\s*<(!doctype html|html)/i.test(text4);
+  const xml = !html && (/xml/.test(mime) || /^\s*<\?xml/i.test(text4));
   if (html || xml) {
     return {
       kind: "text",
-      text: text3,
-      pretty: truncated ? void 0 : prettyMarkup(text3, html),
+      text: text4,
+      pretty: truncated ? void 0 : prettyMarkup(text4, html),
       lang: html ? "html" : "xml"
     };
   }
-  return { kind: "text", text: text3, lang: "text" };
+  return { kind: "text", text: text4, lang: "text" };
 }
 function buildResponseView(r) {
   const contentType = getHeader(r.headers, "content-type") ?? "";
@@ -15195,7 +15201,7 @@ function builtin(name, dyn) {
   if (name === "$isoTimestamp") return dyn.now().toISOString();
   return void 0;
 }
-function resolveText(text3, vars, dyn = realDynamic) {
+function resolveText(text4, vars, dyn = realDynamic) {
   const used = /* @__PURE__ */ new Set();
   const missing = /* @__PURE__ */ new Set();
   const cyclic = /* @__PURE__ */ new Set();
@@ -15218,12 +15224,12 @@ function resolveText(text3, vars, dyn = realDynamic) {
     }
     return expand(vars[name], [...stack, name]);
   });
-  const out = expand(text3, []);
+  const out = expand(text4, []);
   return { text: out, used: [...used], missing: [...missing], cyclic: [...cyclic] };
 }
-function findVariables(text3) {
+function findVariables(text4) {
   const names = [];
-  for (const m of text3.matchAll(TOKEN3)) {
+  for (const m of text4.matchAll(TOKEN3)) {
     if (m[1] || m[2].startsWith("$")) continue;
     if (!names.includes(m[2])) names.push(m[2]);
   }
@@ -15673,8 +15679,8 @@ function delimiterOf(ls) {
   }
   return void 0;
 }
-function detect(text3) {
-  const raw = text3.length > MAX_DETECT_CHARS ? text3.slice(0, MAX_DETECT_CHARS) : text3;
+function detect(text4) {
+  const raw = text4.length > MAX_DETECT_CHARS ? text4.slice(0, MAX_DETECT_CHARS) : text4;
   const s = raw.trim();
   if (s.length === 0) return [];
   const out = [];
@@ -15825,9 +15831,9 @@ function detect(text3) {
   }
   return [...best.values()].sort((a, b) => b.confidence - a.confidence).slice(0, MAX_CANDIDATES);
 }
-function suggestTools(text3) {
+function suggestTools(text4) {
   const out = [];
-  for (const c of detect(text3)) {
+  for (const c of detect(text4)) {
     const t = findTransform(c.toolId);
     if (t) out.push({ ...c, label: t.label });
   }
@@ -15873,24 +15879,24 @@ function say(message, error = false) {
 }
 async function offerClipboard() {
   if (!panel2 || !vscode21.workspace.getConfiguration("devtool.magic").get("watchClipboard", false)) return;
-  const text3 = await vscode21.env.clipboard.readText();
-  if (!text3 || text3.length > 2e6) return;
-  const key = `${text3.length}:${text3.slice(0, 200)}`;
+  const text4 = await vscode21.env.clipboard.readText();
+  if (!text4 || text4.length > 2e6) return;
+  const key = `${text4.length}:${text4.slice(0, 200)}`;
   if (key === lastHintKey) return;
   lastHintKey = key;
-  const top = suggestTools(text3)[0];
+  const top = suggestTools(text4)[0];
   if (!top || top.confidence < 0.8) {
     pendingClip = void 0;
     return;
   }
-  pendingClip = { text: text3, top };
+  pendingClip = { text: text4, top };
   void panel2?.webview.postMessage({ type: "clipboardHint", reason: top.reason, label: top.label });
 }
 function selectedText(editor) {
   return editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
 }
 function nonce() {
-  return (0, import_crypto10.randomBytes)(16).toString("base64");
+  return (0, import_crypto11.randomBytes)(16).toString("base64");
 }
 async function onMessage(msg2) {
   if (!panel2) return;
@@ -16078,12 +16084,12 @@ function openWorkbench(context, tool21, opts = {}) {
     context.subscriptions
   );
 }
-var vscode21, import_crypto10, panel2, target, state3, pendingClip, lastHintKey;
+var vscode21, import_crypto11, panel2, target, state3, pendingClip, lastHintKey;
 var init_workbench = __esm({
   "src/ui/workbench.ts"() {
     "use strict";
     vscode21 = __toESM(require("vscode"));
-    import_crypto10 = require("crypto");
+    import_crypto11 = require("crypto");
     init_transforms2();
     init_views2();
     init_toolState();
@@ -16115,7 +16121,7 @@ async function loadStore() {
 }
 async function saveStore(data) {
   if (!ctx) return;
-  const { text: text3, removed } = serializeStore(data);
+  const { text: text4, removed } = serializeStore(data);
   if (removed > 0) {
     void vscode22.window.showInformationMessage(
       `Dev Tool: ${removed} literal credential${removed > 1 ? "s were" : " was"} not saved. Use a secret variable such as {{token}} instead.`
@@ -16124,9 +16130,9 @@ async function saveStore(data) {
   const file = config2().get("storage", "global") === "workspace" ? workspaceFile() : void 0;
   if (file) {
     await vscode22.workspace.fs.createDirectory(vscode22.Uri.joinPath(file, ".."));
-    await vscode22.workspace.fs.writeFile(file, Buffer.from(text3, "utf8"));
+    await vscode22.workspace.fs.writeFile(file, Buffer.from(text4, "utf8"));
   } else {
-    await ctx.globalState.update(STORE_KEY, text3);
+    await ctx.globalState.update(STORE_KEY, text4);
   }
 }
 async function secretFlags(env11) {
@@ -16298,8 +16304,8 @@ async function onMessage2(msg2) {
     }
     case "importCurlClipboard":
     case "importCurl": {
-      const text3 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode22.env.clipboard.readText();
-      await loadCurl(text3);
+      const text4 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode22.env.clipboard.readText();
+      await loadCurl(text4);
       return;
     }
     case "pickFile": {
@@ -16394,8 +16400,8 @@ async function onMessage2(msg2) {
       return;
   }
 }
-async function loadCurl(text3) {
-  const { request: request2, warnings } = parseCurl2(text3);
+async function loadCurl(text4) {
+  const { request: request2, warnings } = parseCurl2(text4);
   if (!request2.url) {
     await post({ type: "status", message: warnings[0] ?? "Could not read a cURL command.", error: true });
     return;
@@ -16469,8 +16475,8 @@ async function importCollectionFile() {
     await post({ type: "status", message: "That file is larger than 5 MB.", error: true });
     return;
   }
-  const text3 = Buffer.from(await vscode22.workspace.fs.readFile(pick2[0])).toString("utf8");
-  const result = validateCollection(text3);
+  const text4 = Buffer.from(await vscode22.workspace.fs.readFile(pick2[0])).toString("utf8");
+  const result = validateCollection(text4);
   if (!result.ok) {
     await post({ type: "status", message: `Not imported: ${result.errors[0]}`, error: true });
     return;
@@ -16564,8 +16570,8 @@ var init_panel = __esm({
 });
 
 // src/http/requestFile.ts
-function parseRequestFile(text3) {
-  const lines3 = text3.split(/\r?\n/);
+function parseRequestFile(text4) {
+  const lines3 = text4.split(/\r?\n/);
   const variables = {};
   const blocks = [];
   const ranges = [];
@@ -16717,8 +16723,8 @@ async function newRequest(context) {
   await openApiClient(context, { request: emptyRequest() });
 }
 async function importCurl(context) {
-  const text3 = await vscode23.env.clipboard.readText();
-  const { request: request2, warnings } = parseCurl2(text3);
+  const text4 = await vscode23.env.clipboard.readText();
+  const { request: request2, warnings } = parseCurl2(text4);
   if (!request2.url) {
     void vscode23.window.showWarningMessage(
       "The clipboard does not hold a cURL command. Copy one (for example from browser DevTools) and try again."
@@ -16808,15 +16814,15 @@ ${lines3.join("\n")}`,
 }
 async function markdownPreview() {
   const editor = vscode24.window.activeTextEditor;
-  const text3 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : editor?.document.getText() ?? "";
-  const doc = await vscode24.workspace.openTextDocument({ content: text3, language: "markdown" });
+  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : editor?.document.getText() ?? "";
+  const doc = await vscode24.workspace.openTextDocument({ content: text4, language: "markdown" });
   await vscode24.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
 }
 async function escapes() {
   const editor = vscode24.window.activeTextEditor;
-  const text3 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode24.window.showInputBox({ prompt: "Text to visualise" });
-  if (text3 === void 0) return;
-  await showList("Escape visualiser (char, code point, meaning)", [visualiseEscapes(text3)]);
+  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode24.window.showInputBox({ prompt: "Text to visualise" });
+  if (text4 === void 0) return;
+  await showList("Escape visualiser (char, code point, meaning)", [visualiseEscapes(text4)]);
 }
 async function httpStatus() {
   const pick2 = await vscode24.window.showQuickPick(
@@ -16947,9 +16953,9 @@ function verifyJwtHmac(token, secret) {
       message: alg === "none" ? 'This token is unsigned (alg "none"), so there is nothing to verify.' : `Only HMAC algorithms (HS256, HS384, HS512) can be checked with a secret. This token uses ${alg}.`
     };
   }
-  const expected = (0, import_crypto11.createHmac)(digest, secret).update(`${parts[0]}.${parts[1]}`, "utf8").digest();
+  const expected = (0, import_crypto12.createHmac)(digest, secret).update(`${parts[0]}.${parts[1]}`, "utf8").digest();
   const actual = b64urlToBuffer(parts[2]);
-  const valid = expected.length === actual.length && (0, import_crypto11.timingSafeEqual)(expected, actual);
+  const valid = expected.length === actual.length && (0, import_crypto12.timingSafeEqual)(expected, actual);
   return {
     ok: true,
     valid,
@@ -16957,11 +16963,11 @@ function verifyJwtHmac(token, secret) {
     message: valid ? `Signature is valid (${alg}).` : `Signature does NOT match this secret (${alg}).`
   };
 }
-var import_crypto11, HMAC;
+var import_crypto12, HMAC;
 var init_jwtVerify = __esm({
   "src/tools/developer/jwtVerify.ts"() {
     "use strict";
-    import_crypto11 = require("crypto");
+    import_crypto12 = require("crypto");
     HMAC = { HS256: "sha256", HS384: "sha384", HS512: "sha512" };
   }
 });
@@ -17136,25 +17142,25 @@ __export(magic_exports, {
   runRecipeCommand: () => runRecipeCommand
 });
 async function magicClipboard(context) {
-  const text3 = await vscode29.env.clipboard.readText();
-  if (!text3.trim()) {
+  const text4 = await vscode29.env.clipboard.readText();
+  if (!text4.trim()) {
     void vscode29.window.showInformationMessage("Dev Tool: the clipboard is empty.");
     return;
   }
-  if (text3.length > MAX_DETECT_CHARS) {
+  if (text4.length > MAX_DETECT_CHARS) {
     void vscode29.window.showWarningMessage(
       "Dev Tool: the clipboard text is too large to detect (over 2 million characters)."
     );
     return;
   }
-  const best = suggestTools(text3)[0];
+  const best = suggestTools(text4)[0];
   const open = (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench;
   if (!best) {
     void vscode29.window.showInformationMessage("Dev Tool: nothing recognised, so the text is open in Magic decode.");
-    open(context, "magic", { input: text3, extra: "" });
+    open(context, "magic", { input: text4, extra: "" });
     return;
   }
-  open(context, best.toolId, { input: best.input ?? text3, extra: best.extra ?? "" });
+  open(context, best.toolId, { input: best.input ?? text4, extra: best.extra ?? "" });
 }
 async function runRecipeCommand(context) {
   const state4 = new ToolState(context.globalState);
@@ -17668,15 +17674,15 @@ async function readFileText(uri) {
     );
     return void 0;
   }
-  const text3 = await fs.readFile(uri.fsPath, "utf8");
-  if (text3.includes("\0")) {
+  const text4 = await fs.readFile(uri.fsPath, "utf8");
+  if (text4.includes("\0")) {
     void vscode7.window.showErrorMessage("This looks like a binary file. Dev Tool works on text files.");
     return void 0;
   }
-  return text3;
+  return text4;
 }
-async function show(title, text3, language = "plaintext") {
-  const doc = await vscode7.workspace.openTextDocument({ content: text3, language });
+async function show(title, text4, language = "plaintext") {
+  const doc = await vscode7.workspace.openTextDocument({ content: text4, language });
   await vscode7.window.showTextDocument(doc, { preview: true, viewColumn: vscode7.ViewColumn.Beside });
   void vscode7.window.showInformationMessage(`${title}: done.`);
 }
@@ -17687,36 +17693,36 @@ var fileActions = {
   sha256: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text3 = await readFileText(target2);
-    if (text3 === void 0) return;
+    const text4 = await readFileText(target2);
+    if (text4 === void 0) return;
     const { hashText: hashText2 } = await Promise.resolve().then(() => (init_hash(), hash_exports));
-    await show("SHA-256", `${hashText2(text3, "sha256")}  ${target2.fsPath}`);
+    await show("SHA-256", `${hashText2(text4, "sha256")}  ${target2.fsPath}`);
   },
   base64: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text3 = await readFileText(target2);
-    if (text3 === void 0) return;
+    const text4 = await readFileText(target2);
+    if (text4 === void 0) return;
     const { base64Encode: base64Encode2 } = await Promise.resolve().then(() => (init_base64(), base64_exports));
-    const r = base64Encode2(text3);
+    const r = base64Encode2(text4);
     if (r.ok) await show("Base64", r.text);
   },
   jsonValidate: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text3 = await readFileText(target2);
-    if (text3 === void 0) return;
+    const text4 = await readFileText(target2);
+    if (text4 === void 0) return;
     const { validateJson: validateJson2 } = await Promise.resolve().then(() => (init_format(), format_exports));
-    const r = validateJson2(text3);
+    const r = validateJson2(text4);
     void (r.ok ? vscode7.window.showInformationMessage("Valid JSON.") : vscode7.window.showErrorMessage(r.message));
   },
   jsonFormat: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text3 = await readFileText(target2);
-    if (text3 === void 0) return;
+    const text4 = await readFileText(target2);
+    if (text4 === void 0) return;
     const { formatJson: formatJson2 } = await Promise.resolve().then(() => (init_format(), format_exports));
-    const r = formatJson2(text3);
+    const r = formatJson2(text4);
     if (r.ok) await show("Format JSON", r.text, "json");
     else void vscode7.window.showErrorMessage(r.message);
   },
@@ -17724,10 +17730,10 @@ var fileActions = {
   stats: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text3 = await readFileText(target2);
-    if (text3 === void 0) return;
+    const text4 = await readFileText(target2);
+    if (text4 === void 0) return;
     const { countStats: countStats3 } = await Promise.resolve().then(() => (init_textUtils(), textUtils_exports));
-    const s = countStats3(text3);
+    const s = countStats3(text4);
     await show(
       "File statistics",
       `File: ${target2.fsPath}
@@ -17760,7 +17766,7 @@ function registerFileActions(context) {
 
 // src/ui/harness.ts
 var vscode11 = __toESM(require("vscode"));
-var import_crypto7 = require("crypto");
+var import_crypto8 = require("crypto");
 var import_fs2 = require("fs");
 init_agents();
 
@@ -17810,8 +17816,8 @@ function fromCodex(e) {
   }
   const item = e.item;
   if (!item || !String(e.type).startsWith("item.")) return [];
-  const done = e.type === "item.completed";
-  if (item.type === "agent_message") return done ? [{ kind: "text", text: `${item.text ?? ""}
+  const done2 = e.type === "item.completed";
+  if (item.type === "agent_message") return done2 ? [{ kind: "text", text: `${item.text ?? ""}
 ` }] : [];
   const ok2 = item.status !== "failed" && !item.exit_code;
   const id = String(item.id);
@@ -17821,7 +17827,7 @@ function fromCodex(e) {
   } else if (item.type === "file_change") {
     for (const [i, c] of (item.changes ?? []).entries()) {
       steps.push({ kind: "step", id: `${id}-${i}`, action: "edit", label: short(`${c.kind} ${c.path}`), file: c.path });
-      if (done) steps.push({ kind: "stepDone", id: `${id}-${i}`, ok: ok2 });
+      if (done2) steps.push({ kind: "stepDone", id: `${id}-${i}`, ok: ok2 });
     }
     return steps;
   } else if (item.type === "mcp_tool_call") {
@@ -17831,12 +17837,12 @@ function fromCodex(e) {
   } else {
     return [];
   }
-  if (done) steps.push({ kind: "stepDone", id, ok: ok2 });
+  if (done2) steps.push({ kind: "stepDone", id, ok: ok2 });
   return steps;
 }
 function createParser(cli) {
   if (cli === "copilot") {
-    return { push: (text3) => [{ kind: "text", text: text3 }], end: () => [] };
+    return { push: (text4) => [{ kind: "text", text: text4 }], end: () => [] };
   }
   const parse = (line) => {
     if (!line.trim()) return [];
@@ -17906,9 +17912,9 @@ var CLEAN = /\b(0|no)\s+(errors?|warnings?|failures?|failed)\b/gi;
 var ERROR = /\b(error|errors|fatal|panic|exception|traceback|failed|failure|segmentation fault)\b|\bERR!|\w+(Error|Exception)\b|command not found|permission denied|\bTS\d{4}\b/i;
 var WARNING = /\b(warn|warning|warnings|deprecated|deprecation)\b|\w+Warning\b/i;
 function classify(line) {
-  const text3 = line.replace(CLEAN, "");
-  if (ERROR.test(text3)) return "error";
-  return WARNING.test(text3) ? "warning" : void 0;
+  const text4 = line.replace(CLEAN, "");
+  if (ERROR.test(text4)) return "error";
+  return WARNING.test(text4) ? "warning" : void 0;
 }
 function findIssues(output2, limit = 50) {
   const found = [];
@@ -18048,8 +18054,289 @@ var TerminalMonitor = class {
 
 // src/ui/connections.ts
 var vscode9 = __toESM(require("vscode"));
+var import_crypto5 = require("crypto");
 init_validate();
 init_agents();
+
+// src/ui/connectionsHtml.ts
+var SCRIPT = String.raw`
+const vscode = acquireVsCodeApi();
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const button = (cls, text, onClick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; };
+const KINDS = { postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" };
+const SERVICE_NAMES = { github: "GitHub", gitlab: "GitLab", jira: "Jira" };
+let data = { ssh: [], db: [], services: [] };
+let editing = null; // { type, original, hasSecret }
+
+const F = (key, label, extra) => Object.assign({ key, label }, extra || {});
+function fieldsFor(type, values) {
+  if (type === "ssh") return [F("name", "Name", { placeholder: "Production web" }), F("host", "Host", { placeholder: "example.com or an alias from ~/.ssh/config" }),
+    F("user", "User", { optional: true }), F("port", "Port", { optional: true, placeholder: "22" }), F("identityFile", "Key file", { optional: true, placeholder: "~/.ssh/id_ed25519" })];
+  if (type === "db") {
+    const sqlite = values.kind === "sqlite";
+    const list = [F("kind", "Type", { choices: Object.entries(KINDS) }), F("name", "Name", { placeholder: "Reporting" }),
+      F("database", sqlite ? "Database file" : "Database name")];
+    if (!sqlite) list.push(F("host", "Host", { optional: true, placeholder: "localhost" }), F("port", "Port", { optional: true, placeholder: values.kind === "mysql" ? "3306" : "5432" }),
+      F("user", "User", { optional: true, help: "A read-only account is safest." }),
+      F("password", "Password", { optional: true, secret: true, help: editing && editing.hasSecret ? "Saved. Leave empty to keep it." : "Kept in VS Code secret storage." }));
+    return list;
+  }
+  const saved = data.services.some((s) => s.service === values.service && s.hasToken);
+  const list = [F("service", "Service", { choices: Object.entries(SERVICE_NAMES) })];
+  if (values.service !== "github") list.push(F("url", "Server address", { optional: values.service === "gitlab", placeholder: values.service === "jira" ? "https://your-site.atlassian.net" : "https://gitlab.com" }));
+  if (values.service === "jira") list.push(F("email", "Account email"));
+  list.push(F("token", "Token", { secret: true, help: saved ? "Saved. Leave empty to keep it." : "Kept in VS Code secret storage. A read-only token is safest." }));
+  return list;
+}
+
+const formValues = () => Object.fromEntries([...$("form").querySelectorAll("[data-key]")].map((n) => [n.dataset.key, n.value]));
+
+function drawFields(values) {
+  const box = $("fields");
+  box.textContent = "";
+  fieldsFor(editing.type, values).forEach((f) => {
+    const row = el("label", "field");
+    row.appendChild(el("span", "lab", f.label + (f.optional ? " (optional)" : "")));
+    let input;
+    if (f.choices) {
+      input = el("select");
+      f.choices.forEach(([value, text]) => { const o = el("option", "", text); o.value = value; input.appendChild(o); });
+      input.value = values[f.key] || f.choices[0][0];
+      input.onchange = () => {
+        const now = formValues();
+        if (f.key === "service") {
+          const s = data.services.find((x) => x.service === now.service) || {};
+          Object.assign(now, { url: s.url || "", email: s.email || "", token: "" });
+        }
+        drawFields(now);
+        $("fields").querySelector('[data-key="' + f.key + '"]').focus();
+      };
+    } else {
+      input = el("input");
+      input.type = f.secret ? "password" : "text";
+      input.value = values[f.key] || "";
+      input.placeholder = f.placeholder || "";
+      input.spellcheck = false;
+      input.autocomplete = "off";
+    }
+    input.dataset.key = f.key;
+    row.appendChild(input);
+    if (f.help) row.appendChild(el("span", "help", f.help));
+    const error = el("span", "error");
+    error.dataset.error = f.key;
+    row.appendChild(error);
+    box.appendChild(row);
+  });
+}
+
+function openForm(type, values, original, hasSecret) {
+  editing = { type, original, hasSecret };
+  $("status").textContent = "";
+  $("form").hidden = false;
+  $("form-title").textContent = original ? "Edit " + original : "Add a connection";
+  $("types").hidden = !!original;
+  ["ssh", "db", "service"].forEach((t) => $("type-" + t).setAttribute("aria-pressed", String(t === type)));
+  const full = Object.assign(type === "db" ? { kind: "postgres" } : type === "service" ? { service: "github" } : {}, values);
+  if (type === "service") {
+    const s = data.services.find((x) => x.service === full.service) || {};
+    if (full.url === undefined) full.url = s.url || "";
+    if (full.email === undefined) full.email = s.email || "";
+  }
+  drawFields(full);
+  $("form").scrollIntoView({ block: "nearest" });
+  const first = $("fields").querySelector("input, select");
+  if (first) first.focus();
+}
+function closeForm() { editing = null; $("form").hidden = true; }
+
+function card(title, badge, lines, actions) {
+  const c = el("article", "card");
+  const head = el("div", "head");
+  head.appendChild(el("h3", "", title));
+  head.appendChild(el("span", "badge", badge));
+  c.appendChild(head);
+  lines.filter(Boolean).forEach((l) => c.appendChild(el("p", "line", l)));
+  const row = el("div", "actions");
+  actions.forEach((a) => row.appendChild(a));
+  c.appendChild(row);
+  return c;
+}
+function section(id, cards, empty) {
+  const box = $(id);
+  box.textContent = "";
+  if (!cards.length) box.appendChild(el("p", "empty", empty));
+  cards.forEach((c) => box.appendChild(c));
+}
+const act = (kind, type, name) => () => vscode.postMessage({ type, kind, name });
+
+function draw() {
+  section("list-ssh", data.ssh.map((c) => card(c.name, "SSH", [(c.user ? c.user + "@" : "") + c.host + (c.port ? ":" + c.port : ""), c.identityFile && "Key: " + c.identityFile], [
+    button("primary", "Connect", act("ssh", "open", c.name)),
+    button("", "Edit", () => openForm("ssh", Object.assign({}, c, { port: c.port ? String(c.port) : "" }), c.name)),
+    button("danger", "Delete", act("ssh", "remove", c.name))])), "No servers saved yet.");
+  section("list-db", data.db.map((c) => card(c.name, KINDS[c.kind] || c.kind, [c.kind === "sqlite" ? c.database : c.database + " on " + (c.host || "localhost") + (c.port ? ":" + c.port : ""), c.user && "User: " + c.user, c.hasSecret && "Password saved"], [
+    button("primary", "Open", act("db", "open", c.name)),
+    button("", "Edit", () => openForm("db", Object.assign({}, c, { port: c.port ? String(c.port) : "", password: "" }), c.name, c.hasSecret)),
+    button("danger", "Delete", act("db", "remove", c.name))])), "No databases saved yet.");
+  section("list-service", data.services.map((s) => {
+    const actions = [button(s.hasToken ? "" : "primary", s.hasToken ? "Edit" : "Set up", () => openForm("service", { service: s.service }))];
+    if (s.hasToken) actions.push(button("danger", "Remove token", act("service", "remove", s.service)));
+    return card(SERVICE_NAMES[s.service], s.hasToken ? "Token saved" : "Not set", [s.url, s.email], actions);
+  }), "");
+}
+
+window.addEventListener("message", (e) => {
+  const m = e.data;
+  if (m.type === "state") { data = m.data; draw(); }
+  else if (m.type === "form") openForm(m.kind, {});
+  else if (m.type === "saved") { closeForm(); $("status").textContent = m.message; }
+  else if (m.type === "invalid") {
+    document.querySelectorAll("[data-error]").forEach((n) => (n.textContent = m.errors[n.dataset.error] || ""));
+    const bad = $("fields").querySelector('[data-key="' + Object.keys(m.errors)[0] + '"]');
+    if (bad) bad.focus();
+  }
+});
+$("add").onclick = () => openForm("ssh", {});
+["ssh", "db", "service"].forEach((t) => ($("type-" + t).onclick = () => openForm(t, {})));
+$("cancel").onclick = closeForm;
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  $("status").textContent = "";
+  vscode.postMessage({ type: "save", kind: editing.type, original: editing.original, values: formValues() });
+};
+$("form").onkeydown = (e) => { if (e.key === "Escape") closeForm(); };
+vscode.postMessage({ type: "ready" });
+`;
+var CSS = String.raw`
+*{box-sizing:border-box}
+body{margin:0;padding:20px 28px 40px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground)}
+main{max-width:920px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.6em;margin:0}h2{font-size:.8em;letter-spacing:.08em;text-transform:uppercase;color:var(--vscode-descriptionForeground);margin:24px 0 8px}
+h3{margin:0;font-size:1.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub,.help,.empty{color:var(--vscode-descriptionForeground)}.sub{margin:4px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card,form{border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));border-radius:8px;background:var(--vscode-editorWidget-background,transparent)}
+.card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.badge{flex:none;font-size:.8em;padding:1px 8px;border-radius:999px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
+.line{margin:0;color:var(--vscode-descriptionForeground);word-break:break-all}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--vscode-button-border,transparent);border-radius:4px;padding:4px 12px;color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground)}
+button.primary{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+button.danger{background:transparent;color:var(--vscode-errorForeground)}
+button[aria-pressed="true"]{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+form{margin-top:16px;padding:16px 18px;max-width:560px}
+form h2{margin-top:0}
+#types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.field input,.field select{font:inherit;padding:6px 8px;border-radius:4px;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-input-border,var(--vscode-widget-border,#8886))}
+.help{font-size:.9em}.error{color:var(--vscode-errorForeground);font-size:.9em}.error:empty{display:none}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
+@media (forced-colors:active){.card,form,button,.badge{border:1px solid CanvasText}}
+`;
+function buildConnectionsHtml(nonce2) {
+  const csp = `default-src 'none'; style-src 'nonce-${nonce2}'; script-src 'nonce-${nonce2}';`;
+  const type = (id, label) => `<button type="button" id="type-${id}" aria-pressed="false">${label}</button>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connections</title><style nonce="${nonce2}">${CSS}</style></head><body><main>
+<header><div><h1>Connections</h1><p class="sub">Servers, databases and services your agents can use. Stored on this computer.</p></div><button type="button" class="primary" id="add">+ Add connection</button></header>
+<p id="status" role="status" class="sub"></p>
+<form id="form" hidden novalidate aria-labelledby="form-title"><h2 id="form-title"></h2>
+<div id="types" role="group" aria-label="What to add">${type("ssh", "SSH server")}${type("db", "Database")}${type("service", "GitHub, GitLab or Jira")}</div>
+<div id="fields"></div>
+<div class="actions"><button type="submit" class="primary">Save</button><button type="button" id="cancel">Cancel</button></div></form>
+<h2>SSH servers</h2><div class="grid" id="list-ssh"></div>
+<h2>Databases</h2><div class="grid" id="list-db"></div>
+<h2>Services</h2><div class="grid" id="list-service"></div>
+</main><script nonce="${nonce2}">${SCRIPT}</script></body></html>`;
+}
+
+// src/ui/connectionsForm.ts
+init_validate();
+var SERVICES = ["github", "gitlab", "jira"];
+var text3 = (f, key) => String(f[key] ?? "").trim();
+function checkName2(f, taken, original, errors) {
+  const name = text3(f, "name");
+  if (!name) errors.name = "Enter a name.";
+  else if (name !== original && taken.includes(name)) errors.name = "A connection with this name already exists.";
+  return name;
+}
+function checkPort(f, errors) {
+  const raw = text3(f, "port");
+  if (!raw) return void 0;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) errors.port = "Port must be a number from 1 to 65535.";
+  return port;
+}
+function fails(check) {
+  try {
+    check();
+    return false;
+  } catch {
+    return true;
+  }
+}
+var done = (value, errors) => Object.keys(errors).length ? { ok: false, errors } : { ok: true, value };
+function sshFromForm(f, taken, original, safePath) {
+  const errors = {};
+  const c = {
+    name: checkName2(f, taken, original, errors),
+    host: text3(f, "host"),
+    user: text3(f, "user") || void 0,
+    port: checkPort(f, errors),
+    identityFile: text3(f, "identityFile") || void 0
+  };
+  if (!c.host) errors.host = "Enter a host name or an alias from ~/.ssh/config.";
+  else if (fails(() => sshArgs({ name: "x", host: c.host }))) errors.host = "Use letters, digits, dots and dashes.";
+  if (c.user && fails(() => sshArgs({ name: "x", host: "h", user: c.user })))
+    errors.user = "Use letters, digits, dots, dashes and underscores.";
+  if (c.identityFile && !safePath(c.identityFile))
+    errors.identityFile = "This path has characters that are not allowed.";
+  return done(c, errors);
+}
+function dbFromForm(f, taken, original) {
+  const errors = {};
+  const kind = text3(f, "kind");
+  if (!["postgres", "mysql", "sqlite"].includes(kind)) errors.kind = "Choose a database type.";
+  const c = { kind, name: checkName2(f, taken, original, errors), database: text3(f, "database") };
+  if (!c.database) errors.database = kind === "sqlite" ? "Enter the database file path." : "Enter the database name.";
+  if (kind !== "sqlite") {
+    c.host = text3(f, "host") || void 0;
+    c.port = checkPort(f, errors);
+    c.user = text3(f, "user") || void 0;
+    for (const key of ["host", "user", "database"]) {
+      const value = c[key];
+      if (value && fails(() => dbCommand({ kind: "postgres", name: "x", database: value })))
+        errors[key] = "Use letters, digits, dots, dashes and underscores.";
+    }
+  } else if (c.database.startsWith("-")) errors.database = "The path cannot start with a dash.";
+  return done(c, errors);
+}
+function serviceFromForm(f, hasToken) {
+  const errors = {};
+  const service = text3(f, "service");
+  if (!SERVICES.includes(service)) errors.service = "Choose a service.";
+  const value = { service, token: text3(f, "token") };
+  if (!value.token && !hasToken) errors.token = "Paste a token.";
+  if (service === "gitlab" || service === "jira") {
+    value.url = text3(f, "url");
+    if (value.url && fails(() => httpsBase(value.url))) errors.url = "Use an https address.";
+    if (service === "jira" && !value.url) errors.url = "Enter your Jira Cloud address.";
+  }
+  if (service === "jira") {
+    value.email = text3(f, "email");
+    if (!value.email.includes("@")) errors.email = "Enter the email of the account that owns the token.";
+  }
+  return done(value, errors);
+}
+
+// src/ui/connections.ts
+var report = (e) => {
+  if (e instanceof vscode9.CancellationError) return;
+  void vscode9.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+};
 var Connections = class {
   constructor(context) {
     this.context = context;
@@ -18057,6 +18344,7 @@ var Connections = class {
   context;
   changed = new vscode9.EventEmitter();
   onDidChangeTreeData = this.changed.event;
+  panel;
   ssh = () => this.context.globalState.get("devtool.ssh", []);
   db = () => this.context.globalState.get("devtool.db", []);
   getTreeItem({ type, c }) {
@@ -18071,45 +18359,118 @@ var Connections = class {
     if (node) return [];
     return [...this.ssh().map((c) => ({ type: "ssh", c })), ...this.db().map((c) => ({ type: "db", c }))];
   }
-  async ask(title, optional = false, password = false) {
-    const value = await vscode9.window.showInputBox({ title, password, ignoreFocusOut: true });
-    if (value === void 0 || !optional && !value.trim()) throw new vscode9.CancellationError();
-    return value.trim();
-  }
-  async save(key, item) {
-    const list = this.context.globalState.get(key, []).filter((c) => c.name !== item.name);
-    await this.context.globalState.update(key, [...list, item]);
-    this.changed.fire();
-  }
-  async addSsh() {
-    const c = {
-      name: await this.ask("Name for this server"),
-      host: await this.ask("Host name or ~/.ssh/config alias"),
-      user: await this.ask("User (optional)", true) || void 0,
-      port: Number(await this.ask("Port (optional)", true)) || void 0,
-      identityFile: await this.ask("Key file path (optional)", true) || void 0
-    };
-    sshArgs(c);
-    if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
-    await this.save("devtool.ssh", c);
-  }
-  async addDb() {
-    const picked = await vscode9.window.showQuickPick(["postgres", "mysql", "sqlite"], { title: "Database type" });
-    const kind = picked;
-    if (!kind) return;
-    const c = { kind, name: await this.ask("Name for this database"), database: "" };
-    c.database = await this.ask(kind === "sqlite" ? "Database file path" : "Database name");
-    let password = "";
-    if (kind !== "sqlite") {
-      c.host = await this.ask("Host (empty for localhost)", true) || void 0;
-      c.port = Number(await this.ask("Port (optional)", true)) || void 0;
-      c.user = await this.ask("User (a read-only account is safest)", true) || void 0;
-      password = await this.ask("Password (optional)", true, true);
+  find(kind, name) {
+    if (kind === "ssh") {
+      const c2 = this.ssh().find((x) => x.name === name);
+      return c2 && { type: "ssh", c: c2 };
     }
-    dbCommand(c);
-    if (password) await this.context.secrets.store(`devtool.db.${c.name}`, password);
-    else await this.context.secrets.delete(`devtool.db.${c.name}`);
-    await this.save("devtool.db", c);
+    const c = kind === "db" ? this.db().find((x) => x.name === name) : void 0;
+    return c && { type: "db", c };
+  }
+  async services() {
+    const config3 = vscode9.workspace.getConfiguration("devtool");
+    return Promise.all(
+      SERVICES.map(async (service) => ({
+        service,
+        hasToken: !!await this.context.secrets.get(`devtool.token.${service}`),
+        url: service === "github" ? void 0 : config3.get(`${service}.url`, ""),
+        email: service === "jira" ? config3.get("jira.email", "") : void 0
+      }))
+    );
+  }
+  // Passwords and tokens stay here: the page only learns whether one is saved.
+  async post() {
+    const db = await Promise.all(
+      this.db().map(async (c) => ({ ...c, hasSecret: !!await this.context.secrets.get(`devtool.db.${c.name}`) }))
+    );
+    const data = { ssh: this.ssh(), db, services: await this.services() };
+    await this.panel?.webview.postMessage({ type: "state", data });
+  }
+  refresh() {
+    this.changed.fire();
+    void this.post();
+  }
+  // Opens the Connections page, with the form for one kind of connection when asked.
+  show(kind) {
+    const openForm = () => {
+      if (kind) void this.panel?.webview.postMessage({ type: "form", kind });
+    };
+    if (this.panel) {
+      this.panel.reveal();
+      openForm();
+      return;
+    }
+    const panel4 = vscode9.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode9.ViewColumn.Active, {
+      enableScripts: true,
+      localResourceRoots: [],
+      retainContextWhenHidden: true
+    });
+    this.panel = panel4;
+    panel4.iconPath = vscode9.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel4.onDidDispose(() => this.panel = void 0);
+    panel4.webview.onDidReceiveMessage((msg2) => {
+      if (msg2.type === "ready") void this.post().then(openForm, report);
+      else this.handle(msg2).catch(report);
+    });
+    panel4.webview.html = buildConnectionsHtml((0, import_crypto5.randomBytes)(16).toString("hex"));
+  }
+  async handle(msg2) {
+    if (msg2.type === "save") return this.saveForm(msg2);
+    if (msg2.type === "remove") return this.confirmRemove(msg2.kind, msg2.name ?? "");
+    const item = msg2.type === "open" ? this.find(msg2.kind, msg2.name ?? "") : void 0;
+    if (item) await this.open(item);
+  }
+  async confirmRemove(kind, name) {
+    const item = this.find(kind, name);
+    const service = kind === "service" ? SERVICES.find((s) => s === name) : void 0;
+    if (!item && !service) return;
+    const what = service ? `Remove the saved ${service} token?` : `Delete the connection "${name}"?`;
+    const yes = service ? "Remove" : "Delete";
+    if (await vscode9.window.showWarningMessage(what, { modal: true }, yes) !== yes) return;
+    if (item) return this.remove(item);
+    await this.context.secrets.delete(`devtool.token.${service}`);
+    this.refresh();
+  }
+  async saveForm(msg2) {
+    const values = msg2.values ?? {};
+    const invalid = async (errors) => {
+      await this.panel?.webview.postMessage({ type: "invalid", errors });
+    };
+    if (msg2.kind === "service") {
+      const hasToken = !!await this.context.secrets.get(`devtool.token.${values.service}`);
+      const r = serviceFromForm(values, hasToken);
+      if (!r.ok) return invalid(r.errors);
+      const { service, token, url, email } = r.value;
+      const config3 = vscode9.workspace.getConfiguration("devtool");
+      if (url !== void 0) await config3.update(`${service}.url`, url, vscode9.ConfigurationTarget.Global);
+      if (email !== void 0) await config3.update("jira.email", email, vscode9.ConfigurationTarget.Global);
+      if (token) await this.context.secrets.store(`devtool.token.${service}`, token);
+    } else if (msg2.kind === "ssh") {
+      const taken = this.ssh().map((x) => x.name);
+      const r = sshFromForm(values, taken, msg2.original, isSafePath);
+      if (!r.ok) return invalid(r.errors);
+      await this.save("devtool.ssh", r.value, msg2.original);
+    } else {
+      const taken = this.db().map((x) => x.name);
+      const r = dbFromForm(values, taken, msg2.original);
+      if (!r.ok) return invalid(r.errors);
+      const oldKey = `devtool.db.${msg2.original ?? r.value.name}`;
+      const password = values.password || (msg2.original ? await this.context.secrets.get(oldKey) : void 0);
+      if (msg2.original && msg2.original !== r.value.name) await this.context.secrets.delete(oldKey);
+      const key = `devtool.db.${r.value.name}`;
+      if (password && r.value.kind !== "sqlite") await this.context.secrets.store(key, password);
+      else await this.context.secrets.delete(key);
+      await this.save("devtool.db", r.value, msg2.original);
+    }
+    this.refresh();
+    await this.panel?.webview.postMessage({ type: "saved", message: "Saved." });
+  }
+  // An edit replaces the entry under its old name and keeps its place in the list.
+  async save(key, item, original) {
+    const list = this.context.globalState.get(key, []);
+    const at = list.findIndex((c) => c.name === (original ?? item.name));
+    const next = at < 0 ? [...list, item] : list.map((c, i) => i === at ? item : c);
+    await this.context.globalState.update(key, next);
   }
   // Opens an ordinary terminal for SSH, so the terminal watcher sees the session too.
   async open({ type, c }) {
@@ -18139,38 +18500,20 @@ var Connections = class {
       this.context.globalState.get(key, []).filter((x) => x.name !== c.name)
     );
     if (type === "db") await this.context.secrets.delete(`devtool.db.${c.name}`);
-    this.changed.fire();
+    this.refresh();
   }
   register() {
-    const report = (e) => {
-      if (e instanceof vscode9.CancellationError) return;
-      const message = e instanceof Error ? e.message : String(e);
-      void vscode9.window.showErrorMessage(`Dev Tool: ${message}`);
-    };
-    const run21 = (name, fn) => {
-      return vscode9.commands.registerCommand(name, (item) => fn.call(this, item).catch(report));
-    };
     return [
       vscode9.window.registerTreeDataProvider("devtool.connections", this),
-      run21("devtool.conn.addSsh", this.addSsh),
-      run21("devtool.conn.addDb", this.addDb),
-      run21("devtool.conn.open", this.open),
-      run21("devtool.conn.remove", this.remove),
-      vscode9.commands.registerCommand("devtool.tokens.set", async () => {
-        const service = await vscode9.window.showQuickPick(["github", "gitlab", "jira"], { title: "Service" });
-        if (!service) return;
-        const token = await vscode9.window.showInputBox({
-          title: `${service} token (empty removes it)`,
-          prompt: "Stored in VS Code secret storage. Use a read-only token.",
-          password: true,
-          ignoreFocusOut: true
-        });
-        if (token === void 0) return;
-        if (token) await this.context.secrets.store(`devtool.token.${service}`, token.trim());
-        else await this.context.secrets.delete(`devtool.token.${service}`);
-        if (service !== "github")
-          await vscode9.commands.executeCommand("workbench.action.openSettings", `devtool.${service}`);
-      })
+      vscode9.commands.registerCommand("devtool.conn.manage", () => this.show()),
+      vscode9.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
+      vscode9.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
+      vscode9.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
+      vscode9.commands.registerCommand("devtool.conn.open", (item) => this.open(item).catch(report)),
+      vscode9.commands.registerCommand(
+        "devtool.conn.remove",
+        (item) => this.confirmRemove(item.type, item.c.name).catch(report)
+      )
     ];
   }
 };
@@ -18215,9 +18558,9 @@ var SYMBOL_RULES = [
     /^\s+(?:public|protected|private)\s+(?:static\s+|async\s+|override\s+|final\s+)*(?:[\w<>[\],.?]+\s+)?([A-Za-z_]\w*)\s*\(/
   ]
 ];
-function extractSymbols(text3) {
+function extractSymbols(text4) {
   const found = [];
-  text3.split("\n").forEach((line, i) => {
+  text4.split("\n").forEach((line, i) => {
     if (line.length > 400) return;
     for (const [kind, rule] of SYMBOL_RULES) {
       const name = rule.exec(line)?.[1];
@@ -18229,14 +18572,14 @@ function extractSymbols(text3) {
   });
   return found;
 }
-function extractImports(text3, file) {
+function extractImports(text4, file) {
   const specs = [];
   if (/\.py$/i.test(file)) {
-    for (const m of text3.matchAll(/^\s*from\s+(\.+)([\w.]*)\s+import/gm)) {
+    for (const m of text4.matchAll(/^\s*from\s+(\.+)([\w.]*)\s+import/gm)) {
       specs.push(`${m[1].length === 1 ? "./" : "../".repeat(m[1].length - 1)}${m[2].replace(/\./g, "/")}`);
     }
   } else {
-    for (const m of text3.matchAll(
+    for (const m of text4.matchAll(
       /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["'](\.{1,2}\/[^"']*|\.{1,2})["']/gm
     )) {
       specs.push(m[1]);
@@ -18280,11 +18623,11 @@ async function buildIndex(roots) {
       if (raw.has(file) || files.length >= MAX_FILES) continue;
       try {
         if ((await import_fs.promises.stat(file)).size > MAX_BYTES) continue;
-        const text3 = await import_fs.promises.readFile(file, "utf8");
+        const text4 = await import_fs.promises.readFile(file, "utf8");
         const rel = path.relative(root, file).split(path.sep).join("/");
         const name = roots.length > 1 ? `${path.basename(root)}/${rel}` : rel;
-        raw.set(file, extractImports(text3, file));
-        files.push({ path: file, name, text: text3, symbols: extractSymbols(text3), imports: [] });
+        raw.set(file, extractImports(text4, file));
+        files.push({ path: file, name, text: text4, symbols: extractSymbols(text4), imports: [] });
       } catch {
       }
     }
@@ -18339,7 +18682,7 @@ function cachedIndex(roots, maxAge = 3e4) {
 
 // src/mcp/server.ts
 var http = __toESM(require("http"));
-var import_crypto5 = require("crypto");
+var import_crypto6 = require("crypto");
 
 // src/mcp/tools.ts
 var import_child_process = require("child_process");
@@ -18531,12 +18874,12 @@ ${symbols}`;
 async function callTool(name, args, deps) {
   const tool21 = TOOLS2.find((t) => t.name === name);
   if (!tool21) throw new Error(`Unknown tool: ${name}`);
-  const text3 = {};
-  for (const [k, v] of Object.entries(args ?? {})) text3[k] = String(v);
+  const text4 = {};
+  for (const [k, v] of Object.entries(args ?? {})) text4[k] = String(v);
   for (const k of tool21.inputSchema.required) {
-    if (!text3[k]) throw new Error(`Missing argument: ${k}`);
+    if (!text4[k]) throw new Error(`Missing argument: ${k}`);
   }
-  return redact(await tool21.run(text3, deps)).slice(0, MAX);
+  return redact(await tool21.run(text4, deps)).slice(0, MAX);
 }
 
 // src/mcp/server.ts
@@ -18548,7 +18891,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.0" }
+        serverInfo: { name: "devtool", version: "1.0.1" }
       });
     case "ping":
       return reply({});
@@ -18563,8 +18906,8 @@ async function handleRpc(msg2, deps) {
       });
     case "tools/call":
       try {
-        const text3 = await callTool(msg2.params?.name ?? "", msg2.params?.arguments ?? {}, deps);
-        return reply({ content: [{ type: "text", text: text3 }] });
+        const text4 = await callTool(msg2.params?.name ?? "", msg2.params?.arguments ?? {}, deps);
+        return reply({ content: [{ type: "text", text: text4 }] });
       } catch (err) {
         return reply({
           content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }],
@@ -18576,11 +18919,11 @@ async function handleRpc(msg2, deps) {
   }
 }
 function startServer(deps) {
-  const token = (0, import_crypto5.randomBytes)(32).toString("hex");
+  const token = (0, import_crypto6.randomBytes)(32).toString("hex");
   const expected = Buffer.from(`Bearer ${token}`);
   const server = http.createServer((req, res) => {
     const given = Buffer.from(req.headers.authorization ?? "");
-    const allowed = !req.headers.origin && given.length === expected.length && (0, import_crypto5.timingSafeEqual)(given, expected);
+    const allowed = !req.headers.origin && given.length === expected.length && (0, import_crypto6.timingSafeEqual)(given, expected);
     if (!allowed) return void res.writeHead(401).end();
     if (req.method !== "POST" || req.url !== "/mcp") return void res.writeHead(405).end();
     let body = "";
@@ -18769,7 +19112,7 @@ var ChatView = class {
     const { buildChatHtml: buildChatHtml2 } = await Promise.resolve().then(() => (init_chatHtml(), chatHtml_exports));
     webview.options = { enableScripts: true, localResourceRoots: [] };
     webview.onDidReceiveMessage((m) => void this.onMessage(webview, m));
-    webview.html = buildChatHtml2((0, import_crypto7.randomBytes)(16).toString("base64"));
+    webview.html = buildChatHtml2((0, import_crypto8.randomBytes)(16).toString("base64"));
   }
   async popOut() {
     if (this.panel) {
@@ -18828,9 +19171,9 @@ var ChatView = class {
         const prompt = buildPrompt(request2, await collect(kinds, this.monitor), referenceFolders());
         await this.host.terminal(agent, { typed: "", prompt }, true);
       } else if (m.type === "terminal") {
-        const text3 = m.text ?? "";
-        const prompt = text3 ? buildPrompt(text3, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
-        await this.host.terminal(agent, text3 ? { typed: text3, prompt } : void 0);
+        const text4 = m.text ?? "";
+        const prompt = text4 ? buildPrompt(text4, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
+        await this.host.terminal(agent, text4 ? { typed: text4, prompt } : void 0);
       } else if (m.type === "send" && m.text) {
         const mode = m.mode === "full" || m.mode === "auto" ? m.mode : "read";
         if (mode === "full" && !await this.confirmFull()) {
@@ -18866,11 +19209,11 @@ var ChatView = class {
     });
     if (inside) await vscode11.window.showTextDocument(vscode11.Uri.file(full), { preview: true });
   }
-  async send(agent, mode, text3, kinds) {
+  async send(agent, mode, text4, kinds) {
     this.abort?.abort();
     const abort = this.abort = new AbortController();
-    this.emit({ type: "user", text: text3 });
-    const request2 = [...this.history, `User: ${text3}`].join("\n\n").slice(-3e4);
+    this.emit({ type: "user", text: text4 });
+    const request2 = [...this.history, `User: ${text4}`].join("\n\n").slice(-3e4);
     let answer = "";
     const handle = (event) => {
       if (this.abort !== abort) return;
@@ -18904,7 +19247,7 @@ var ChatView = class {
         parser.end().forEach(handle);
       }
       if (this.abort !== abort) return;
-      this.history.push(`User: ${text3}`, `Assistant: ${answer}`);
+      this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent !== "api" });
     } catch (err) {
       if (this.abort !== abort) return;
