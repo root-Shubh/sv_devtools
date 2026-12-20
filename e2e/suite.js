@@ -11,7 +11,7 @@ function within(ms, label, work) {
 }
 
 exports.run = async () => {
-  const extension = vscode.extensions.getExtension("root-shubh.sv-devtools");
+  const extension = vscode.extensions.getExtension("svroot.sv-devtools");
   assert.ok(extension, "extension not found");
   await within(30000, "activation", extension.activate());
 

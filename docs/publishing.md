@@ -4,11 +4,11 @@ This is the checklist for publishing Dev Tool. Publishing is a visible, hard-to-
 
 ## One-time setup
 
-1. **Publisher account.** Sign in at https://marketplace.visualstudio.com/manage with a Microsoft account and create a publisher whose ID is exactly `root-shubh`, the value of `publisher` in `package.json`. If you pick a different ID, change `publisher` first.
+1. **Publisher account.** Sign in at https://marketplace.visualstudio.com/manage with a Microsoft account and create a publisher whose ID is exactly `svroot`, the value of `publisher` in `package.json`. If you pick a different ID, change `publisher` first.
 2. **Personal access token.** In Azure DevOps (https://dev.azure.com), create a token with the scope *Marketplace → Manage*, for all accounts, with an expiry date. Keep it out of the repository.
 3. **Log in once** on the command line:
    ```bash
-   npx @vscode/vsce login root-shubh
+   npx @vscode/vsce login svroot
    ```
    Paste the token when asked.
 
@@ -41,7 +41,7 @@ This is the checklist for publishing Dev Tool. Publishing is a visible, hard-to-
    ```
    Or publish the tested file: `npx @vscode/vsce publish --packagePath sv-devtools-<version>.vsix`.
 6. Tag the `master` commit `v<version>` and push the tag. The *Release* workflow builds the `.vsix` and publishes the GitHub release.
-7. Check the listing at https://marketplace.visualstudio.com/items?itemName=root-shubh.sv-devtools.
+7. Check the listing at https://marketplace.visualstudio.com/items?itemName=svroot.sv-devtools.
 
 ## Notes
 
