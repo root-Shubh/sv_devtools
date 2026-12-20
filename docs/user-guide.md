@@ -301,7 +301,7 @@ Dev Tool stores only your favourites and recently used tools, in VS Code's globa
 
 ## Settings and data
 
-Dev Tool stores your favourites, recently used tools and saved recipes in VS Code's global state on your machine. The one setting, `devtool.magic.watchClipboard` (off by default), lets the Toolbox check the clipboard when you switch to it.
+Settings are under **Settings → Extensions → Dev Tool** (all start with `devtool.`). Favourites, recent tools, recipes, saved connections and API Client collections are kept in VS Code's global state on your machine. Tokens, API keys, database passwords and secret variables are kept in VS Code secret storage. See [PRIVACY.md](../PRIVACY.md).
 
 ## Troubleshooting
 
