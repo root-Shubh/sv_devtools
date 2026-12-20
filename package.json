@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "Developer toolbox and AI workbench: converters, diff, regex, JSON, colour lab, API client, secret scanner, and chat with Claude Code, Codex, Copilot or an API model.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "svroot",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -67,25 +67,33 @@
         {
           "type": "webview",
           "id": "devtool.chat",
-          "name": "Chat"
+          "name": "Chat",
+          "initialSize": 5
         },
         {
           "id": "devtool.terminalIssues",
-          "name": "Terminal Issues"
+          "name": "Terminal Issues",
+          "visibility": "collapsed",
+          "initialSize": 2
         },
         {
           "id": "devtool.connections",
-          "name": "Connections"
+          "name": "Connections",
+          "visibility": "collapsed",
+          "initialSize": 2
         },
         {
           "type": "webview",
           "id": "devtool.flow",
-          "name": "Dev Flow"
+          "name": "Dev Flow",
+          "visibility": "collapsed",
+          "initialSize": 2
         },
         {
           "id": "devtool.tools",
           "name": "Tools",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "initialSize": 2
         }
       ]
     },
@@ -479,6 +487,12 @@
         "command": "devtool.http.importCurl",
         "title": "API Client - Import cURL from Clipboard",
         "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.conn.manage",
+        "title": "Manage Connections",
+        "category": "Dev Tool",
+        "icon": "$(plug)"
       }
     ],
     "menus": {
@@ -499,17 +513,7 @@
           "group": "navigation"
         },
         {
-          "command": "devtool.conn.addSsh",
-          "when": "view == devtool.connections",
-          "group": "navigation"
-        },
-        {
-          "command": "devtool.conn.addDb",
-          "when": "view == devtool.connections",
-          "group": "navigation"
-        },
-        {
-          "command": "devtool.tokens.set",
+          "command": "devtool.conn.manage",
           "when": "view == devtool.connections",
           "group": "navigation"
         },
@@ -830,7 +834,7 @@
       },
       {
         "view": "devtool.connections",
-        "contents": "Save servers and databases that your agents can use.\n[Add SSH server](command:devtool.conn.addSsh)\n[Add database](command:devtool.conn.addDb)\n[Set GitHub, GitLab or Jira token](command:devtool.tokens.set)"
+        "contents": "Servers, databases and services your agents can use.\n[Open Connections](command:devtool.conn.manage)"
       }
     ],
     "submenus": [

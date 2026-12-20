@@ -128,7 +128,7 @@ export function renderFlowBody(m: FlowViewModel): string {
 <button data-cmd="refresh" class="ghost" title="Refresh">Refresh</button></header>
 ${notes}
 ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
-<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}">${esc(t)}</button>`).join("")}</div>
+<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
 <p class="mute small">Every action shows exactly what it will do and asks first. Nothing here merges or pushes to protected branches.</p></section>
 <footer class="mute small">Updated ${esc(m.updatedLabel)} <button data-cmd="setTokens" class="link">Set tokens</button> <button data-cmd="openSettings" class="link">Settings</button></footer>`;
 }
@@ -154,9 +154,13 @@ p{margin:4px 0;line-height:1.4}.title{font-weight:600;word-break:break-word}
 .edge{margin:2px 0 2px 4px;padding-left:14px;border-left:2px solid var(--vscode-widget-border,#8886);font-size:12px}
 .rail{display:block;height:4px;margin:3px 0;border-radius:0 2px 2px 0;background:var(--vscode-widget-border,#8883);max-width:160px}
 .fill{display:block;height:100%;border-radius:0 2px 2px 0;background:var(--vscode-progressBar-background,#0e70c0)}
-.actions{display:flex;flex-direction:column;gap:5px}
 button{font:inherit;cursor:pointer;color:var(--vscode-button-foreground);background:var(--vscode-button-background);border:1px solid var(--vscode-button-border,transparent);border-radius:3px;padding:4px 10px;text-align:left}
 button:hover{background:var(--vscode-button-hoverBackground)}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.actions button{color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground);text-align:center;font-size:12px;padding:5px 6px}
+.actions button:hover{background:var(--vscode-button-secondaryHoverBackground)}
+.actions button.main{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+.actions button.main:hover{background:var(--vscode-button-hoverBackground)}
 button.ghost{background:transparent;color:var(--vscode-textLink-foreground);border-color:var(--vscode-widget-border,#8886)}
 button.link{background:none;border:0;padding:0 4px;color:var(--vscode-textLink-foreground);text-decoration:underline}
 a{color:var(--vscode-textLink-foreground)}

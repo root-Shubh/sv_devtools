@@ -257,6 +257,7 @@ export const TOOLBOX_CSS = String.raw`
   .step .tog { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 12px; text-align: left;
     color: var(--tb-muted); border-top: 1px solid var(--tb-hair); }
   .step .tog:hover { background: var(--tb-surface-2); color: var(--tb-fg); }
+  canvas.decoded { display: block; max-width: 100%; max-height: 320px; margin: 8px 0; border: 1px solid var(--tb-hair-strong); }
   .step .tog svg { transition: transform 120ms var(--tb-ease); }
   .step .tog[aria-expanded="true"] svg { transform: rotate(90deg); }
   .step .sout { padding: 8px 12px; border-top: 1px solid var(--tb-hair); background: var(--tb-surface); max-height: 260px; overflow: auto; }

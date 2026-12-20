@@ -84,7 +84,8 @@ test("the page has a renderer for each result kind the registry declares", () =>
     color: "showColor(",
     palette: "showPalette(",
     tokens: "showTokens(",
-    table: "showTable("
+    table: "showTable(",
+    bytes: "showBytes("
   };
   for (const kind of new Set(Object.values(TOOL_VIEWS).map((v) => v.result))) {
     if (kind === "text") continue; // plain text is the fallback and needs no dispatch
