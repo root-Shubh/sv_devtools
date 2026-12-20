@@ -89,6 +89,22 @@ Example: adding a tool called `slug` in the Text & Diff category.
 
 The wiring tests fail if a registry tool has no loader, a command has no title or handler, or a keybinding points to an unknown command. Run `npm test` to check.
 
+## Toolbox views
+
+The Toolbox (`src/ui/workbench.ts`) is one webview built from pure, tested pieces in `src/workbench/`:
+
+| File | Role |
+|---|---|
+| `transforms.ts` | The text tools: text in, text or error out |
+| `registry.ts` | `TOOL_VIEWS` declares, per tool, a result kind (`text`, `json`, `jwt`, `diff`, `jsondiff`, `timestamp`, `chips`) and optional options (choice or toggle). Also the command bar search (`fuzzyScore`, `rankTools`) and `relativeTime` |
+| `views.ts` | `runToolbox` runs a transform and builds the data a view needs (tree value, JWT status, side by side rows, zones, chips), plus timing and sizes |
+| `jsonLocate.ts` | Finds the line and column of a JSON syntax error |
+| `html.ts`, `styles.ts`, `client.ts` | The page: markup, CSS tokens and the script that runs in the panel |
+
+To give a tool its own view, add an entry to `TOOL_VIEWS`, build its data in `buildView` (`views.ts`), and add a `show...` renderer and its dispatch in `client.ts`. A tool without an entry uses the generic two-pane text view, so every transform keeps working. The extension state module `src/state/toolState.ts` stores Toolbox favourites and recent tools under their own keys.
+
+Rules for the webview: colours come from `--vscode-*` variables (the single fixed colour is `--tb-accent-base`), every user value goes into the page with `textContent`, the CSP allows only the nonce script and style, and each new colour needs an icon or text label next to it. The functions in `registry.ts` that the script embeds (`fuzzyScore`, `rankTools`, `relativeTime`) must stay free of outside references, because the page receives their source.
+
 ## Testing
 
 Tests use Node's built-in runner (`node --test`). They run against the compiled output in `out/test/`.
