@@ -6,7 +6,9 @@ const path = require("path");
 const { runTests } = require("@vscode/test-electron");
 
 async function main() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "devtool-e2e-"));
+  // VS Code puts a socket inside the profile, and macOS temp paths are too long for one.
+  const base = process.platform === "darwin" ? "/tmp" : os.tmpdir();
+  const profile = fs.mkdtempSync(path.join(base, "dt-"));
   delete process.env.ELECTRON_RUN_AS_NODE; // set in VS Code terminals; it would start Code as plain Node
   try {
     await runTests({
