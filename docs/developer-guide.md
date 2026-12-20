@@ -4,7 +4,7 @@ This guide covers how Dev Tool is organised, how to add a tool, how to test and 
 
 ## Requirements
 
-- Node.js 20 or newer (CI uses 20; local development on Node 26 also works)
+- Node.js 22 or newer (CI uses 22; local development on Node 26 also works)
 - npm
 - VS Code 1.93 or newer, to run the extension
 
