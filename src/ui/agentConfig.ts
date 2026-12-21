@@ -7,7 +7,6 @@ import {
   BuiltinId,
   CliId,
   CustomAgent,
-  isBuiltin,
   isSafePath,
   parseCustomAgents,
   safeArgs
