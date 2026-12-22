@@ -24,7 +24,15 @@ import { pushHistory, toHistoryEntry } from "./redact";
 import { buildResponseView, extensionFor } from "./response";
 import { isLocalHost, isPlainHttp, checkTarget } from "./safety";
 import { HttpResult, sendRequest, SendError } from "./send";
-import { emptyRequest, Environment, HistoryEntry, MAX_RESPONSE_BYTES, METHODS, RequestSpec } from "./types";
+import {
+  defaultTimeoutMs,
+  emptyRequest,
+  Environment,
+  HistoryEntry,
+  maxResponseBytes,
+  METHODS,
+  RequestSpec
+} from "./types";
 import { requestVariables, resolveRequest, VariableError } from "./variables";
 
 // The API Client panel. All requests are made here, in the extension host. The webview has no network access.
@@ -199,7 +207,7 @@ async function doSend(id: number, spec: RequestSpec, envName: string): Promise<v
     const result: HttpResult = await sendRequest(prepared, {
       signal: controller.signal,
       allowMetadata: allowMetadata(),
-      maxBodyBytes: MAX_RESPONSE_BYTES
+      maxBodyBytes: maxResponseBytes()
     });
     const view = buildResponseView(result);
     last = {
@@ -505,7 +513,12 @@ export async function openApiClient(context: vscode.ExtensionContext, opts: Open
   panel.webview.html = buildHttpPanelHtml({
     nonce,
     cspSource: panel.webview.cspSource,
-    data: { methods: [...METHODS], targets: CODEGEN_TARGETS, maxBytes: MAX_RESPONSE_BYTES }
+    data: {
+      methods: [...METHODS],
+      targets: CODEGEN_TARGETS,
+      maxBytes: maxResponseBytes(),
+      timeoutMs: defaultTimeoutMs()
+    }
   });
   panel.webview.onDidReceiveMessage((m: Msg) => void onMessage(m), undefined, context.subscriptions);
   panel.onDidDispose(

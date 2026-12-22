@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "Developer toolbox and AI workbench: converters, diff, regex, JSON, colour lab, API client, secret scanner, and chat with Claude Code, Codex, Copilot or an API model.",
-  "version": "1.0.1",
+  "version": "1.0.5",
   "publisher": "svroot",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -489,7 +489,7 @@
       },
       {
         "command": "devtool.flow.openPr",
-        "title": "Open Pull Request",
+        "title": "Open Pull or Merge Request",
         "category": "Dev Tool"
       },
       {
@@ -1161,10 +1161,25 @@
           "scope": "machine",
           "description": "Path to sqlite3. Empty looks on the PATH and in the usual install folders."
         },
+        "devtool.flow.provider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "github",
+            "gitlab"
+          ],
+          "enumDescriptions": [
+            "Read it from the origin remote: github.com, or the server in devtool.gitlab.url.",
+            "Always use GitHub.",
+            "Always use GitLab."
+          ],
+          "default": "auto",
+          "description": "Server that Dev Flow uses for pull or merge requests, CI and promotion. The switch in the view sets it for the workspace."
+        },
         "devtool.flow.statusBar": {
           "type": "boolean",
           "default": false,
-          "description": "Show the branch ticket and PR/CI state in the status bar. Polls GitHub and Jira while enabled."
+          "description": "Show the branch ticket and PR/CI state in the status bar. Polls GitHub or GitLab, and Jira, while enabled."
         },
         "devtool.flow.pollSeconds": {
           "type": "number",
@@ -1201,6 +1216,152 @@
           ],
           "default": "global",
           "description": "Where API Client collections and environments are saved: VS Code global storage, or a readable file at .devtool/http/collections.json in the workspace. Secrets and credentials are never written to it."
+        },
+        "devtool.ai.quietSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Seconds of silence before Dev Chat says the agent has not answered. 0 turns the notice off."
+        },
+        "devtool.ai.runTimeoutSeconds": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Seconds after which Dev Chat stops a run. 0 means no limit."
+        },
+        "devtool.ai.checkTimeoutSeconds": {
+          "type": "number",
+          "default": 15,
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Seconds to wait when checking that an agent works."
+        },
+        "devtool.ai.maxAttachmentCharacters": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 1000,
+          "maximum": 500000,
+          "description": "Characters kept from each thing attached to a request (the end is kept)."
+        },
+        "devtool.tools.commandTimeoutSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "Seconds an agent's SSH or database command may run."
+        },
+        "devtool.tools.requestTimeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Seconds to wait for GitHub, GitLab or Jira when an agent asks."
+        },
+        "devtool.flow.requestTimeoutSeconds": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Seconds Dev Flow waits for GitHub, GitLab or Jira."
+        },
+        "devtool.flow.gitTimeoutSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 5,
+          "maximum": 3600,
+          "description": "Seconds Dev Flow lets a git command run."
+        },
+        "devtool.http.timeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Timeout for a new request in the API Client. Each request can change its own."
+        },
+        "devtool.http.maxResponseMB": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Largest response the API Client reads, in megabytes."
+        },
+        "devtool.terminal.maxOutputCharacters": {
+          "type": "number",
+          "default": 40000,
+          "minimum": 1000,
+          "maximum": 1000000,
+          "description": "Characters of output kept for each watched command."
+        },
+        "devtool.terminal.maxRuns": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Commands remembered for each terminal."
+        },
+        "devtool.index.maxFiles": {
+          "type": "number",
+          "default": 6000,
+          "minimum": 100,
+          "maximum": 100000,
+          "description": "Most files the code index reads."
+        },
+        "devtool.index.maxFileKB": {
+          "type": "number",
+          "default": 400,
+          "minimum": 10,
+          "maximum": 10000,
+          "description": "Files larger than this, in kilobytes, are left out of the code index."
+        },
+        "devtool.flow.protectedBranches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "master",
+            "develop",
+            "qa",
+            "staging",
+            "release"
+          ],
+          "scope": "resource",
+          "description": "Branches Dev Flow will not commit to or push. The base branch is always one of them."
+        },
+        "devtool.flow.baseBranch": {
+          "type": "string",
+          "default": "develop",
+          "scope": "resource",
+          "description": "Branch that new feature branches start from and pull requests go into."
+        },
+        "devtool.flow.promotionChain": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "develop",
+            "qa",
+            "staging",
+            "release",
+            "master"
+          ],
+          "scope": "resource",
+          "description": "Branches in promotion order, each promoted into the next. Empty turns promotion off."
+        },
+        "devtool.flow.branchFormat": {
+          "type": "string",
+          "default": "feature-{key}",
+          "scope": "resource",
+          "description": "Name of a new ticket branch. Must end with {key}."
+        },
+        "devtool.flow.commitFormat": {
+          "type": "string",
+          "default": "{key} #comment {summary}",
+          "scope": "resource",
+          "description": "First line of a commit. Must contain {key} and {summary}."
         }
       }
     },

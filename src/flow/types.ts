@@ -1,4 +1,5 @@
 import type { ChainState } from "./promotion";
+import type { Provider, ProviderSetting } from "./provider";
 
 export type CheckState = "success" | "failure" | "pending" | "neutral";
 
@@ -45,6 +46,9 @@ export interface RunInfo {
 }
 
 export interface FlowViewModel {
+  /** The server being used, and whether the person chose it or it was read from origin. */
+  provider: Provider;
+  providerSetting: ProviderSetting;
   repo: { owner: string; name: string } | null;
   branch: string;
   protectedBranch: boolean;

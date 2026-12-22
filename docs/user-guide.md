@@ -45,7 +45,9 @@ Results that are also useful as text are copied to the clipboard (generators, UU
 
 Needs VS Code 1.93 or later.
 
-- **Chat:** pick an agent (Claude Code, Codex, Copilot, API model, or one you added) and a mode: _Read only_, _Auto edit_ or _Full access_. Attach terminal output, Problems, your selection or the Git diff. **Pop out** opens it in its own window. The mode applies to the built-in agents; a custom agent runs exactly the command you defined. See [Setting up chat agents](#setting-up-chat-agents).
+- **Chat:** replies are formatted (headings, tables, code with **Copy**, links that open project files), and each tool the agent uses appears in place as it runs. Pick an agent (Claude Code, Codex, Copilot, API model, or one you added) and a mode: _Read only_, _Auto edit_ or _Full access_. Attach terminal output, Problems, your selection or the Git diff. **Pop out** opens it in its own window. The mode applies to the built-in agents; a custom agent runs exactly the command you defined. See [Setting up chat agents](#setting-up-chat-agents). **Stop** ends the agent and everything it started.
+- **Verbose:** the **Verbose** button in the chat lists, from your next message, everything sent and received, one collapsed line per event with its time, type and a short summary. Expand a line for the full event and **Copy** it. Errors, retries, failed hooks and error output are marked, and **Errors only** hides the rest. Long lists at start-up are counted. Likely secrets are masked, but check before sharing. The same entries are written to **Output → Dev Chat**. The chat keeps the newest 500. For the API model it shows the address and request body, not the headers, which hold your key.
+- **Chat shows nothing:** after 30 seconds the chat says so. The command, exit code and errors are under **View → Output → Dev Chat**. An agent that works in a terminal but not in the chat often needs environment variables that only your terminal sets, such as a gateway or proxy: add them to `devtool.ai.env`.
 - **Terminal:** opens the CLI's own interactive session.
 - **Terminal Issues:** errors and warnings from your commands, in one section for each open terminal. See [Terminal Issues](#terminal-issues). **Ctrl+Alt+F** fixes the latest with your agent in its terminal.
 - **Connections:** saved SSH hosts and databases, plus **Set Service Token** for GitHub, GitLab and Jira. CLI agents use them through a local tool server. See [Connections](#connections).
@@ -331,7 +333,9 @@ To check the signature, choose _Verify with a secret (HMAC)_ and type the secret
 
 ## Dev Flow and Secret Guard
 
-Open **Dev Flow** in the Dev Tool side bar (command _Dev Tool: Open Dev Flow_). It needs a GitHub repository with an `origin` remote, a GitHub token and, for tickets, the Jira settings. Save tokens with _Dev Tool: Set Service Token_; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+Open **Dev Flow** in the Dev Tool side bar (command _Dev Tool: Open Dev Flow_). It needs a GitHub or GitLab repository with an `origin` remote, a token for that server and, for tickets, the Jira settings. Save tokens with _Dev Tool: Set Service Token_; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+
+**GitHub or GitLab.** The switch at the top of the view (`devtool.flow.provider`) is **Auto** by default: it reads `origin`, and recognises github.com and the GitLab server in `devtool.gitlab.url` (empty means `https://gitlab.com`), including nested groups. The GitLab token is only sent to that server, so for your own GitLab set the address first, and use the same host name in `origin` (an SSH alias is not recognised). Choosing GitHub or GitLab saves the setting in the workspace (`.vscode/settings.json`). On GitLab, read pull request as merge request and CI as pipeline below.
 
 The view shows, for the current branch: the Jira ticket parsed from the branch name (`feature-SVDEV-63` gives SVDEV-63), the pull request with each CI job, its mergeable and review state, commits ahead of and behind `origin/develop`, the last CI run, and the promotion chain `develop > qa > staging > release > master` with how many commits each step still has to promote. State is always shown as an icon plus a word.
 
@@ -342,7 +346,7 @@ Actions (each shows what it will do and asks first):
 - **Open PR** pushes the feature branch and opens a pull request into `develop` titled `<KEY>: <summary>`, with the commits, a how-tested line and the Jira link. Pushing a protected branch is refused.
 - **Comment PR link on Jira** and **Transition ticket** (the transitions are read from Jira, because their ids differ per project).
 
-There are no merge or promotion buttons: merge and promote on GitHub.
+There are no merge or promotion buttons: merge and promote on GitHub or GitLab.
 
 **Status bar:** off by default. Enable `devtool.flow.statusBar` (or open the view) to see the ticket key and PR/CI state, refreshed every `devtool.flow.pollSeconds` (default 60), paused while the window is unfocused, with backoff after errors.
 
@@ -385,3 +389,31 @@ Settings are under **Settings → Extensions → Dev Tool** (all start with `dev
 - **Nothing happens when I click a tool:** open **View → Output** and choose _Dev Tool_ or _Extension Host_ in the list. Errors appear there.
 - **A shortcut does nothing:** check that another extension does not use the same key (Keyboard Shortcuts editor, search for the key).
 - **Markdown preview is missing:** Dev Tool uses VS Code's built-in Markdown extension. Check that it is enabled.
+
+## Timeouts, limits and workflow rules
+
+Change these in **Settings** (search for `devtool`). A change applies without reloading; a value that cannot be used gives a warning and the default is used.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `devtool.ai.quietSeconds` | `30` | Seconds of silence before Dev Chat says the agent has not answered. 0 turns the notice off. |
+| `devtool.ai.runTimeoutSeconds` | `0` | Seconds after which Dev Chat stops a run. 0 means no limit. |
+| `devtool.ai.checkTimeoutSeconds` | `15` | Seconds to wait when checking that an agent works. |
+| `devtool.ai.maxAttachmentCharacters` | `20000` | Characters kept from each thing attached to a request (the end is kept). |
+| `devtool.tools.commandTimeoutSeconds` | `60` | Seconds an agent's SSH or database command may run. |
+| `devtool.tools.requestTimeoutSeconds` | `30` | Seconds to wait for GitHub, GitLab or Jira when an agent asks. |
+| `devtool.flow.requestTimeoutSeconds` | `20` | Seconds Dev Flow waits for GitHub, GitLab or Jira. |
+| `devtool.flow.gitTimeoutSeconds` | `120` | Seconds Dev Flow lets a git command run. |
+| `devtool.http.timeoutSeconds` | `30` | Timeout for a new request in the API Client. Each request can change its own. |
+| `devtool.http.maxResponseMB` | `5` | Largest response the API Client reads, in megabytes. |
+| `devtool.terminal.maxOutputCharacters` | `40000` | Characters of output kept for each watched command. |
+| `devtool.terminal.maxRuns` | `20` | Commands remembered for each terminal. |
+| `devtool.index.maxFiles` | `6000` | Most files the code index reads. |
+| `devtool.index.maxFileKB` | `400` | Files larger than this, in kilobytes, are left out of the code index. |
+| `devtool.flow.protectedBranches` | `["master","develop","qa","staging","release"]` | Branches Dev Flow will not commit to or push. The base branch is always one of them. |
+| `devtool.flow.baseBranch` | `"develop"` | Branch that new feature branches start from and pull requests go into. |
+| `devtool.flow.promotionChain` | `["develop","qa","staging","release","master"]` | Branches in promotion order, each promoted into the next. Empty turns promotion off. |
+| `devtool.flow.branchFormat` | `"feature-{key}"` | Name of a new ticket branch. Must end with {key}. |
+| `devtool.flow.commitFormat` | `"{key} #comment {summary}"` | First line of a commit. Must contain {key} and {summary}. |
+
+Token hiding and the read-only guard on database queries are not affected by any setting.

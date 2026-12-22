@@ -3,6 +3,7 @@ import { execFile } from "child_process";
 import { redact } from "../ai/redact";
 import { findFile, IndexedFile, related, searchSymbols, searchText } from "../index/indexer";
 import { assertReadOnlySql, dbCommand, DbConnection, httpsBase, SshConnection, sshArgs } from "./validate";
+import { limit } from "../limits";
 
 export interface ToolDeps {
   ssh(): SshConnection[];
@@ -29,9 +30,11 @@ function exec(file: string, args: string[], env: Record<string, string> = {}): P
     execFile(
       file,
       args,
-      { timeout: 60000, maxBuffer: 4_000_000, env: { ...process.env, ...env } },
+      { timeout: limit("tools.commandTimeoutSeconds") * 1000, maxBuffer: 4_000_000, env: { ...process.env, ...env } },
       (err, out, errOut) => {
-        if (err && !out) reject(new Error(errOut.trim() || err.message));
+        const seconds = limit("tools.commandTimeoutSeconds");
+        if (err?.killed) reject(new Error(`Stopped after ${seconds} seconds (devtool.tools.commandTimeoutSeconds).`));
+        else if (err && !out) reject(new Error(errOut.trim() || err.message));
         else resolve(`${out}${errOut ? `\n[stderr]\n${errOut}` : ""}${err ? `\n[exit ${err.code}]` : ""}`);
       }
     );
@@ -45,8 +48,15 @@ function find<T extends { name: string }>(list: T[], name: string): T {
 }
 
 async function getJson(url: string, headers: Record<string, string>): Promise<string> {
-  const res = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(30000) });
-  const body = await res.text();
+  const seconds = limit("tools.requestTimeoutSeconds");
+  let res, body;
+  try {
+    res = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(seconds * 1000) });
+    body = await res.text();
+  } catch (e) {
+    if ((e as Error).name !== "TimeoutError") throw e;
+    throw new Error(`No answer after ${seconds} seconds (devtool.tools.requestTimeoutSeconds).`);
+  }
   if (!res.ok) throw new Error(`Request failed (${res.status}): ${body.slice(0, 300)}`);
   return body;
 }

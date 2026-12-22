@@ -1,4 +1,6 @@
 // HTML for the chat view. Uses VS Code theme colours, so it follows light, dark and high contrast.
+import { MARKDOWN_SCRIPT } from "./markdownClient";
+
 export function buildChatHtml(nonce: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -24,8 +26,45 @@ export function buildChatHtml(nonce: string): string {
   .msg { margin:0 0 10px; padding:8px 10px; border-radius:10px; white-space:pre-wrap; word-break:break-word;
     line-height:1.45; }
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
-  .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
+  .agent { padding:0 2px; }
+  .md { white-space:normal; }
+  .md > :first-child { margin-top:0; }
+  .md > :last-child { margin-bottom:0; }
+  .md p { margin:0 0 8px; white-space:pre-wrap; }
+  .md h2, .md h3, .md h4, .md h5, .md h6 { margin:14px 0 6px; font-size:1.05em; line-height:1.3; }
+  .md h2 { font-size:1.2em; }
+  .md ul, .md ol { margin:0 0 8px; padding-left:20px; }
+  .md li { margin:2px 0; }
+  .md hr { border:0; border-top:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+  .md blockquote { margin:0 0 8px; padding-left:10px; border-left:3px solid var(--vscode-textBlockQuote-border, var(--vscode-panel-border)); }
+  .md code { font-family:var(--vscode-editor-font-family, monospace); font-size:.92em; padding:0 4px; border-radius:4px;
+    background:var(--vscode-textCodeBlock-background, var(--vscode-editorWidget-background)); }
+  .md a, .md button.link { color:var(--vscode-textLink-foreground); }
+  .md button.link { padding:0; background:none; border-radius:0; text-align:left; }
+  .md button.link:hover { text-decoration:underline; }
+  .codeblock { margin:0 0 8px; border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius:8px; overflow:hidden; }
+  .codehead { display:flex; justify-content:space-between; align-items:center; padding:2px 10px; font-size:.82em;
+    color:var(--vscode-descriptionForeground); background:var(--vscode-editorWidget-background); }
+  .codehead button { padding:0 8px; background:transparent; color:inherit; }
+  .codeblock pre { margin:0; padding:8px 10px; overflow:auto; white-space:pre; background:var(--vscode-textCodeBlock-background, transparent); }
+  .codeblock code { padding:0; background:none; }
+  .tablewrap { margin:0 0 8px; overflow:auto; }
+  .md table { border-collapse:collapse; }
+  .md th, .md td { padding:4px 8px; text-align:left; vertical-align:top;
+    border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+  .md th { background:var(--vscode-editorWidget-background); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
+  .raw { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
+  .raw summary { cursor:pointer; }
+  .raw > button { margin:4px 0; }
+  .raw.errors-only .entry:not(.failed) { display:none; }
+  .entry { padding:1px 0 1px 6px; border-left:2px solid transparent; font-size:.88em; }
+  .entry > summary { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .entry.failed { border-left-color:var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .entry .time { opacity:.7; }
+  .raw pre { margin:4px 0 0; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.85em;
+    padding:6px 8px; border-radius:6px; background:var(--vscode-textCodeBlock-background); color:var(--vscode-foreground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   #notice[hidden] { display:none; }
@@ -44,20 +83,18 @@ export function buildChatHtml(nonce: string): string {
   .chip[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:6px; }
   small { color:var(--vscode-descriptionForeground); }
-  .activity { margin:0 0 10px; border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius:10px; padding:8px 10px; }
-  .activity summary { cursor:pointer; font-weight:600; }
-  .activity ol { list-style:none; margin:8px 0 0; padding:0; }
-  .activity li { position:relative; padding:0 0 8px 18px; font-size:.9em; word-break:break-all; }
-  .activity li::before { content:""; position:absolute; left:0; top:3px; width:9px; height:9px; border-radius:50%;
+  .step { position:relative; margin:0 0 6px; padding:0 0 0 18px; font-family:var(--vscode-editor-font-family, monospace);
+    font-size:.88em; word-break:break-all; color:var(--vscode-descriptionForeground); }
+  .step::before { content:""; position:absolute; left:2px; top:.4em; width:8px; height:8px; border-radius:50%;
     background:var(--vscode-progressBar-background); }
-  .activity li::after { content:""; position:absolute; left:4px; top:14px; bottom:0; width:1px;
-    background:var(--vscode-widget-border, var(--vscode-panel-border)); }
-  .activity li:last-child::after { display:none; }
-  .activity li.running::before { animation:pulse 1s infinite alternate; }
-  .activity li.ok::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
-  .activity li.failed::before { background:var(--vscode-errorForeground); }
+  .step b { color:var(--vscode-foreground); }
+  .step.running::before { animation:pulse 1s infinite alternate; }
+  .step.ok::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
+  .step.failed::before { background:var(--vscode-errorForeground); }
+  .files { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
+  .files summary { cursor:pointer; }
   @keyframes pulse { to { opacity:.25; } }
-  @media (prefers-reduced-motion: reduce) { .activity li.running::before { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .step.running::before { animation:none; } }
   .map { display:block; width:100%; max-width:520px; margin-top:4px; }
   .map line { stroke:var(--vscode-widget-border, var(--vscode-panel-border)); }
   .map circle { fill:var(--vscode-progressBar-background); }
@@ -81,6 +118,7 @@ export function buildChatHtml(nonce: string): string {
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
+  <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
@@ -104,13 +142,14 @@ export function buildChatHtml(nonce: string): string {
   </div>
 </footer>
 <script nonce="${nonce}">
+${MARKDOWN_SCRIPT}
   const vscode = acquireVsCodeApi();
   const $ = (id) => document.getElementById(id);
   const log = $("log"), input = $("input"), agent = $("agent"), mode = $("mode");
   const empty = log.innerHTML;
-  const chips = [...document.querySelectorAll(".chip")];
+  const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
-  // One "turn" is the current reply: its activity card and its text bubble.
+  // One "turn" is the current reply: text and tool steps, in the order they arrive.
   let turn, busy = false;
   const context = () => chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.context);
   const make = (tag, cls, text) => {
@@ -129,23 +168,26 @@ export function buildChatHtml(nonce: string): string {
   function add(el) { log.querySelector(".empty")?.remove(); log.appendChild(el); scroll(); return el; }
   function setBusy(value) { busy = value; $("send").disabled = value; $("stop").disabled = !value; }
 
-  function activity() {
-    if (turn.card) return;
-    const card = make("details", "activity");
-    card.open = true;
-    turn.title = make("summary");
-    turn.list = make("ol");
-    turn.map = document.createElementNS(SVG, "svg");
-    turn.map.setAttribute("class", "map");
-    turn.map.setAttribute("aria-label", "Files the agent touched");
-    card.append(turn.title, turn.list, turn.map);
-    turn.card = card;
-    add(card);
-    if (turn.bubble) log.appendChild(turn.bubble);
+  const openFile = (file) => vscode.postMessage({ type: "open", file });
+  // The tool's name stands out from what it was given.
+  function stepRow(label) {
+    const row = make("div", "step running");
+    const space = label.indexOf(" ");
+    row.append(make("b", "", space < 0 ? label : label.slice(0, space)), make("span", "", space < 0 ? "" : label.slice(space)));
+    return row;
   }
 
   // A small map: the agent on the left, one branch for each file it read or edited.
   function drawMap() {
+    if (!turn.map) {
+      turn.summary = make("summary");
+      turn.map = document.createElementNS(SVG, "svg");
+      turn.map.setAttribute("class", "map");
+      turn.map.setAttribute("aria-label", "Files the agent touched");
+      turn.card = make("details", "files");
+      turn.card.append(turn.summary, turn.map);
+    }
+    turn.summary.textContent = turn.files.size + (turn.files.size === 1 ? " file touched" : " files touched");
     const files = [...turn.files].slice(-12);
     turn.map.replaceChildren();
     if (!files.length) return;
@@ -165,37 +207,82 @@ export function buildChatHtml(nonce: string): string {
     draw("circle", { cx: 16, cy: middle, r: 8 }, turn.map);
   }
 
+  function clearNotice() {
+    turn?.notice?.remove();
+    if (turn) turn.notice = undefined;
+  }
+
   function onEvent(e) {
     if (!turn) return;
+    clearNotice();
     if (e.kind === "text") {
-      if (!turn.bubble) turn.bubble = add(make("div", "msg agent", ""));
-      turn.wait?.remove();
-      turn.bubble.textContent += e.text;
+      if (!turn.text) turn.text = { el: add(make("div", "msg agent md")), raw: "" };
+      turn.text.raw += e.text;
+      turn.said = true;
+      renderMarkdown(turn.text.el, turn.text.raw, openFile);
     } else if (e.kind === "step") {
-      turn.wait?.remove();
-      activity();
       if (!turn.steps.has(e.id)) {
-        turn.steps.set(e.id, turn.list.appendChild(make("li", "running", e.label)));
+        turn.text = undefined; // what the agent says next goes below this step
+        turn.steps.set(e.id, add(stepRow(e.label)));
         if (e.file && (e.action === "read" || e.action === "edit")) {
           if (turn.files.get(e.file) !== "edit") turn.files.set(e.file, e.action);
           drawMap();
         }
       }
-      turn.title.textContent = turn.steps.size + " steps, " + turn.files.size + " files";
     } else if (e.kind === "stepDone") {
-      const li = turn.steps.get(e.id);
-      if (li) li.className = e.ok ? "ok" : "failed";
+      const row = turn.steps.get(e.id);
+      if (row) row.className = "step " + (e.ok ? "ok" : "failed");
     } else if (e.kind === "error") {
+      turn.text = undefined;
       add(make("div", "msg error", e.message));
+      turn.said = true;
     }
+    log.appendChild(turn.wait); // stays at the end while the agent works
+    scroll();
+  }
+
+  // Verbose mode: one collapsed entry per event, everything drawn as plain text.
+  const MAX_ENTRIES = 500;
+  function onRaw(item) {
+    if (!turn.traffic) {
+      const box = make("details", "raw");
+      box.open = true;
+      const title = make("summary", "", "Verbose");
+      const only = make("button", "chip", "Errors only");
+      only.setAttribute("aria-pressed", "false");
+      only.onclick = () => {
+        const on = only.getAttribute("aria-pressed") !== "true";
+        only.setAttribute("aria-pressed", String(on));
+        box.className = on ? "raw errors-only" : "raw";
+      };
+      const list = make("div", "entries");
+      box.append(title, only, list);
+      add(box);
+      turn.traffic = { title, list, events: 0, errors: 0 };
+    }
+    const traffic = turn.traffic;
+    const row = make("details", item.error ? "entry failed" : "entry");
+    const head = make("summary");
+    head.append(make("span", "time", item.time + " "), make("b", "", item.kind + " "), make("span", "", item.summary));
+    const copy = make("button", "copy", "Copy");
+    copy.onclick = () => navigator.clipboard.writeText(item.full || item.body);
+    row.append(head, copy, make("pre", "", item.body));
+    traffic.list.appendChild(row);
+    if (traffic.list.children.length > MAX_ENTRIES) traffic.list.children[0].remove();
+    traffic.events++;
+    if (item.error) traffic.errors++;
+    traffic.title.textContent = "Verbose · " + traffic.events + " events" + (traffic.errors ? " · " + traffic.errors + " errors" : "");
+    log.appendChild(turn.wait);
     scroll();
   }
 
   function finish(note, review) {
     if (!turn) return;
-    turn.wait?.remove();
-    turn.list?.querySelectorAll(".running").forEach((li) => (li.className = ""));
-    if (note || (!turn.bubble && !turn.card)) add(make("div", "msg agent", note || "No output."));
+    clearNotice();
+    turn.wait.remove();
+    turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
+    if (turn.card) add(turn.card);
+    if (note || (!turn.said && !turn.steps.size)) add(make("div", "msg agent", note || "No output."));
     if (review && [...turn.files.values()].includes("edit")) {
       const button = add(make("button", "", "Review changes"));
       button.onclick = () => vscode.postMessage({ type: "review" });
@@ -215,6 +302,7 @@ export function buildChatHtml(nonce: string): string {
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
   $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
   $("popout").onclick = () => vscode.postMessage({ type: "popout" });
+  $("verbose").onclick = () => vscode.postMessage({ type: "verbose", on: $("verbose").getAttribute("aria-pressed") !== "true" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
@@ -256,8 +344,15 @@ export function buildChatHtml(nonce: string): string {
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
+    if (data.type === "raw" && turn) onRaw(data.entry);
+    if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
+    if (data.type === "notice" && turn) {
+      turn.notice = add(make("div", "msg notice", data.message));
+      log.appendChild(turn.wait);
+      scroll();
+    }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
-    if (data.type === "error") { turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
+    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
     if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });

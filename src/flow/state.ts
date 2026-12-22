@@ -1,8 +1,9 @@
 // Gathers everything the Dev Flow view shows. Git and the clients are injected so this is testable.
 import { computePromotion } from "./promotion";
-import { parseGitHubRemote } from "./mapping";
-import { BASE_BRANCH, isProtectedBranch, PROMOTION_CHAIN, parseBranch } from "./rules";
+import { DEFAULT_GITLAB_URL, detectProvider, ProviderSetting, unmatchedRemote, WORDS } from "./provider";
+import { baseBranch, isProtectedBranch, promotionChain, parseBranch } from "./rules";
 import type { GitHubClient, JiraClient } from "./clients";
+import type { GitLabClient } from "./gitlab";
 import type { FlowViewModel } from "./types";
 
 export type GitRun = (args: string[]) => Promise<string>;
@@ -10,6 +11,10 @@ export type GitRun = (args: string[]) => Promise<string>;
 export interface GatherDeps {
   git: GitRun;
   github?: GitHubClient;
+  gitlab?: GitLabClient;
+  /** The devtool.flow.provider setting. */
+  provider?: ProviderSetting;
+  gitlabUrl?: string;
   jira?: JiraClient;
   /** Whether Jira url, email and token are configured: decides which note to show. */
   jiraConfigured: boolean;
@@ -21,7 +26,11 @@ export interface GatherDeps {
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
+  const setting = d.provider ?? "auto";
+  const gitlabUrl = d.gitlabUrl || DEFAULT_GITLAB_URL;
   const m: FlowViewModel = {
+    provider: setting === "gitlab" ? "gitlab" : "github",
+    providerSetting: setting,
     repo: null,
     branch: "",
     protectedBranch: false,
@@ -37,7 +46,9 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
   };
   try {
     m.branch = (await d.git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
-    m.repo = parseGitHubRemote((await d.git(["remote", "get-url", "origin"])).trim());
+    const found = detectProvider(setting, (await d.git(["remote", "get-url", "origin"])).trim(), gitlabUrl);
+    m.provider = found.provider;
+    m.repo = found.repo;
   } catch (e) {
     m.errors.push(`Git: ${msg(e)}`);
     return m;
@@ -45,7 +56,7 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
   m.protectedBranch = isProtectedBranch(m.branch);
   m.key = parseBranch(m.branch)?.key ?? null;
   try {
-    const [behind, ahead] = (await d.git(["rev-list", "--left-right", "--count", `origin/${BASE_BRANCH}...HEAD`]))
+    const [behind, ahead] = (await d.git(["rev-list", "--left-right", "--count", `origin/${baseBranch()}...HEAD`]))
       .trim()
       .split(/\s+/)
       .map(Number);
@@ -66,25 +77,28 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
     m.notes.push("Set devtool.jira.url, devtool.jira.email and a Jira token to see the ticket.");
 
   const repo = m.repo;
-  if (!repo) m.notes.push("origin is not a GitHub repository, so pull requests and promotion are unavailable.");
-  else if (!d.github)
-    m.notes.push('Save a GitHub token with "Dev Tool: Set Service Token" to see pull requests and CI.');
+  const words = WORDS[m.provider];
+  const client = m.provider === "gitlab" ? d.gitlab : d.github;
+  if (!repo) m.notes.push(unmatchedRemote(setting, gitlabUrl));
+  else if (!client)
+    m.notes.push(
+      `Save a ${words.name} token with "Dev Tool: Set Service Token" to see ${words.request}s and ${words.ci}.`
+    );
   else {
-    const gh = d.github;
     if (!m.protectedBranch && m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh
+        client
           .findPr(repo.owner, repo.name, m.branch)
           .then((pr) => void (m.pr = pr))
-          .catch((e) => void m.errors.push(`GitHub PR: ${msg(e)}`))
+          .catch((e) => void m.errors.push(`${words.name} ${words.short}: ${msg(e)}`))
       );
     }
     if (m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh
+        client
           .latestRun(repo.owner, repo.name, m.branch)
           .then((r) => void (m.lastRun = r))
-          .catch((e) => void m.errors.push(`GitHub CI: ${msg(e)}`))
+          .catch((e) => void m.errors.push(`${words.name} ${words.ci}: ${msg(e)}`))
       );
     }
     if (d.light) {
@@ -92,16 +106,18 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
       return m;
     }
     const counts: Record<string, number | null> = {};
-    for (let i = 0; i < PROMOTION_CHAIN.length - 1; i++) {
-      const from = PROMOTION_CHAIN[i];
-      const to = PROMOTION_CHAIN[i + 1];
+    const chain = promotionChain();
+    for (let i = 0; i < chain.length - 1; i++) {
+      const from = chain[i];
+      const to = chain[i + 1];
       jobs.push(
-        gh
+        client
           .compareAhead(repo.owner, repo.name, to, from)
           .then((n) => void (counts[`${from}>${to}`] = n))
           .catch((e) => {
             counts[`${from}>${to}`] = null;
-            if (!m.errors.some((x) => x.startsWith("GitHub promotion"))) m.errors.push(`GitHub promotion: ${msg(e)}`);
+            if (!m.errors.some((x) => x.startsWith(`${words.name} promotion`)))
+              m.errors.push(`${words.name} promotion: ${msg(e)}`);
           })
       );
     }

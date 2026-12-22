@@ -42,5 +42,26 @@ exports.run = async () => {
     await within(30000, command, vscode.commands.executeCommand(command));
     console.log(`ok ${command}`);
   }
+  // Every command, as the palette would run it: with no arguments. One that waits on a dialog stays pending,
+  // which is fine; one that rejects is broken.
+  // Hidden from the palette means it only runs from a tree item or a right-click, which pass it a target.
+  const hidden = new Set(
+    (extension.packageJSON.contributes.menus.commandPalette ?? [])
+      .filter((m) => m.when === "false")
+      .map((m) => m.command)
+  );
+  const broken = [];
+  for (const { command } of extension.packageJSON.contributes.commands) {
+    if (command === "devtool.reloadWindow" || hidden.has(command)) continue; // reloading would end the test run
+    await vscode.window.showTextDocument(source);
+    editor.selection = new vscode.Selection(0, 0, 0, 5);
+    await Promise.race([
+      vscode.commands.executeCommand(command).then(undefined, (e) => broken.push(`${command}: ${e.message}`)),
+      new Promise((r) => setTimeout(r, 700))
+    ]);
+    await vscode.commands.executeCommand("workbench.action.closeQuickOpen");
+  }
+  assert.deepStrictEqual(broken, [], "commands that failed");
+  console.log(`ok all commands`);
   console.log("e2e passed");
 };

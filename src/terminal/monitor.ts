@@ -1,5 +1,6 @@
 // Watches commands run in VS Code terminals (needs shell integration) and records errors and warnings.
 // Each open terminal is a section of its own. Clearing removes the issues, never the terminal's section.
+import { limit } from "../limits";
 import * as vscode from "vscode";
 import { cleanOutput, findIssues, Finding } from "./detect";
 import { redact } from "../ai/redact";
@@ -31,9 +32,6 @@ export interface Issue {
 }
 
 export type Node = Session | Run | Issue;
-
-const MAX_RUNS = 20;
-const MAX_OUTPUT = 40000;
 
 // Agent terminals draw full-screen interfaces, which are not build output.
 const isAgent = (t: vscode.Terminal) => t.name.startsWith("Agent: ");
@@ -105,7 +103,7 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
     };
     this.live.set(e.execution, run);
     session.runs.unshift(run);
-    session.runs.length = Math.min(session.runs.length, MAX_RUNS);
+    session.runs.length = Math.min(session.runs.length, limit("terminal.maxRuns"));
     this.changed.fire();
     let raw = "";
     let timer: NodeJS.Timeout | undefined;
@@ -123,7 +121,7 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
         raw = "";
         run.reset = false;
       }
-      raw = (raw + data).slice(-MAX_OUTPUT);
+      raw = (raw + data).slice(-limit("terminal.maxOutputCharacters"));
       timer ??= setTimeout(update, 300); // long-running processes (dev servers) update as they print
     }
     if (timer) clearTimeout(timer);

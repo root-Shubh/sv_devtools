@@ -1,10 +1,14 @@
 // Pure rules of the owner's workflow: branch names, commit messages, protected branches, PR text.
 // Nothing here touches VS Code, git or the network, so it is fully unit tested.
 
-export const PROTECTED_BRANCHES: readonly string[] = ["master", "develop", "qa", "staging", "release"];
+import { rule } from "../limits";
+
+export const baseBranch = (): string => rule("flow.baseBranch");
 /** Promotion order: each step is promoted into the next one with its own pull request. */
-export const PROMOTION_CHAIN: readonly string[] = ["develop", "qa", "staging", "release", "master"];
-export const BASE_BRANCH = "develop";
+export const promotionChain = (): readonly string[] => rule("flow.promotionChain");
+export const protectedBranches = (): readonly string[] => [...rule("flow.protectedBranches"), baseBranch()];
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const branchPrefix = () => rule("flow.branchFormat").replace("{key}", "");
 
 export const COAUTHOR_TRAILER = "Co-Authored-By";
 
@@ -23,14 +27,17 @@ export function isJiraKey(value: string): boolean {
 
 /** Reads the Jira key out of a branch name such as `feature-SVDEV-63` or `bugfix/STEPW-7-crash`. */
 export function parseBranch(name: string): ParsedBranch | null {
-  const m = BRANCH_RE.exec(name.trim().replace(/^refs\/heads\//, ""));
+  const short = name.trim().replace(/^refs\/heads\//, "");
+  // The person's own prefix is read back as well as the usual ones.
+  const prefix = branchPrefix();
+  const m = BRANCH_RE.exec(prefix && short.startsWith(prefix) ? short.slice(prefix.length) : short);
   if (!m) return null;
   return { key: `${m[1]}-${m[2]}`, project: m[1], number: Number(m[2]) };
 }
 
 export function featureBranchName(key: string): string {
   if (!isJiraKey(key)) throw new Error(`"${key}" is not a Jira key such as SVDEV-12.`);
-  return `feature-${key}`;
+  return rule("flow.branchFormat").replace("{key}", key);
 }
 
 export function isProtectedBranch(name: string): boolean {
@@ -38,13 +45,15 @@ export function isProtectedBranch(name: string): boolean {
     .trim()
     .replace(/^refs\/heads\//, "")
     .replace(/^(refs\/remotes\/)?origin\//, "");
-  return PROTECTED_BRANCHES.includes(n);
+  return protectedBranches().includes(n);
 }
 
 export function assertCanCommit(branch: string): void {
   if (!branch || branch === "HEAD") throw new Error("HEAD is detached. Switch to a feature branch before committing.");
   if (isProtectedBranch(branch))
-    throw new Error(`"${branch}" is a protected branch. Create feature-<KEY>-<n> from develop and commit there.`);
+    throw new Error(
+      `"${branch}" is a protected branch. Create ${branchPrefix()}<KEY>-<n> from ${baseBranch()} and commit there.`
+    );
 }
 
 /** The only way this extension builds a `git push` command. Protected branches are refused here, in code. */
@@ -71,7 +80,9 @@ export function buildCommitMessage({ key, summary, coAuthor }: CommitInput): str
   const s = summary.replace(/\s+/g, " ").trim();
   if (!s) throw new Error("The commit summary is empty.");
   if (s.length > MAX_SUMMARY) throw new Error(`Keep the summary under ${MAX_SUMMARY + 1} characters.`);
-  const subject = `${key} #comment ${s}`;
+  const subject = rule("flow.commitFormat")
+    .replace("{key}", () => key)
+    .replace("{summary}", () => s);
   const author = (coAuthor ?? "").trim();
   if (!author) return subject;
   if (/[\r\n]/.test(author)) throw new Error("The co-author setting must be a single line.");
@@ -95,7 +106,11 @@ export interface PrBodyInput {
 
 /** Strips the `<KEY> #comment ` convention from a commit subject so the PR list reads naturally. */
 export function commitSubjectText(subject: string): string {
-  return subject.replace(/^[A-Z][A-Z0-9]{1,9}-\d+\s+#comment\s+/, "").trim();
+  const pattern = escaped(rule("flow.commitFormat"))
+    .replace(escaped("{key}"), "[A-Z][A-Z0-9]{1,9}-\\d+")
+    .replace(escaped("{summary}"), "(.*)")
+    .replace(/ /g, "\\s+");
+  return (new RegExp(`^${pattern}$`).exec(subject)?.[1] ?? subject).trim();
 }
 
 export function buildPrBody({ key, commits, tested, jiraUrl, footer }: PrBodyInput): string {
@@ -109,6 +124,7 @@ export function buildPrBody({ key, commits, tested, jiraUrl, footer }: PrBodyInp
 
 /** Promotion helper: which branch receives `branch` next in develop > qa > staging > release > master. */
 export function nextInChain(branch: string): string | null {
-  const i = PROMOTION_CHAIN.indexOf(branch);
-  return i >= 0 && i < PROMOTION_CHAIN.length - 1 ? PROMOTION_CHAIN[i + 1] : null;
+  const chain = promotionChain();
+  const i = chain.indexOf(branch);
+  return i >= 0 && i < chain.length - 1 ? chain[i + 1] : null;
 }

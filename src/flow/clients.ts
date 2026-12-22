@@ -11,7 +11,8 @@ import {
   mapReviews,
   mapTransitions
 } from "./mapping";
-import { BASE_BRANCH, isJiraKey, isProtectedBranch } from "./rules";
+import { baseBranch, isJiraKey, isProtectedBranch } from "./rules";
+import { limit } from "../limits";
 import type { PrInfo, RunInfo, TicketInfo, Transition } from "./types";
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -25,9 +26,16 @@ export class ApiError extends Error {
   }
 }
 
-async function request(f: FetchLike, url: string, init: RequestInit): Promise<unknown> {
-  const res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(20000) });
-  const text = await res.text();
+export async function request(f: FetchLike, url: string, init: RequestInit): Promise<unknown> {
+  const seconds = limit("flow.requestTimeoutSeconds");
+  let res, text;
+  try {
+    res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(seconds * 1000) });
+    text = await res.text();
+  } catch (e) {
+    if ((e as Error).name !== "TimeoutError") throw e;
+    throw new ApiError(`No answer after ${seconds} seconds (devtool.flow.requestTimeoutSeconds).`, 0);
+  }
   if (!res.ok) {
     if (res.status === 401 || res.status === 403)
       throw new ApiError(`Access denied (${res.status}). Check the saved token.`, res.status);
@@ -203,7 +211,7 @@ export class GitHubClient {
       title: p.title,
       body: p.body,
       head: p.head,
-      base: BASE_BRANCH
+      base: baseBranch()
     })) as { number?: number; html_url?: string };
     if (!raw.number || !raw.html_url) throw new Error("GitHub did not return a pull request.");
     return { number: raw.number, url: raw.html_url };

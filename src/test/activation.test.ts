@@ -13,7 +13,8 @@ const ALLOWED_STATIC = [
   "./tools/loader",
   "./state/",
   "./ui/",
-  "./flow/register"
+  "./flow/register",
+  "./limits" // a few plain values and no tool code
 ];
 
 function staticImports(file: string): string[] {
