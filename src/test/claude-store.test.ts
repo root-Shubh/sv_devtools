@@ -200,3 +200,18 @@ test("only MCP servers are taken from .claude.json, and it cannot be changed", (
     assert.throws(() => change(f, "user:.claude.json"), /cannot be changed/);
   }
 });
+
+test('"/" names come from enabled commands and skills that can be typed, and hold no file content', () => {
+  const { workspace, f } = temp();
+  const dir = path.join(workspace, ".claude");
+  put(path.join(dir, "commands", "front", "part.md"), "SECRET body\n");
+  put(path.join(dir, "skills", "folder", "SKILL.md"), "---\nname: named\ndescription: SECRET\n---\n");
+  put(path.join(dir, "skills", "hidden", "SKILL.md"), "---\nuser-invocable: false\n---\n");
+  put(path.join(dir, "disabled", "commands", "off.md"), "x\n");
+  put(path.join(f.userDir, "commands", "mine.md"), "x\n");
+  assert.deepEqual(store.slashNames(f), [
+    { name: "named", kind: "skill", scope: "project" },
+    { name: "front:part", kind: "command", scope: "project" },
+    { name: "mine", kind: "command", scope: "user" }
+  ]);
+});

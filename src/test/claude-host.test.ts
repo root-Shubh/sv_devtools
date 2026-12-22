@@ -12,13 +12,16 @@ const trashed: { fsPath: string; options: object }[] = [];
 let receive: (msg: object) => void = () => undefined;
 let answer: string | undefined;
 let asked = 0;
+const settings: Record<string, string> = {};
 
 const fake = {
   Uri: { joinPath: () => ({}), file: (fsPath: string) => ({ fsPath }) },
   ViewColumn: { Active: 1 },
   workspace: {
     workspaceFolders: [{ uri: { fsPath: path.join(root, "project") } }],
-    getConfiguration: () => ({ get: () => ({ CLAUDE_CONFIG_DIR: path.join(root, "user") }) }),
+    getConfiguration: () => ({
+      get: (key: string) => (key === "ai.env" ? { CLAUDE_CONFIG_DIR: path.join(root, "user") } : (settings[key] ?? ""))
+    }),
     onDidSaveTextDocument: () => ({ dispose: () => undefined }),
     fs: { delete: async (uri: { fsPath: string }, options: object) => void trashed.push({ ...uri, options }) }
   },
@@ -104,4 +107,15 @@ test("the page has a strict policy and never writes HTML from data", () => {
   assert.doesNotMatch(html, /innerHTML|insertAdjacentHTML|outerHTML =|document\.write/);
   const script = /<script nonce="abc">([\s\S]*)<\/script>/.exec(html)![1];
   assert.doesNotThrow(() => new Function(script));
+});
+
+test("devtool.claude.folder selects the user folder shown", async () => {
+  const chosen = path.join(root, "chosen");
+  fs.mkdirSync(path.join(chosen, "commands"), { recursive: true });
+  fs.writeFileSync(path.join(chosen, "commands", "from-setting.md"), "Do it.\n");
+  settings["claude.folder"] = chosen;
+  await send({ type: "refresh" });
+  settings["claude.folder"] = "";
+  const state = posted.find((m) => m.type === "state") as unknown as { data: { items: { id: string }[] } };
+  assert.ok(state.data.items.some((i) => i.id === "user:commands:on:from-setting"));
 });

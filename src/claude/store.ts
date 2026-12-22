@@ -98,6 +98,21 @@ export interface Item {
   /** The markdown file. */
   file: string;
   error?: string;
+  /** False for a skill or command that says it is not to be typed. */
+  invocable: boolean;
+}
+
+/** What can be typed after "/": the names of the enabled skills and commands. No file content is returned. */
+export function slashNames(f: Folders): { name: string; kind: "skill" | "command"; scope: Scope }[] {
+  const seen = new Set<string>();
+  return scanItems(f).flatMap((i) => {
+    if (!i.enabled || i.kind === "agents" || !i.invocable) return [];
+    // Claude Code names a command after its path, with ":" for folders, and a skill after its own "name".
+    const name = i.kind === "commands" ? i.rel.split("/").join(":") : i.name;
+    if (!/^[\w.:-]{1,100}$/.test(name) || seen.has(name)) return [];
+    seen.add(name);
+    return [{ name, kind: i.kind === "skills" ? ("skill" as const) : ("command" as const), scope: i.scope }];
+  });
 }
 
 const kindDir = (dir: string, kind: Kind, enabled: boolean) =>
@@ -141,7 +156,8 @@ function item(base: string, scope: Scope, kind: Kind, enabled: boolean, rel: str
     enabled,
     path: target,
     file,
-    error: found.error ?? md?.error
+    error: found.error ?? md?.error,
+    invocable: md?.invocable ?? true
   };
 }
 

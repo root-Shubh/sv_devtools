@@ -958,7 +958,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "markdownDescription": "Claude Code's folder, where past sessions are read from. Empty uses `CLAUDE_CONFIG_DIR`, else `~/.claude`. A chosen folder is also passed to Claude Code as `CLAUDE_CONFIG_DIR`."
+          "markdownDescription": "Claude Code's folder: past sessions, the chat's `/` suggestions and the Claude Folder page use it. Empty uses `CLAUDE_CONFIG_DIR`, else `~/.claude`. A chosen folder is also passed to Claude Code as `CLAUDE_CONFIG_DIR`."
         },
         "devtool.ai.claudePath": {
           "type": "string",
