@@ -38,7 +38,13 @@ class Node {
   replaceChildren() {
     this.children = [];
   }
-  setAttribute() {}
+  attributes: Record<string, string> = {};
+  setAttribute(name: string, value: string) {
+    this.attributes[name] = value;
+  }
+  getAttribute(name: string) {
+    return this.attributes[name];
+  }
   addEventListener() {}
   onkeydown?: () => void;
   querySelector() {
@@ -68,7 +74,7 @@ function page() {
   send({ type: "user", text: "What is this?" });
   const event = (e: object) => send({ type: "event", event: e });
   const say = (text: string) => event({ kind: "text", text });
-  return { log: byId.log, posted, send, event, say, script };
+  return { log: byId.log, button: (id: string) => byId[id], posted, send, event, say, script };
 }
 
 test("a reply is formatted: headings, tables, lists, bold and code", () => {
@@ -135,4 +141,24 @@ test("a notice about silence goes away when the agent answers or the run ends", 
   p.send({ type: "notice", message: "No response yet" });
   p.send({ type: "done", note: "Stopped." });
   assert.equal(notices(), 0);
+});
+
+test("verbose mode shows what was sent and received, as plain text", () => {
+  const p = page();
+  p.send({ type: "raw", part: "command", text: '"claude" "-p"\n' });
+  p.send({ type: "raw", part: "stdin", text: "**hi** <img>" });
+  p.send({ type: "raw", part: "stdout", text: '{"type":' });
+  p.send({ type: "raw", part: "stdout", text: '"system"}' });
+  p.send({ type: "raw", part: "exit", text: "exit code 0" });
+  const [sent, received] = p.log.all("pre").map((n) => n.textContent);
+  assert.equal(sent, '"claude" "-p"\n\n[stdin] **hi** <img>');
+  assert.equal(received, '{"type":"system"}\n[exit] exit code 0');
+  assert.equal(p.log.all("img").length, 0);
+});
+
+test("the verbose button reflects the saved choice", () => {
+  const p = page();
+  p.send({ type: "init", agents: [], verbose: true });
+  p.button("verbose").onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "verbose", on: false });
 });

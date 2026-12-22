@@ -107,3 +107,30 @@ test("silence is reported once, and anything shown ends the wait", async () => {
   assert.match(quietMessage("Claude Code", "ECONNREFUSED"), /Claude Code[\s\S]*devtool\.ai\.env[\s\S]*ECONNREFUSED/);
   assert.doesNotMatch(quietMessage("Claude Code", ""), /It reported/);
 });
+
+test("verbose reports the exact command, input, output and exit code, but no environment values", async () => {
+  const echo = script(
+    "echo.js",
+    `process.stdin.on("data", (d) => process.stdout.write("got " + d)).on("end", () => console.error("note"));`
+  );
+  const seen: Record<string, string> = {};
+  await runCli(
+    process.execPath,
+    [echo, "--flag"],
+    undefined,
+    "my request",
+    () => undefined,
+    new AbortController().signal,
+    { API_KEY: "s3cret-value" },
+    {
+      raw: (part, text) => (seen[part] = (seen[part] ?? "") + text)
+    }
+  );
+  assert.match(seen.command, /echo\.js"? "?--flag/);
+  assert.match(seen.command, /environment added \(values hidden\): API_KEY/);
+  assert.equal(seen.stdin, "my request");
+  assert.equal(seen.stdout, "got my request");
+  assert.match(seen.stderr, /note/);
+  assert.equal(seen.exit, "exit code 0");
+  assert.doesNotMatch(JSON.stringify(seen), /s3cret-value/);
+});

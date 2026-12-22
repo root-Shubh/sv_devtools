@@ -4,12 +4,17 @@ import * as path from "path";
 import { isSafePath } from "./agents";
 import { redact } from "./redact";
 
-/** What a caller may follow while the CLI runs. Neither receives the prompt. */
+/** The exact traffic with a CLI, for verbose mode. */
+export type RawPart = "command" | "stdin" | "stdout" | "stderr" | "exit";
+
+/** What a caller may follow while the CLI runs. Only `raw` receives the prompt. */
 export interface RunWatch {
   /** The command, how it ended and what it printed as errors, for an output channel. */
   log?: (line: string) => void;
   /** The end of the error output so far, each time it grows. */
   stderr?: (soFar: string) => void;
+  /** Everything sent and received, unchanged. Environment variables appear by name only. */
+  raw?: (part: RawPart, text: string) => void;
 }
 
 // Some CLIs repeat the request in their errors, and errors can quote a key.
@@ -59,6 +64,12 @@ export function runCli(
     }
     const quote = (a: string) => (windows ? `"${a}"` : a);
     watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
+    const line = [quote(executable), ...args.map(quote)].join(" ");
+    const added = Object.keys(env).join(", ");
+    watch.raw?.(
+      "command",
+      `${line}\nfolder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `\nenvironment added (values hidden): ${added}` : ""}\n`
+    );
     const child = spawn(quote(executable), args.map(quote), {
       cwd,
       shell: windows,
@@ -68,18 +79,24 @@ export function runCli(
     const stop = () => {
       killTree(child);
       watch.log?.("Stopped before it finished.");
+      watch.raw?.("exit", "stopped before it finished");
       reject(aborted());
     };
     signal.addEventListener("abort", stop, { once: true });
     let errors = "";
-    child.stdout.setEncoding("utf8").on("data", onText);
+    child.stdout.setEncoding("utf8").on("data", (d: string) => {
+      watch.raw?.("stdout", d);
+      onText(d);
+    });
     child.stderr.setEncoding("utf8").on("data", (d: string) => {
+      watch.raw?.("stderr", d);
       errors = (errors + d).slice(-2000);
       watch.stderr?.(safeErrors(errors, prompt));
     });
     child.on("error", (e: NodeJS.ErrnoException) => {
       signal.removeEventListener("abort", stop);
       watch.log?.(`Could not start: ${e.code ?? e.message}`);
+      watch.raw?.("exit", `could not start: ${e.message}`);
       reject(
         e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
       );
@@ -87,12 +104,14 @@ export function runCli(
     child.on("close", (code) => {
       signal.removeEventListener("abort", stop);
       if (signal.aborted) return;
+      watch.raw?.("exit", `exit code ${code}`);
       const said = safeErrors(errors, prompt);
       watch.log?.(`Exited with code ${code}.${said ? `\n${said}` : ""}`);
       if (code === 0) resolve();
       else reject(new Error(errors.trim() || `${executable} exited with code ${code}`));
     });
     child.stdin.on("error", () => undefined); // the process may exit before reading; "close" reports it
+    watch.raw?.("stdin", prompt);
     child.stdin.end(prompt);
   });
 }

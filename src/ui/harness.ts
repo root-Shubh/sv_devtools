@@ -16,6 +16,7 @@ import {
   terminalCommand
 } from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
+import type { RawPart } from "../ai/runCli";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
 import { QUIET_MS, quietMessage, watchQuiet } from "../ai/quiet";
@@ -183,6 +184,7 @@ interface ChatMessage {
   context?: string[];
   mode?: Mode;
   file?: string;
+  on?: boolean;
 }
 
 // One conversation shown in any number of places: the sidebar and a popped-out window.
@@ -217,6 +219,9 @@ class ChatView implements vscode.WebviewViewProvider {
   }
 
   private fullConfirmed = false;
+  private get verbose(): boolean {
+    return this.context.globalState.get<boolean>("devtool.ai.verbose", false);
+  }
   private output: vscode.LogOutputChannel | undefined;
 
   private log(line: string): void {
@@ -310,12 +315,16 @@ class ChatView implements vscode.WebviewViewProvider {
         await webview.postMessage({
           type: "init",
           agent: agentById(this.context.globalState.get<string>("devtool.ai.agent", "claude")).id,
-          agents: this.agentList()
+          agents: this.agentList(),
+          verbose: this.verbose
         });
         for (const message of this.transcript) await webview.postMessage(message);
         this.surfaces.add(webview);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
+      } else if (m.type === "verbose") {
+        await this.context.globalState.update("devtool.ai.verbose", m.on === true);
+        for (const surface of this.surfaces) void surface.postMessage({ type: "verbose", on: m.on === true });
       } else if (m.type === "configure") {
         await configureAgents();
       } else if (m.type === "popout") {
@@ -397,7 +406,15 @@ class ChatView implements vscode.WebviewViewProvider {
     let answer = "";
     let errors = "";
     let heard: () => void = () => undefined;
-    const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar) };
+    // Verbose mode shows the traffic in the chat and keeps a copy under Output > Dev Chat.
+    const raw = this.verbose
+      ? (part: RawPart, text: string) => {
+          if (this.abort !== abort) return;
+          this.log(`[${part}] ${text}`);
+          this.emit({ type: "raw", part, text });
+        }
+      : undefined;
+    const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar), raw };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
       heard();
@@ -421,7 +438,8 @@ class ChatView implements vscode.WebviewViewProvider {
         await streamApi(
           { provider, model, apiKey, baseUrl, prompt },
           (t) => handle({ kind: "text", text: t }),
-          abort.signal
+          abort.signal,
+          raw
         );
       } else {
         const { runCli } = await import("../ai/runCli");
@@ -438,6 +456,7 @@ class ChatView implements vscode.WebviewViewProvider {
             await fs.mkdir(dir, { recursive: true });
             promptFile = this.host.storagePath("context", `prompt-${Date.now()}.md`);
             await fs.writeFile(promptFile, prompt, { encoding: "utf8", mode: 0o600 });
+            raw?.("stdin", `(written to ${promptFile})\n${prompt}`);
           }
           const parser = createParser(def.output);
           const onData = (chunk: string) => parser.push(chunk).forEach(handle);
