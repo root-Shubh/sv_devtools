@@ -528,6 +528,12 @@
         "command": "devtool.conn.requirements",
         "title": "Connection Requirements",
         "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.claude.manage",
+        "title": "Manage Claude Folder (Skills, Agents, Settings)",
+        "icon": "$(library)",
+        "category": "Dev Tool"
       }
     ],
     "menus": {
@@ -571,6 +577,11 @@
           "command": "devtool.ai.configure",
           "when": "view == devtool.chat",
           "group": "navigation"
+        },
+        {
+          "command": "devtool.claude.manage",
+          "when": "view == devtool.tools",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [

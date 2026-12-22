@@ -143,6 +143,19 @@ If a program is somewhere Dev Tool does not look, press **Locate...** on its car
 
 `devtool.ssh.command` is a template with the placeholders `{target}` (`user@host`), `{host}`, `{user}`, `{port}` and `{key}`. Text in square brackets is left out when a value inside it is empty. For example `plink -ssh [-P {port}] [-i {key}] {target}`. The agents' `ssh_run` tool still uses OpenSSH, so it needs `ssh` even when you connect with another client.
 
+## Claude folder
+
+Run **Dev Tool: Manage Claude Folder** (the library button on the Tools view) to see what is in `.claude`, for the open project and for you (`~/.claude`, or `CLAUDE_CONFIG_DIR`, also when set in `devtool.ai.env`). The tabs are **Skills**, **Agents**, **Commands** and **Settings**; type in **Filter** to narrow them.
+
+- **Create:** **+ New** writes a skill (`skills/<name>/SKILL.md`), agent (`agents/<name>.md`) or command (`commands/<name>.md`) from a template and opens it. New Claude sessions pick it up. Names are lower-case letters, digits and hyphens.
+- **Open and edit:** **Open** shows the file in the editor. **Edit** changes it on the page; a save that would leave broken frontmatter or JSON is refused and the file stays as it was.
+- **Disable and Enable:** Disable moves the item to `.claude/disabled/`, where Claude Code does not look, and Enable moves it back. Nothing in it changes. In a shared project this shows up in Git.
+- **Delete:** asks first, then moves the file (for a skill, its folder) to the trash.
+- **Invalid files** are marked with the reason and are never changed for you.
+- **Settings** lists permissions, hooks, environment variable names and MCP servers from `settings.json`, `settings.local.json`, `.mcp.json` and (read only, MCP servers only) `.claude.json`. Secret values are masked. A file that holds secrets can only be edited in the editor. The masking of secrets written inside commands is best effort, so check before sharing your screen.
+
+Links that lead outside a `.claude` folder are listed but not read or changed. Plugin and organisation-managed items are not shown.
+
 ## Cron
 
 Open **Cron** in the Toolbox. Choose a common schedule or set each field (**Every**, **Every N**, **From a range**, **Chosen**), or paste an expression into the box at the top to fill the controls. The result explains it and lists the next five run times in local time. Rules the controls cannot show, such as `1-10/2`, stay as typed.
