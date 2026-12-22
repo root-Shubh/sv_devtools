@@ -1,5 +1,6 @@
 // "Dev Tool: Set Up Chat Agents": point each agent at its program, change its arguments, add your own agent,
 // and test it, all without editing settings.json. Everything is saved to Settings, in the user's own scope.
+import { limit } from "../limits";
 import * as vscode from "vscode";
 import {
   CustomAgent,
@@ -38,11 +39,13 @@ async function test(agent: Agent): Promise<void> {
     const command = agentCommand(agent);
     const { runCli } = await import("../ai/runCli");
     let out = "";
-    const signal = AbortSignal.timeout(15000);
+    const signal = AbortSignal.timeout(limit("ai.checkTimeoutSeconds") * 1000);
     await runCli(command, ["--version"], agentCwd(agent), "", (t) => (out += t), signal, agentEnv(agent));
     void vscode.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
   } catch (e) {
-    fail(e);
+    const late = (e as Error).name === "AbortError";
+    const seconds = limit("ai.checkTimeoutSeconds");
+    fail(late ? new Error(`No answer after ${seconds} seconds (devtool.ai.checkTimeoutSeconds).`) : e);
   }
 }
 

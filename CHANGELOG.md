@@ -2,6 +2,18 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-22
+
+### Added
+
+- **Configurable timeouts and limits:** the chat's silence notice and an optional run limit, agent tools, Dev Flow requests and git, the API Client, terminal capture, attachments and the code index. Defaults are unchanged.
+- **Configurable workflow rules:** protected branches, base branch, promotion chain, and branch and commit formats.
+
+### Changed
+
+- **Verbose mode is readable.** One collapsed entry per event with time, type and summary, instead of one block of raw text. Errors, retries, failed hooks and error output are marked, with an **Errors only** filter and a **Copy** button on each entry.
+- Likely secrets are now masked in verbose mode, on screen and in **Output → Dev Chat**.
+
 ## [1.0.4] - 2026-12-22
 
 ### Fixed

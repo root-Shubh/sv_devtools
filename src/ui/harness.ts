@@ -17,9 +17,11 @@ import {
 } from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
 import type { RawPart } from "../ai/runCli";
+import { limit } from "../limits";
+import { Traffic, TrafficEntry } from "../ai/traffic";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
-import { QUIET_MS, quietMessage, watchQuiet } from "../ai/quiet";
+import { quietMessage, watchQuiet } from "../ai/quiet";
 import { Issue, TerminalMonitor, Run, Session } from "../terminal/monitor";
 import { analyse } from "../terminal/analyse";
 import { Connections } from "./connections";
@@ -304,6 +306,11 @@ class ChatView implements vscode.WebviewViewProvider {
 
   private emit(message: object): void {
     this.transcript.push(message);
+    // Verbose entries have their own limit, so that a long run does not push the conversation out.
+    const isRaw = (m: object) => (m as { type?: string }).type === "raw";
+    if (isRaw(message) && this.transcript.filter(isRaw).length > 500) {
+      this.transcript.splice(this.transcript.findIndex(isRaw), 1);
+    }
     if (this.transcript.length > 2000) this.transcript.splice(0, 500);
     for (const surface of this.surfaces) void surface.postMessage(message);
   }
@@ -407,13 +414,15 @@ class ChatView implements vscode.WebviewViewProvider {
     let errors = "";
     let heard: () => void = () => undefined;
     // Verbose mode shows the traffic in the chat and keeps a copy under Output > Dev Chat.
-    const raw = this.verbose
-      ? (part: RawPart, text: string) => {
-          if (this.abort !== abort) return;
-          this.log(`[${part}] ${text}`);
-          this.emit({ type: "raw", part, text });
-        }
-      : undefined;
+    const traffic = this.verbose ? new Traffic() : undefined;
+    const show = (entries: TrafficEntry[]) => {
+      if (this.abort !== abort) return;
+      for (const entry of entries) {
+        this.log(`[${entry.part}] ${entry.full ?? entry.body}`);
+        this.emit({ type: "raw", entry });
+      }
+    };
+    const raw = traffic ? (part: RawPart, text: string) => show(traffic.push(part, text)) : undefined;
     const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar), raw };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
@@ -421,10 +430,11 @@ class ChatView implements vscode.WebviewViewProvider {
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
+    const quietSeconds = limit("ai.quietSeconds");
     const quiet = () => {
       if (this.abort !== abort || abort.signal.aborted) return;
-      this.log(`Nothing from ${agent.label} after ${QUIET_MS / 1000} seconds.`);
-      this.emit({ type: "notice", message: quietMessage(agent.label, errors) });
+      this.log(`Nothing from ${agent.label} after ${quietSeconds} seconds.`);
+      this.emit({ type: "notice", message: quietMessage(agent.label, errors, quietSeconds) });
     };
     const run = async () => {
       const prompt = buildPrompt(request, [...(await collect(kinds, this.monitor)), ...extra], referenceFolders());
@@ -476,19 +486,31 @@ class ChatView implements vscode.WebviewViewProvider {
         }
       }
     };
+    const runSeconds = limit("ai.runTimeoutSeconds");
+    let outOfTime = false;
+    const deadline = runSeconds
+      ? setTimeout(() => {
+          outOfTime = true;
+          abort.abort();
+        }, runSeconds * 1000)
+      : undefined;
     try {
-      await watchQuiet(QUIET_MS, quiet, (stopWaiting) => {
+      await watchQuiet(quietSeconds * 1000, quiet, (stopWaiting) => {
         heard = stopWaiting;
         return run();
       });
+      show(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
       this.history.push(`User: ${text}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
+      show(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
-      if (abort.signal.aborted) this.emit({ type: "done", note: "Stopped." });
+      const late = `Stopped after ${runSeconds} seconds (devtool.ai.runTimeoutSeconds).`;
+      if (abort.signal.aborted) this.emit({ type: "done", note: outOfTime ? late : "Stopped." });
       else throw err;
     } finally {
+      clearTimeout(deadline);
       if (this.abort === abort) this.busy = false;
     }
   }

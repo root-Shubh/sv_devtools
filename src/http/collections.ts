@@ -8,7 +8,7 @@ import {
   AuthSpec,
   BodySpec,
   CollectionItem,
-  DEFAULT_TIMEOUT_MS,
+  defaultTimeoutMs,
   emptyRequest,
   Environment,
   KV,
@@ -108,7 +108,7 @@ export function sanitizeSpec(v: unknown, errors: string[], where: string): Reque
   const timeout =
     typeof o.timeoutMs === "number" && o.timeoutMs >= 100 && o.timeoutMs <= 600000
       ? Math.round(o.timeoutMs)
-      : DEFAULT_TIMEOUT_MS;
+      : defaultTimeoutMs();
   return {
     ...base,
     name: v.name ? str(v.name, 200) : undefined,
