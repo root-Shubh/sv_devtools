@@ -12,6 +12,9 @@ import {
   safeArgs
 } from "../ai/agents";
 import { commandFor, expandPath, Located, locate } from "../ai/locate";
+import * as os from "os";
+import * as path from "path";
+import { resolveClaudeFolder, samePath } from "../ai/history";
 import { locateEnv } from "./programs";
 
 export interface Agent {
@@ -83,7 +86,20 @@ export function agentEnv(agent: Agent): Record<string, string> {
     }
     env[name] = value;
   }
+  // A chosen Claude Code folder is passed on, so that its sessions can be continued and new ones are kept there.
+  // The folder Claude Code would use by itself is not: setting it also moves where it looks for its settings.
+  const chosen = agent.cli === "claude" ? claudeConfigSetting() : undefined;
+  if (chosen) {
+    const own = env.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");
+    if (!samePath(chosen, own)) env.CLAUDE_CONFIG_DIR = chosen;
+  }
   return env;
+}
+
+/** The folder devtool.claude.folder points at, or undefined when it is not set. */
+export function claudeConfigSetting(): string | undefined {
+  const value = config().get<string>("claude.folder", "");
+  return value.trim() ? resolveClaudeFolder(expandPath(value, locateEnv(), workspace()), {}, os.homedir()) : undefined;
 }
 
 /** The folder an agent runs in: its own setting, then devtool.ai.cwd, then the first open folder. */

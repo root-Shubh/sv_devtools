@@ -954,6 +954,12 @@
           "scope": "machine",
           "description": "What the agent may do when you press Fix with Dev Chat on a terminal error. It never uses Full access."
         },
+        "devtool.claude.folder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Claude Code's folder, where past sessions are read from. Empty uses `CLAUDE_CONFIG_DIR`, else `~/.claude`. A chosen folder is also passed to Claude Code as `CLAUDE_CONFIG_DIR`."
+        },
         "devtool.ai.claudePath": {
           "type": "string",
           "default": "",

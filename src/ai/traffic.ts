@@ -126,7 +126,7 @@ export class Traffic {
   private readonly pending: Partial<Record<RawPart, string>> = {};
   constructor(private readonly clock: () => string = () => new Date().toTimeString().slice(0, 8)) {}
 
-  push(part: RawPart, text: string): TrafficEntry[] {
+  push(part: RawPart, text: string, repeatInit = false): TrafficEntry[] {
     if (part !== "stdout" && part !== "stderr") {
       // Whatever was still waiting for its end of line came before this.
       const before = part === "exit" ? this.flush() : [];
@@ -139,7 +139,9 @@ export class Traffic {
       rest = "";
     }
     this.pending[part] = rest;
-    return lines.filter((l) => l.trim()).map((l) => entry(part, l.replace(/\r$/, ""), this.clock()));
+    const entries = lines.filter((l) => l.trim()).map((l) => entry(part, l.replace(/\r$/, ""), this.clock()));
+    // A CLI that stays running repeats its start-up event for every message. The session did not start again.
+    return repeatInit ? entries.map((e) => (e.kind === "init" ? { ...e, kind: "turn" } : e)) : entries;
   }
 
   flush(): TrafficEntry[] {

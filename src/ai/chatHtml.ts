@@ -101,6 +101,18 @@ export function buildChatHtml(nonce: string): string {
   .map .edit circle { fill:var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   .map text { fill:var(--vscode-foreground); font-size:11px; }
   .map g[role="button"] { cursor:pointer; }
+  [hidden] { display:none !important; }
+  #past { flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; padding:8px 10px; }
+  #past input { width:100%; padding:4px 8px; border-radius:6px; font:inherit; color:var(--vscode-input-foreground);
+    background:var(--vscode-input-background); border:1px solid var(--vscode-input-border, var(--vscode-panel-border)); }
+  #past-list { flex:1; overflow:auto; }
+  .session { display:block; width:100%; margin:0 0 4px; padding:6px 8px; text-align:left; background:transparent;
+    color:var(--vscode-foreground); border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+  .session:hover { background:var(--vscode-list-hoverBackground); }
+  .session span, .session small { display:block; overflow-wrap:anywhere; }
+  .banner { margin:0 0 10px; text-align:center; overflow-wrap:anywhere; color:var(--vscode-descriptionForeground); }
+  .banner.locked { color:var(--vscode-errorForeground); }
+  .earlier { display:block; margin:0 auto 10px; }
 </style>
 </head>
 <body>
@@ -120,13 +132,23 @@ export function buildChatHtml(nonce: string): string {
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
   <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
+  <button id="past-button" class="chip" aria-pressed="false" title="Past Claude Code sessions">History</button>
   <button id="clear">New</button>
 </header>
 <div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-setup">Set up</button></div>
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
-<footer>
+<div id="past" hidden>
+  <input id="past-query" type="search" placeholder="Search messages" aria-label="Search past sessions">
+  <div class="row">
+    <button id="past-all" class="chip" aria-pressed="false">All projects</button>
+    <button id="past-folder" class="chip">Choose folder</button>
+  </div>
+  <small id="past-status" role="status"></small>
+  <div id="past-list"></div>
+</div>
+<footer id="composer">
   <div class="box">
     <div class="chips">
       <button class="chip" data-context="terminal" aria-pressed="false">Terminal</button>
@@ -150,7 +172,7 @@ ${MARKDOWN_SCRIPT}
   const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
   // One "turn" is the current reply: text and tool steps, in the order they arrive.
-  let turn, busy = false;
+  let turn, busy = false, locked = false;
   const context = () => chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.context);
   const make = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -166,7 +188,7 @@ ${MARKDOWN_SCRIPT}
   };
   const scroll = () => (log.scrollTop = log.scrollHeight);
   function add(el) { log.querySelector(".empty")?.remove(); log.appendChild(el); scroll(); return el; }
-  function setBusy(value) { busy = value; $("send").disabled = value; $("stop").disabled = !value; }
+  function setBusy(value) { busy = value; $("send").disabled = value || locked; $("stop").disabled = !value; }
 
   const openFile = (file) => vscode.postMessage({ type: "open", file });
   // The tool's name stands out from what it was given.
@@ -237,7 +259,7 @@ ${MARKDOWN_SCRIPT}
       add(make("div", "msg error", e.message));
       turn.said = true;
     }
-    log.appendChild(turn.wait); // stays at the end while the agent works
+    if (turn.wait) log.appendChild(turn.wait); // stays at the end while the agent works
     scroll();
   }
 
@@ -279,7 +301,7 @@ ${MARKDOWN_SCRIPT}
   function finish(note, review) {
     if (!turn) return;
     clearNotice();
-    turn.wait.remove();
+    turn.wait?.remove();
     turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
     if (turn.card) add(turn.card);
     if (note || (!turn.said && !turn.steps.size)) add(make("div", "msg agent", note || "No output."));
@@ -292,7 +314,7 @@ ${MARKDOWN_SCRIPT}
 
   function send() {
     const text = input.value.trim();
-    if (!text || busy) return;
+    if (!text || busy || locked) return;
     setBusy(true);
     vscode.postMessage({ type: "send", text, agent: agent.value, mode: mode.value, context: context() });
     input.value = "";
@@ -308,6 +330,102 @@ ${MARKDOWN_SCRIPT}
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
     input.value = "";
   };
+  // Past sessions. The extension reads them; the page only names one it was given.
+  let asked = 0, typing;
+  const pastOpen = () => $("past-button").getAttribute("aria-pressed") === "true";
+  function showPast(on) {
+    $("past-button").setAttribute("aria-pressed", String(on));
+    $("past").hidden = !on;
+    log.hidden = on;
+    $("composer").hidden = on;
+    if (on) {
+      askSessions();
+      $("past-query").focus();
+    } else {
+      clearTimeout(typing);
+      vscode.postMessage({ type: "historyClose" });
+    }
+  }
+  function askSessions() {
+    clearTimeout(typing);
+    const all = $("past-all").getAttribute("aria-pressed") === "true";
+    vscode.postMessage({ type: "history", seq: ++asked, query: $("past-query").value || "", all });
+  }
+  function sessionRow(s) {
+    const row = make("button", "session");
+    row.title = s.cwd;
+    const facts = [new Date(s.modified).toLocaleString(), s.count + (s.count === 1 ? " message" : " messages")];
+    if (s.project) facts.push(s.project);
+    row.append(make("span", "", s.title), make("small", "", facts.join(" · ")));
+    if (s.snippet) row.append(make("small", "snippet", s.snippet));
+    row.onclick = () => {
+      showPast(false);
+      vscode.postMessage({ type: "openSession", id: s.id });
+    };
+    return row;
+  }
+  let listed = 0;
+  function onSessions(data) {
+    if (data.seq !== asked) return;
+    const list = $("past-list");
+    if (data.reset) {
+      list.textContent = "";
+      listed = 0;
+    }
+    data.rows.forEach((s) => list.appendChild(sessionRow(s)));
+    listed += data.rows.length;
+    $("past-folder").title = data.folder;
+    let status = data.note;
+    if (!data.done) status = "Reading sessions... " + data.looked + " of " + data.total;
+    else if (!listed) {
+      status = $("past-query").value ? "No session has all of these words." : "No sessions found in " + data.folder + ". Use Choose folder to pick your .claude folder.";
+      if (!data.all) status += " All projects is off.";
+    }
+    $("past-status").textContent = status;
+  }
+  $("past-button").onclick = () => showPast(!pastOpen());
+  $("past-query").oninput = () => { clearTimeout(typing); typing = setTimeout(askSessions, 250); };
+  $("past-query").onkeydown = (e) => { if (e.key === "Escape") showPast(false); };
+  $("past-all").onclick = () => {
+    $("past-all").setAttribute("aria-pressed", String($("past-all").getAttribute("aria-pressed") !== "true"));
+    askSessions();
+  };
+  $("past-folder").onclick = () => vscode.postMessage({ type: "chooseFolder" });
+
+  // Draws a past conversation the way it looked when it happened.
+  function onHistory(data) {
+    const fromEnd = log.scrollHeight - log.scrollTop;
+    const again = !!log.querySelector(".banner");
+    log.textContent = "";
+    turn = undefined;
+    locked = !!data.readOnly;
+    setBusy(false);
+    add(make("div", "banner", data.title + (data.cwd ? " · " + data.cwd : "")));
+    if (data.readOnly) add(make("div", "banner locked", data.readOnly));
+    if (data.earlier) {
+      const more = add(make("button", "earlier", "Show earlier"));
+      more.onclick = () => vscode.postMessage({ type: "earlier" });
+    }
+    const end = () => {
+      if (turn) finish();
+    };
+    const start = () => ({ steps: new Map(), files: new Map(), said: true });
+    data.items.forEach((item) => {
+      if (item.user !== undefined) {
+        end();
+        add(make("div", "msg you", item.user));
+        turn = start();
+      } else {
+        turn = turn || start();
+        onEvent(item.event);
+      }
+    });
+    end();
+    // Show earlier keeps the place; a conversation just opened starts at its end.
+    if (again && data.keep) log.scrollTop = log.scrollHeight - fromEnd;
+    else scroll();
+  }
+
   // The list comes from the extension: the built-in agents plus any the person defined in Settings.
   let agentList = [];
   function showAgents(list, selected) {
@@ -336,7 +454,10 @@ ${MARKDOWN_SCRIPT}
   });
   window.addEventListener("message", ({ data }) => {
     if (data.type === "init") showAgents(data.agents, data.agent);
-    if (data.type === "agents") showAgents(data.agents);
+    if (data.type === "agents") showAgents(data.agents, data.selected);
+    if (data.type === "sessions") onSessions(data);
+    if (data.type === "folderChanged" && pastOpen()) askSessions();
+    if (data.type === "history") onHistory(data);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       turn = { steps: new Map(), files: new Map() };
@@ -353,7 +474,7 @@ ${MARKDOWN_SCRIPT}
     }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
     if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
-    if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
+    if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; locked = false; setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });
 </script>
