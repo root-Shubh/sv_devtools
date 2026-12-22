@@ -906,8 +906,8 @@ var init_toTs = __esm({
         for (const v of others) parts.push(this.typeOf(v, hint));
         return unionOf(parts);
       }
-      objectType(obj2, hint) {
-        return this.mergedObjectType([obj2], hint);
+      objectType(obj3, hint) {
+        return this.mergedObjectType([obj3], hint);
       }
       mergedObjectType(objects2, hint) {
         const name = this.uniqueName(pascal(hint));
@@ -2466,12 +2466,12 @@ function inlineValue(v, path7, depth) {
   }
   return scalar(v, path7);
 }
-function emitTable(obj2, path7, out, depth) {
+function emitTable(obj3, path7, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
   const arrays = [];
-  for (const [k, v] of Object.entries(obj2)) {
+  for (const [k, v] of Object.entries(obj3)) {
     if (isObj(v)) tables.push([k, v]);
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
@@ -2612,10 +2612,10 @@ var init_toml = __esm({
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
-            const arr2 = cur[key];
-            if (!Array.isArray(arr2)) this.err(`"${path7.join(".")}" is already defined and is not an array of tables`);
+            const arr3 = cur[key];
+            if (!Array.isArray(arr3)) this.err(`"${path7.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
-            arr2.push(fresh);
+            arr3.push(fresh);
             return fresh;
           }
           if (existing === void 0) {
@@ -3474,12 +3474,12 @@ function oklabToRgbRaw(lab2) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
   ];
-  const enc4 = (x) => {
+  const enc5 = (x) => {
     const sign = x < 0 ? -1 : 1;
     const a = Math.abs(x);
     return sign * 255 * (a <= 31308e-7 ? 12.92 * a : 1.055 * Math.pow(a, 1 / 2.4) - 0.055);
   };
-  return { r: enc4(lin[0]), g: enc4(lin[1]), b: enc4(lin[2]) };
+  return { r: enc5(lin[0]), g: enc5(lin[1]), b: enc5(lin[2]) };
 }
 function oklabToRgb(lab2) {
   const x = oklabToRgbRaw(lab2);
@@ -8088,19 +8088,6 @@ var init_codeMap = __esm({
 });
 
 // src/flow/mapping.ts
-var mapping_exports = {};
-__export(mapping_exports, {
-  checkStateOf: () => checkStateOf,
-  mapCheckRuns: () => mapCheckRuns,
-  mapCompareAhead: () => mapCompareAhead,
-  mapJiraIssue: () => mapJiraIssue,
-  mapLatestRun: () => mapLatestRun,
-  mapPr: () => mapPr,
-  mapReviews: () => mapReviews,
-  mapTransitions: () => mapTransitions,
-  overallChecks: () => overallChecks,
-  parseGitHubRemote: () => parseGitHubRemote
-});
 function mapJiraIssue(raw, baseUrl) {
   const issue = obj(raw);
   const fields = obj(issue.fields);
@@ -8436,6 +8423,235 @@ var init_clients = __esm({
   }
 });
 
+// src/flow/gitlabMapping.ts
+function pipelineState(status) {
+  switch (status) {
+    case "success":
+      return "success";
+    case "skipped":
+    case "manual":
+      return "neutral";
+    case "failed":
+    case "canceled":
+      return "failure";
+    default:
+      return "pending";
+  }
+}
+function mapPipelineJobs(raw) {
+  return arr2(raw).map((j) => {
+    const job = obj2(j);
+    const state4 = pipelineState(str2(job.status));
+    return { name: str2(job.name, "job"), state: state4 === "failure" && job.allow_failure === true ? "neutral" : state4 };
+  });
+}
+function mapMergeRequest(raw, checks, approvals) {
+  const mr = obj2(raw);
+  const detail = str2(mr.detailed_merge_status);
+  let state4 = "open";
+  if (mr.state === "merged") state4 = "merged";
+  else if (mr.state === "closed") state4 = "closed";
+  else if (mr.draft === true) state4 = "draft";
+  let review = arr2(obj2(approvals).approved_by).length ? "approved" : "none";
+  if (detail === "requested_changes") review = "changes_requested";
+  const pipeline = str2(obj2(mr.head_pipeline).status);
+  return {
+    number: Number(mr.iid) || 0,
+    title: str2(mr.title),
+    url: str2(mr.web_url),
+    state: state4,
+    sha: str2(mr.sha),
+    mergeable: detail ? MERGE_STATE[detail] ?? "blocked" : "unknown",
+    review,
+    checks,
+    checksOverall: checks.length || !pipeline ? overallChecks(checks) : pipelineState(pipeline)
+  };
+}
+function mapPipeline(raw) {
+  const run21 = obj2(arr2(raw)[0]);
+  if (!run21.id) return null;
+  return {
+    name: str2(run21.name) || `pipeline ${Number(run21.id)}`,
+    conclusion: pipelineState(str2(run21.status)),
+    url: str2(run21.web_url)
+  };
+}
+function mapCompareCommits(raw) {
+  const commits = obj2(raw).commits;
+  return Array.isArray(commits) ? commits.length : null;
+}
+var obj2, str2, arr2, MERGE_STATE;
+var init_gitlabMapping = __esm({
+  "src/flow/gitlabMapping.ts"() {
+    "use strict";
+    init_mapping();
+    obj2 = (v) => v && typeof v === "object" ? v : {};
+    str2 = (v, fallback = "") => typeof v === "string" ? v : fallback;
+    arr2 = (v) => Array.isArray(v) ? v : [];
+    MERGE_STATE = {
+      mergeable: "clean",
+      need_rebase: "behind",
+      conflict: "dirty",
+      draft_status: "draft",
+      ci_must_pass: "unstable",
+      ci_still_running: "unstable",
+      checking: "unknown",
+      unchecked: "unknown",
+      preparing: "unknown",
+      not_open: "unknown"
+    };
+  }
+});
+
+// src/flow/gitlab.ts
+var enc3, GitLabClient;
+var init_gitlab = __esm({
+  "src/flow/gitlab.ts"() {
+    "use strict";
+    init_clients();
+    init_gitlabMapping();
+    init_rules();
+    enc3 = encodeURIComponent;
+    GitLabClient = class {
+      f;
+      base;
+      headers;
+      constructor(o) {
+        this.f = o.fetch ?? fetch;
+        this.base = `${o.baseUrl.replace(/\/+$/, "")}/api/v4`;
+        this.headers = { "private-token": o.token, accept: "application/json", "content-type": "application/json" };
+      }
+      call(method, path7, body) {
+        return request(this.f, `${this.base}${path7}`, {
+          method,
+          headers: this.headers,
+          body: body === void 0 ? void 0 : JSON.stringify(body)
+        });
+      }
+      project(owner, name) {
+        const parts = [...owner.split("/"), name];
+        if (parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) throw new Error("Invalid project path.");
+        return `/projects/${enc3(parts.join("/"))}`;
+      }
+      /** The newest merge request from `branch` (open ones first), with its pipeline jobs and approvals. */
+      async findPr(owner, name, branch) {
+        const p = this.project(owner, name);
+        const list = await this.call(
+          "GET",
+          `${p}/merge_requests?state=all&order_by=created_at&per_page=20&source_branch=${enc3(branch)}`
+        );
+        const own = (Array.isArray(list) ? list : []).filter((m) => m.source_project_id === m.target_project_id);
+        const hit = own.find((m) => m.state === "opened") ?? own[0];
+        if (!hit?.iid) return null;
+        const raw = await this.call("GET", `${p}/merge_requests/${Number(hit.iid)}`);
+        const pipeline = Number(raw.head_pipeline?.id) || 0;
+        const [jobs, approvals] = await Promise.all([
+          pipeline ? this.call("GET", `${p}/pipelines/${pipeline}/jobs?per_page=100`) : Promise.resolve([]),
+          // Some GitLab plans and roles cannot read approvals; the rest of the merge request still shows.
+          this.call("GET", `${p}/merge_requests/${Number(hit.iid)}/approvals`).catch((e) => {
+            if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return {};
+            throw e;
+          })
+        ]);
+        return mapMergeRequest(raw, mapPipelineJobs(jobs), approvals);
+      }
+      async latestRun(owner, name, branch) {
+        return mapPipeline(await this.call("GET", `${this.project(owner, name)}/pipelines?per_page=1&ref=${enc3(branch)}`));
+      }
+      /** Commits on `head` that `base` does not have. Null when either branch is missing. */
+      async compareAhead(owner, name, base, head) {
+        try {
+          return mapCompareCommits(
+            await this.call("GET", `${this.project(owner, name)}/repository/compare?from=${enc3(base)}&to=${enc3(head)}`)
+          );
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        }
+      }
+      /** Opens a merge request into develop. A protected branch can never be the source. */
+      async createPr(owner, name, p) {
+        if (isProtectedBranch(p.head))
+          throw new Error(`Refusing to open a merge request from protected branch "${p.head}".`);
+        const raw = await this.call("POST", `${this.project(owner, name)}/merge_requests`, {
+          title: p.title,
+          description: p.body,
+          source_branch: p.head,
+          target_branch: BASE_BRANCH
+        });
+        if (!raw.iid || !raw.web_url) throw new Error("GitLab did not return a merge request.");
+        return { number: raw.iid, url: raw.web_url };
+      }
+    };
+  }
+});
+
+// src/flow/provider.ts
+function server(url) {
+  try {
+    const u = new URL(url.trim() || DEFAULT_GITLAB_URL);
+    return u.protocol === "https:" ? u : null;
+  } catch {
+    return null;
+  }
+}
+function parseGitLabRemote(remote, serverUrl) {
+  const base = server(serverUrl);
+  if (!base) return null;
+  const text4 = remote.trim();
+  let path7;
+  const scp = /^[\w.-]+@([^/:\s]+):(?!\/)(\S+)$/.exec(text4);
+  if (scp) {
+    if (scp[1].toLowerCase() !== base.hostname) return null;
+    path7 = scp[2];
+  } else {
+    let u;
+    try {
+      u = new URL(text4);
+    } catch {
+      return null;
+    }
+    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path7 = u.pathname.slice(1);
+    else if (u.protocol === "https:" && u.host === base.host) {
+      const prefix = `${base.pathname.replace(/\/+$/, "")}/`;
+      if (!u.pathname.startsWith(prefix)) return null;
+      path7 = u.pathname.slice(prefix.length);
+    } else return null;
+  }
+  const parts = path7.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
+  if (parts.length < 2 || parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) return null;
+  const name = parts.pop();
+  return { owner: parts.join("/"), name };
+}
+function detectProvider(setting2, remote, gitlabUrl2) {
+  const github2 = setting2 === "gitlab" ? null : parseGitHubRemote(remote);
+  if (github2 || setting2 === "github") return { provider: "github", repo: github2 };
+  const gitlab2 = parseGitLabRemote(remote, gitlabUrl2);
+  return { provider: gitlab2 || setting2 === "gitlab" ? "gitlab" : "github", repo: gitlab2 };
+}
+function unmatchedRemote(setting2, gitlabUrl2) {
+  const host = gitLabHost(gitlabUrl2);
+  if (setting2 === "github")
+    return "Provider is GitHub, but origin is not a github.com repository. Switch the provider or check the remote.";
+  if (setting2 === "gitlab")
+    return `Provider is GitLab, but origin is not on ${host}. Set devtool.gitlab.url to your server, or switch the provider.`;
+  return `origin is neither on github.com nor on ${host}. For another GitLab server, set devtool.gitlab.url.`;
+}
+var DEFAULT_GITLAB_URL, WORDS, providerSetting, gitLabHost;
+var init_provider = __esm({
+  "src/flow/provider.ts"() {
+    "use strict";
+    init_mapping();
+    DEFAULT_GITLAB_URL = "https://gitlab.com";
+    WORDS = {
+      github: { name: "GitHub", request: "pull request", Request: "Pull request", short: "PR", mark: "#", ci: "CI" },
+      gitlab: { name: "GitLab", request: "merge request", Request: "Merge request", short: "MR", mark: "!", ci: "pipeline" }
+    };
+    providerSetting = (value) => value === "github" || value === "gitlab" ? value : "auto";
+    gitLabHost = (url) => server(url)?.host ?? url.trim();
+  }
+});
+
 // src/flow/html.ts
 function ticketCard(m) {
   if (!m.key)
@@ -8451,12 +8667,13 @@ function ticketCard(m) {
 }
 function prCard(m) {
   const pr = m.pr;
+  const words2 = WORDS[m.provider];
   if (!pr)
-    return `<section class="card"><h2>Pull request</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : "No pull request for this branch yet."}</p></section>`;
+    return `<section class="card"><h2>${words2.Request}</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : `No ${words2.request} for this branch yet.`}</p></section>`;
   const review = pr.review === "approved" ? "Approved" : pr.review === "changes_requested" ? "Changes requested" : "No review yet";
   const rows = pr.checks.map((c) => `<li><span class="name">${esc(c.name)}</span> ${state2(c.state)}</li>`).join("");
-  return `<section class="card"><h2>Pull request</h2>
-<p class="title">${link(pr.url, `#${pr.number}`)} ${esc(pr.title)}</p>
+  return `<section class="card"><h2>${words2.Request}</h2>
+<p class="title">${link(pr.url, `${words2.mark}${pr.number}`)} ${esc(pr.title)}</p>
 <p><span class="chip">${esc(pr.state)}</span> <span class="chip">${esc(MERGE_TEXT[pr.mergeable] ?? pr.mergeable)}</span> <span class="chip">${esc(review)}</span></p>
 <p>Checks: ${state2(pr.checksOverall)}</p>${rows ? `<ul class="checks">${rows}</ul>` : ""}</section>`;
 }
@@ -8466,12 +8683,12 @@ function branchCard(m) {
   return `<section class="card"><h2>Branch</h2>
 <p class="title">${esc(m.branch || "(no branch)")}</p>
 <p>${ab ? `<span class="chip">${ab.ahead} ahead</span> <span class="chip">${ab.behind} behind</span> <span class="mute">origin/develop</span>` : `<span class="mute">Ahead/behind unavailable (no origin/develop).</span>`}</p>
-<p>Last CI: ${run21 ? `${state2(run21.conclusion)} <span class="mute">${esc(run21.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
+<p>Last ${WORDS[m.provider].ci}: ${run21 ? `${state2(run21.conclusion)} <span class="mute">${esc(run21.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
 }
 function chainCard(m) {
   const c = m.chain;
   if (!c)
-    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a GitHub repository and token.</p></section>`;
+    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a ${WORDS[m.provider].name} repository and token.</p></section>`;
   const parts = [];
   c.branches.forEach((b, i) => {
     parts.push(
@@ -8491,16 +8708,24 @@ function chainCard(m) {
   });
   return `<section class="card"><h2>Promotion</h2><ol class="chain" aria-label="Promotion chain">${parts.join("")}</ol></section>`;
 }
+function providerSwitch(m) {
+  const items = CHOICES.map(
+    ([cmd, value, text4]) => `<button data-cmd="${cmd}" class="ghost" aria-pressed="${m.providerSetting === value}">${text4}</button>`
+  ).join("");
+  const used = m.providerSetting === "auto" && m.repo ? ` <span class="mute small">${WORDS[m.provider].name}</span>` : "";
+  return `<div class="providers" role="group" aria-label="Provider">${items}${used}</div>`;
+}
 function renderFlowBody(m) {
   const notes = [
     ...m.notes.map((n) => `<p class="note">${esc(n)}</p>`),
     ...m.errors.map((e) => `<p class="err"><span aria-hidden="true">\u2715</span> ${esc(e)}</p>`)
   ].join("");
-  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : "No GitHub repository"}</div>
+  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : `No ${WORDS[m.provider].name} repository`}</div>
 <button data-cmd="refresh" class="ghost" title="Refresh">Refresh</button></header>
+${providerSwitch(m)}
 ${notes}
 ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
-<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
+<section class="card"><h2>Actions</h2><div class="actions">${buttons(WORDS[m.provider].short).map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
 <p class="mute small">Every action shows exactly what it will do and asks first. Nothing here merges or pushes to protected branches.</p></section>
 <footer class="mute small">Updated ${esc(m.updatedLabel)} <button data-cmd="setTokens" class="link">Set tokens</button> <button data-cmd="openSettings" class="link">Settings</button></footer>`;
 }
@@ -8508,10 +8733,11 @@ function buildFlowHtml(opts) {
   const csp = `default-src 'none'; style-src 'nonce-${opts.nonce}'; script-src 'nonce-${opts.nonce}'; img-src ${opts.cspSource} data:;`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS3}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT3}</script></body></html>`;
 }
-var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS3, SCRIPT3;
+var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, buttons, CHOICES, WIDTHS, CSS3, SCRIPT3;
 var init_html = __esm({
   "src/flow/html.ts"() {
     "use strict";
+    init_provider();
     esc = (s) => String(s ?? "").replace(
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
@@ -8525,7 +8751,10 @@ var init_html = __esm({
       "transition",
       "scan",
       "setTokens",
-      "openSettings"
+      "openSettings",
+      "providerAuto",
+      "providerGitHub",
+      "providerGitLab"
     ];
     ICON = {
       success: { icon: "\u2713", word: "passed", cls: "ok" },
@@ -8550,13 +8779,18 @@ var init_html = __esm({
       has_hooks: "Ready to merge"
     };
     MAX_BAR = 20;
-    BUTTONS = [
+    buttons = (short2) => [
       ["newTicket", "New ticket + branch"],
       ["commit", "Commit"],
-      ["openPr", "Open PR"],
-      ["comment", "Comment PR link on Jira"],
+      ["openPr", `Open ${short2}`],
+      ["comment", `Comment ${short2} link on Jira`],
       ["transition", "Transition ticket"],
       ["scan", "Scan staged for secrets"]
+    ];
+    CHOICES = [
+      ["providerAuto", "auto", "Auto"],
+      ["providerGitHub", "github", "GitHub"],
+      ["providerGitLab", "gitlab", "GitLab"]
     ];
     WIDTHS = Array.from({ length: MAX_BAR + 1 }, (_, i) => `.w${i}{width:${i * 100 / MAX_BAR}%}`).join("");
     CSS3 = WIDTHS + `
@@ -8585,13 +8819,15 @@ button:hover{background:var(--vscode-button-hoverBackground)}
 .actions button.main{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 .actions button.main:hover{background:var(--vscode-button-hoverBackground)}
 button.ghost{background:transparent;color:var(--vscode-textLink-foreground);border-color:var(--vscode-widget-border,#8886)}
+.providers{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.providers button{font-size:11px;padding:2px 8px}
+.providers button[aria-pressed=true]{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 button.link{background:none;border:0;padding:0 4px;color:var(--vscode-textLink-foreground);text-decoration:underline}
 a{color:var(--vscode-textLink-foreground)}
 :focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
 .note{color:var(--vscode-descriptionForeground);border-left:3px solid var(--vscode-editorInfo-foreground,#3794ff);padding-left:8px}
 .err{color:var(--vscode-errorForeground)}
 footer{margin-top:8px}
-@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}}
+@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}.providers button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s}}
 `;
     SCRIPT3 = `
@@ -8918,7 +9154,11 @@ var init_promotion = __esm({
 
 // src/flow/state.ts
 async function gatherState(d) {
+  const setting2 = d.provider ?? "auto";
+  const gitlabUrl2 = d.gitlabUrl || DEFAULT_GITLAB_URL;
   const m = {
+    provider: setting2 === "gitlab" ? "gitlab" : "github",
+    providerSetting: setting2,
     repo: null,
     branch: "",
     protectedBranch: false,
@@ -8934,7 +9174,9 @@ async function gatherState(d) {
   };
   try {
     m.branch = (await d.git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
-    m.repo = parseGitHubRemote((await d.git(["remote", "get-url", "origin"])).trim());
+    const found = detectProvider(setting2, (await d.git(["remote", "get-url", "origin"])).trim(), gitlabUrl2);
+    m.provider = found.provider;
+    m.repo = found.repo;
   } catch (e) {
     m.errors.push(`Git: ${msg(e)}`);
     return m;
@@ -8954,19 +9196,22 @@ async function gatherState(d) {
   } else if (m.key && !d.jiraConfigured)
     m.notes.push("Set devtool.jira.url, devtool.jira.email and a Jira token to see the ticket.");
   const repo = m.repo;
-  if (!repo) m.notes.push("origin is not a GitHub repository, so pull requests and promotion are unavailable.");
-  else if (!d.github)
-    m.notes.push('Save a GitHub token with "Dev Tool: Set Service Token" to see pull requests and CI.');
+  const words2 = WORDS[m.provider];
+  const client = m.provider === "gitlab" ? d.gitlab : d.github;
+  if (!repo) m.notes.push(unmatchedRemote(setting2, gitlabUrl2));
+  else if (!client)
+    m.notes.push(
+      `Save a ${words2.name} token with "Dev Tool: Set Service Token" to see ${words2.request}s and ${words2.ci}.`
+    );
   else {
-    const gh = d.github;
     if (!m.protectedBranch && m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh.findPr(repo.owner, repo.name, m.branch).then((pr) => void (m.pr = pr)).catch((e) => void m.errors.push(`GitHub PR: ${msg(e)}`))
+        client.findPr(repo.owner, repo.name, m.branch).then((pr) => void (m.pr = pr)).catch((e) => void m.errors.push(`${words2.name} ${words2.short}: ${msg(e)}`))
       );
     }
     if (m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh.latestRun(repo.owner, repo.name, m.branch).then((r) => void (m.lastRun = r)).catch((e) => void m.errors.push(`GitHub CI: ${msg(e)}`))
+        client.latestRun(repo.owner, repo.name, m.branch).then((r) => void (m.lastRun = r)).catch((e) => void m.errors.push(`${words2.name} ${words2.ci}: ${msg(e)}`))
       );
     }
     if (d.light) {
@@ -8978,9 +9223,10 @@ async function gatherState(d) {
       const from = PROMOTION_CHAIN[i];
       const to = PROMOTION_CHAIN[i + 1];
       jobs.push(
-        gh.compareAhead(repo.owner, repo.name, to, from).then((n) => void (counts[`${from}>${to}`] = n)).catch((e) => {
+        client.compareAhead(repo.owner, repo.name, to, from).then((n) => void (counts[`${from}>${to}`] = n)).catch((e) => {
           counts[`${from}>${to}`] = null;
-          if (!m.errors.some((x) => x.startsWith("GitHub promotion"))) m.errors.push(`GitHub promotion: ${msg(e)}`);
+          if (!m.errors.some((x) => x.startsWith(`${words2.name} promotion`)))
+            m.errors.push(`${words2.name} promotion: ${msg(e)}`);
         })
       );
     }
@@ -8996,7 +9242,7 @@ var init_state = __esm({
   "src/flow/state.ts"() {
     "use strict";
     init_promotion();
-    init_mapping();
+    init_provider();
     init_rules();
     msg = (e) => e instanceof Error ? e.message : String(e);
   }
@@ -9058,7 +9304,7 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto11, fs6, path5, vscode16, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs6, path5, vscode16, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
@@ -9069,8 +9315,10 @@ var init_controller = __esm({
     vscode16 = __toESM(require("vscode"));
     init_validate();
     init_clients();
+    init_gitlab();
     init_html();
     init_poller();
+    init_provider();
     init_rules();
     init_secretScan();
     init_state();
@@ -9079,6 +9327,8 @@ var init_controller = __esm({
     Cancelled = class extends Error {
     };
     utcLabel = (d) => `${d.toISOString().slice(11, 19)} UTC`;
+    gitlabUrl = () => String(cfg().get("gitlab.url") ?? "").trim() || DEFAULT_GITLAB_URL;
+    chosenProvider = () => providerSetting(cfg().get("flow.provider"));
     toLines = (items) => items.map((i) => `  ${i}`).join("\n");
     Flow2 = class {
       constructor(context) {
@@ -9088,6 +9338,8 @@ var init_controller = __esm({
           vscode16.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
           vscode16.workspace.onDidChangeConfiguration((e) => {
             if (e.affectsConfiguration("devtool.flow")) this.syncStatusBar();
+            if (e.affectsConfiguration("devtool.gitlab.url") || e.affectsConfiguration("devtool.flow.provider"))
+              void this.refresh();
           })
         );
       }
@@ -9119,10 +9371,22 @@ var init_controller = __esm({
           );
         return { jira: p.client, base: p.base };
       }
-      async needGitHub() {
-        const g = await this.github();
-        if (!g) throw new Error('Save a GitHub token first ("Dev Tool: Set Service Token").');
-        return g;
+      async gitlab() {
+        const token = await this.context.secrets.get(TOKEN2("gitlab"));
+        return token ? new GitLabClient({ token, baseUrl: httpsBase(gitlabUrl()) }) : void 0;
+      }
+      /** The repository behind origin and the client for it, for actions that need both. */
+      async needForge(git) {
+        const setting2 = chosenProvider();
+        const remote = (await git(["remote", "get-url", "origin"])).trim();
+        const { provider, repo } = detectProvider(setting2, remote, gitlabUrl());
+        if (!repo) throw new Error(unmatchedRemote(setting2, gitlabUrl()));
+        const client = provider === "gitlab" ? await this.gitlab() : await this.github();
+        if (!client) throw new Error(`Save a ${WORDS[provider].name} token first ("Dev Tool: Set Service Token").`);
+        return { provider, repo, client };
+      }
+      async setProvider(value) {
+        await cfg().update("flow.provider", value, vscode16.ConfigurationTarget.Workspace);
       }
       // ---- state and view ----
       async gather(light = false) {
@@ -9131,6 +9395,10 @@ var init_controller = __esm({
         return gatherState({
           git: gitIn(cwd),
           github: await this.github(),
+          // A bad server address must not take the GitHub view down with it.
+          gitlab: await this.gitlab().catch(() => void 0),
+          provider: chosenProvider(),
+          gitlabUrl: gitlabUrl(),
           jira: jira2.client,
           jiraConfigured: jira2.configured,
           label: utcLabel(/* @__PURE__ */ new Date()),
@@ -9143,6 +9411,8 @@ var init_controller = __esm({
           this.model = await this.gather();
         } catch (e) {
           this.model = {
+            provider: chosenProvider() === "gitlab" ? "gitlab" : "github",
+            providerSetting: chosenProvider(),
             repo: null,
             branch: "",
             protectedBranch: false,
@@ -9202,6 +9472,12 @@ var init_controller = __esm({
               return void await vscode16.commands.executeCommand("devtool.tokens.set");
             case "openSettings":
               return void await vscode16.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
+            case "providerAuto":
+              return await this.setProvider("auto");
+            case "providerGitHub":
+              return await this.setProvider("github");
+            case "providerGitLab":
+              return await this.setProvider("gitlab");
           }
         } catch (e) {
           if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
@@ -9239,10 +9515,11 @@ var init_controller = __esm({
       paintStatus(m) {
         if (!this.status) return;
         const pr = m.pr;
+        const words2 = WORDS[m.provider];
         const ci = pr ? pr.checksOverall : m.lastRun ? m.lastRun.conclusion : "none";
         const icon = { success: "$(check)", failure: "$(error)", pending: "$(sync~spin)", neutral: "$(dash)", none: "" }[ci];
-        this.status.text = `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` #${pr.number}` : ""} ${icon}`.trim();
-        this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, PR #${pr.number} ${pr.state}` : ", no PR"}, CI ${ci}`;
+        this.status.text = `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` ${words2.mark}${pr.number}` : ""} ${icon}`.trim();
+        this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, ${words2.short} ${words2.mark}${pr.number} ${pr.state}` : `, no ${words2.short}`}, ${words2.ci} ${ci}`;
       }
       // ---- helpers ----
       async confirm(title, lines3, action) {
@@ -9371,21 +9648,19 @@ var init_controller = __esm({
         const git = gitIn(root);
         const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
         if (!branch || branch === "HEAD" || isProtectedBranch(branch))
-          throw new Error(`Open pull requests from a feature branch, not "${branch}".`);
-        const key = parseBranch(branch)?.key ?? await this.ask("Jira key for this pull request", "", "Example: SVDEV-12");
-        const gh = await this.needGitHub();
-        const remote = (await git(["remote", "get-url", "origin"])).trim();
-        const repo = (await Promise.resolve().then(() => (init_mapping(), mapping_exports))).parseGitHubRemote(remote);
-        if (!repo) throw new Error("origin is not a GitHub repository.");
+          throw new Error(`Open pull or merge requests from a feature branch, not "${branch}".`);
+        const { provider, repo, client } = await this.needForge(git);
+        const words2 = WORDS[provider];
+        const key = parseBranch(branch)?.key ?? await this.ask(`Jira key for this ${words2.request}`, "", "Example: SVDEV-12");
         const commits = (await git(["log", `origin/${BASE_BRANCH}..HEAD`, "--format=%s"]).catch(() => "")).split("\n").filter(Boolean);
         const summary = await this.ask(
-          `Pull request summary for ${key}`,
+          `${words2.Request} summary for ${key}`,
           commits.length ? commitSubjectText(commits[commits.length - 1]) : ""
         );
         const tested = await vscode16.window.showInputBox({
           title: "How was this tested?",
           ignoreFocusOut: true,
-          prompt: "Shown in the PR body. Leave empty to fill it in on GitHub."
+          prompt: `Shown in the ${words2.short} body. Leave empty to fill it in on ${words2.name}.`
         });
         if (tested === void 0) throw new Cancelled();
         const jiraUrl = String(cfg().get("jira.url") ?? "");
@@ -9398,28 +9673,28 @@ var init_controller = __esm({
           footer: String(cfg().get("flow.prFooter") ?? "")
         });
         const pushArgs = buildPushArgs(branch);
-        await this.gate("the pull request text", scanText(`${title}
+        await this.gate(`the ${words2.request} text`, scanText(`${title}
 ${body}`, { file: "" }), "Open anyway");
         await this.confirm(
-          `Open pull request into ${BASE_BRANCH}?`,
+          `Open ${words2.request} into ${BASE_BRANCH}?`,
           [
             `1. git ${pushArgs.join(" ")}`,
-            `2. Open a pull request ${branch} -> ${BASE_BRANCH} on ${repo.owner}/${repo.name}`,
+            `2. Open a ${words2.request} ${branch} -> ${BASE_BRANCH} on ${words2.name}: ${repo.owner}/${repo.name}`,
             "",
             `Title: ${title}`,
             "",
             body
           ],
-          "Push and open PR"
+          `Push and open ${words2.short}`
         );
         await git(pushArgs);
-        const pr = await gh.createPr(repo.owner, repo.name, { title, body, head: branch });
+        const pr = await client.createPr(repo.owner, repo.name, { title, body, head: branch });
         const pick2 = await vscode16.window.showInformationMessage(
-          `Opened pull request #${pr.number}.`,
-          "Open on GitHub",
+          `Opened ${words2.request} ${words2.mark}${pr.number}.`,
+          `Open on ${words2.name}`,
           "Comment on Jira"
         );
-        if (pick2 === "Open on GitHub") void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
+        if (pick2 === `Open on ${words2.name}`) void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
         if (pick2 === "Comment on Jira") await this.commentPr();
         await this.refresh();
       }
@@ -9428,16 +9703,15 @@ ${body}`, { file: "" }), "Open anyway");
         const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
         const key = parseBranch(branch)?.key;
         if (!key) throw new Error("The branch name has no Jira key.");
-        const repo = (await Promise.resolve().then(() => (init_mapping(), mapping_exports))).parseGitHubRemote((await git(["remote", "get-url", "origin"])).trim());
-        if (!repo) throw new Error("origin is not a GitHub repository.");
-        const pr = await (await this.needGitHub()).findPr(repo.owner, repo.name, branch);
-        if (!pr) throw new Error("This branch has no pull request yet.");
-        return { key, url: pr.url, number: pr.number };
+        const { provider, repo, client } = await this.needForge(git);
+        const pr = await client.findPr(repo.owner, repo.name, branch);
+        if (!pr) throw new Error(`This branch has no ${WORDS[provider].request} yet.`);
+        return { key, url: pr.url, number: pr.number, provider };
       }
       async commentPr() {
         const { jira: jira2 } = await this.needJira();
         const pr = await this.currentPr();
-        const text4 = `Pull request #${pr.number}:`;
+        const text4 = `${WORDS[pr.provider].Request} ${WORDS[pr.provider].mark}${pr.number}:`;
         await this.confirm(`Comment on ${pr.key}?`, [`${text4} ${pr.url}`], "Add comment");
         await jira2.comment(pr.key, text4, pr.url);
         void vscode16.window.showInformationMessage(`Commented on ${pr.key}.`);
@@ -10220,7 +10494,7 @@ function buildUrl(url, query) {
   const hashAt = url.indexOf("#");
   const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
   const hash = hashAt >= 0 ? url.slice(hashAt) : "";
-  const qs = extra.map((q) => `${enc3(q.key)}=${enc3(q.value)}`).join("&");
+  const qs = extra.map((q) => `${enc4(q.key)}=${enc4(q.value)}`).join("&");
   const sep2 = base.includes("?") ? /[?&]$/.test(base) ? "" : "&" : "?";
   return `${base.trim()}${sep2}${qs}${hash}`;
 }
@@ -10301,7 +10575,7 @@ function prepareRequest(spec) {
   };
 }
 function formEncode(fields) {
-  return fields.map(([k, v]) => `${enc3(k).replace(/%20/g, "+")}=${enc3(v).replace(/%20/g, "+")}`).join("&");
+  return fields.map(([k, v]) => `${enc4(k).replace(/%20/g, "+")}=${enc4(v).replace(/%20/g, "+")}`).join("&");
 }
 function readUpload(p, read) {
   const data = read(p);
@@ -10352,14 +10626,14 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto, fs7, path6, enc3, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto, fs7, path6, enc4, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
     import_node_crypto = require("node:crypto");
     fs7 = __toESM(require("node:fs"));
     path6 = __toESM(require("node:path"));
-    enc3 = encodeURIComponent;
+    enc4 = encodeURIComponent;
     defaultReader = (p) => fs7.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
   }
@@ -11253,7 +11527,7 @@ var init_redact2 = __esm({
 // src/http/collections.ts
 function kvList(v, max = 200) {
   if (!Array.isArray(v)) return [];
-  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str2(x.key), value: str2(x.value, MAX_TEXT), enabled: x.enabled !== false }));
+  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str3(x.key), value: str3(x.value, MAX_TEXT), enabled: x.enabled !== false }));
 }
 function sanitizeSpec(v, errors, where) {
   if (!isObj6(v)) {
@@ -11261,7 +11535,7 @@ function sanitizeSpec(v, errors, where) {
     return void 0;
   }
   const base = emptyRequest();
-  const method = str2(v.method, 16, "GET").toUpperCase();
+  const method = str3(v.method, 16, "GET").toUpperCase();
   if (!METHOD_TOKEN.test(method)) {
     errors.push(`${where}: invalid method "${method}"`);
     return void 0;
@@ -11277,12 +11551,12 @@ function sanitizeSpec(v, errors, where) {
       case "raw":
         body = {
           kind: "raw",
-          text: str2(b.text, MAX_TEXT),
-          contentType: b.contentType ? str2(b.contentType, 200) : void 0
+          text: str3(b.text, MAX_TEXT),
+          contentType: b.contentType ? str3(b.contentType, 200) : void 0
         };
         break;
       case "json":
-        body = { kind: "json", text: str2(b.text, MAX_TEXT) };
+        body = { kind: "json", text: str3(b.text, MAX_TEXT) };
         break;
       case "form":
         body = { kind: "form", fields: kvList(b.fields) };
@@ -11291,33 +11565,33 @@ function sanitizeSpec(v, errors, where) {
         body = {
           kind: "multipart",
           fields: (Array.isArray(b.fields) ? b.fields.slice(0, 200) : []).filter(isObj6).map((f) => ({
-            key: str2(f.key),
-            value: str2(f.value, MAX_TEXT),
+            key: str3(f.key),
+            value: str3(f.value, MAX_TEXT),
             enabled: f.enabled !== false,
             file: f.file === true
           }))
         };
         break;
       case "file":
-        body = { kind: "file", path: str2(b.path) };
+        body = { kind: "file", path: str3(b.path) };
         break;
     }
   }
   let auth = { kind: "none" };
   if (isObj6(v.auth)) {
     const a = v.auth;
-    if (a.kind === "bearer") auth = { kind: "bearer", token: str2(a.token) };
-    else if (a.kind === "basic") auth = { kind: "basic", username: str2(a.username), password: str2(a.password) };
+    if (a.kind === "bearer") auth = { kind: "bearer", token: str3(a.token) };
+    else if (a.kind === "basic") auth = { kind: "basic", username: str3(a.username), password: str3(a.password) };
     else if (a.kind === "apikey")
-      auth = { kind: "apikey", name: str2(a.name), value: str2(a.value), in: a.in === "query" ? "query" : "header" };
+      auth = { kind: "apikey", name: str3(a.name), value: str3(a.value), in: a.in === "query" ? "query" : "header" };
   }
   const o = isObj6(v.options) ? v.options : {};
   const timeout = typeof o.timeoutMs === "number" && o.timeoutMs >= 100 && o.timeoutMs <= 6e5 ? Math.round(o.timeoutMs) : DEFAULT_TIMEOUT_MS;
   return {
     ...base,
-    name: v.name ? str2(v.name, 200) : void 0,
+    name: v.name ? str3(v.name, 200) : void 0,
     method,
-    url: str2(v.url),
+    url: str3(v.url),
     query: kvList(v.query),
     headers: kvList(v.headers),
     body,
@@ -11351,7 +11625,7 @@ function sanitizeItems(v, errors, depth, counter, where) {
       errors.push(`${here}: item must be an object`);
       return;
     }
-    const name = str2(raw.name, 200, "Untitled") || "Untitled";
+    const name = str3(raw.name, 200, "Untitled") || "Untitled";
     if (raw.type === "folder") {
       out.push({
         type: "folder",
@@ -11371,10 +11645,10 @@ function sanitizeItems(v, errors, depth, counter, where) {
 function sanitizeEnvironments(v) {
   if (!Array.isArray(v)) return [];
   return v.slice(0, 50).filter(isObj6).map((e) => ({
-    name: str2(e.name, 100, "env") || "env",
+    name: str3(e.name, 100, "env") || "env",
     variables: (Array.isArray(e.variables) ? e.variables.slice(0, 500) : []).filter(isObj6).map((x) => {
       const secret = x.secret === true;
-      return { key: str2(x.key, 200), value: secret ? "" : str2(x.value, MAX_FIELD), secret };
+      return { key: str3(x.key, 200), value: secret ? "" : str3(x.value, MAX_FIELD), secret };
     })
   }));
 }
@@ -11399,7 +11673,7 @@ function validateCollection(text4) {
   return {
     ok: true,
     value: {
-      name: str2(data.name, 200, "Imported") || "Imported",
+      name: str3(data.name, 200, "Imported") || "Imported",
       items,
       environments: sanitizeEnvironments(data.environments)
     },
@@ -11505,7 +11779,7 @@ function maskSecrets(text4, vars, secretNames) {
   }
   return out;
 }
-var import_node_crypto2, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT, MAX_FIELD, emptyStore, isObj6, str2, METHOD_TOKEN, secretKey;
+var import_node_crypto2, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT, MAX_FIELD, emptyStore, isObj6, str3, METHOD_TOKEN, secretKey;
 var init_collections = __esm({
   "src/http/collections.ts"() {
     "use strict";
@@ -11520,7 +11794,7 @@ var init_collections = __esm({
     MAX_FIELD = 8192;
     emptyStore = () => ({ version: 1, items: [], environments: [] });
     isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-    str2 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
+    str3 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
     METHOD_TOKEN = /^[A-Za-z]{1,16}$/;
     secretKey = (env14, key) => `devtool.http.secret.${env14}.${key}`;
   }
@@ -20142,7 +20416,7 @@ async function handleRpc(msg2, deps) {
 function startServer(deps) {
   const token = (0, import_crypto6.randomBytes)(32).toString("hex");
   const expected = Buffer.from(`Bearer ${token}`);
-  const server = http.createServer((req, res) => {
+  const server2 = http.createServer((req, res) => {
     const given = Buffer.from(req.headers.authorization ?? "");
     const allowed = !req.headers.origin && given.length === expected.length && (0, import_crypto6.timingSafeEqual)(given, expected);
     if (!allowed) return void res.writeHead(401).end();
@@ -20164,10 +20438,10 @@ function startServer(deps) {
     });
   });
   return new Promise((resolve4, reject) => {
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server.close() });
+    server2.on("error", reject);
+    server2.listen(0, "127.0.0.1", () => {
+      const { port } = server2.address();
+      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server2.close() });
     });
   });
 }

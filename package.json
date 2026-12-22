@@ -489,7 +489,7 @@
       },
       {
         "command": "devtool.flow.openPr",
-        "title": "Open Pull Request",
+        "title": "Open Pull or Merge Request",
         "category": "Dev Tool"
       },
       {
@@ -1161,10 +1161,25 @@
           "scope": "machine",
           "description": "Path to sqlite3. Empty looks on the PATH and in the usual install folders."
         },
+        "devtool.flow.provider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "github",
+            "gitlab"
+          ],
+          "enumDescriptions": [
+            "Read it from the origin remote: github.com, or the server in devtool.gitlab.url.",
+            "Always use GitHub.",
+            "Always use GitLab."
+          ],
+          "default": "auto",
+          "description": "Server that Dev Flow uses for pull or merge requests, CI and promotion. The switch in the view sets it for the workspace."
+        },
         "devtool.flow.statusBar": {
           "type": "boolean",
           "default": false,
-          "description": "Show the branch ticket and PR/CI state in the status bar. Polls GitHub and Jira while enabled."
+          "description": "Show the branch ticket and PR/CI state in the status bar. Polls GitHub or GitLab, and Jira, while enabled."
         },
         "devtool.flow.pollSeconds": {
           "type": "number",

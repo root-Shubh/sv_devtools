@@ -2,6 +2,12 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **GitLab in Dev Flow.** Merge requests, pipelines and promotion work for gitlab.com and your own server (`devtool.gitlab.url`), including nested groups, over HTTPS and SSH. The provider is read from `origin`; a switch in the view (`devtool.flow.provider`) sets it for the workspace.
+
 ## [1.0.2] - 2026-12-22
 
 ### Added
