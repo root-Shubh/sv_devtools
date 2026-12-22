@@ -51,17 +51,30 @@ export function textFromSseLine(line: string): string {
   return event.choices?.[0]?.delta?.content ?? "";
 }
 
-export async function streamApi(r: ApiRequest, onText: (t: string) => void, signal: AbortSignal): Promise<void> {
+export async function streamApi(
+  r: ApiRequest,
+  onText: (t: string) => void,
+  signal: AbortSignal,
+  onRaw?: (part: "command" | "stdin" | "stdout" | "exit", text: string) => void
+): Promise<void> {
   const { url, headers, body } = buildRequest(r);
+  // The headers are left out: they carry the key.
+  onRaw?.("command", `POST ${url}\n`);
+  onRaw?.("stdin", body);
   // Redirects are refused so the key is never forwarded to another host.
   const response = await fetch(url, { method: "POST", headers, body, signal, redirect: "error" });
+  onRaw?.("exit", `HTTP ${response.status}`);
   if (!response.ok || !response.body) {
-    throw new Error(`API request failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+    const text = await response.text();
+    onRaw?.("stdout", text);
+    throw new Error(`API request failed (${response.status}): ${text.slice(0, 300)}`);
   }
   const decoder = new TextDecoder();
   let pending = "";
   for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
-    pending += decoder.decode(chunk, { stream: true });
+    const piece = decoder.decode(chunk, { stream: true });
+    onRaw?.("stdout", piece);
+    pending += piece;
     const lines = pending.split("\n");
     pending = lines.pop() ?? "";
     for (const line of lines) {

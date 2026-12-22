@@ -6,8 +6,18 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { httpsBase } from "../mcp/validate";
 import { GitHubClient, JiraClient } from "./clients";
+import { GitLabClient } from "./gitlab";
 import { buildFlowHtml, FLOW_COMMANDS, FlowCommand, renderFlowBody } from "./html";
 import { Poller } from "./poller";
+import {
+  DEFAULT_GITLAB_URL,
+  detectProvider,
+  Provider,
+  providerSetting,
+  RepoRef,
+  unmatchedRemote,
+  WORDS
+} from "./provider";
 import {
   assertCanCommit,
   buildCommitMessage,
@@ -49,6 +59,8 @@ function gitIn(cwd: string): GitRun {
 }
 
 const utcLabel = (d: Date) => `${d.toISOString().slice(11, 19)} UTC`;
+const gitlabUrl = () => String(cfg().get("gitlab.url") ?? "").trim() || DEFAULT_GITLAB_URL;
+const chosenProvider = () => providerSetting(cfg().get("flow.provider"));
 const toLines = (items: string[]) => items.map((i) => `  ${i}`).join("\n");
 
 class Flow {
@@ -65,6 +77,8 @@ class Flow {
       vscode.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (e.affectsConfiguration("devtool.flow")) this.syncStatusBar();
+        if (e.affectsConfiguration("devtool.gitlab.url") || e.affectsConfiguration("devtool.flow.provider"))
+          void this.refresh();
       })
     );
   }
@@ -94,10 +108,26 @@ class Flow {
     return { jira: p.client, base: p.base };
   }
 
-  private async needGitHub(): Promise<GitHubClient> {
-    const g = await this.github();
-    if (!g) throw new Error('Save a GitHub token first ("Dev Tool: Set Service Token").');
-    return g;
+  private async gitlab(): Promise<GitLabClient | undefined> {
+    const token = await this.context.secrets.get(TOKEN("gitlab"));
+    return token ? new GitLabClient({ token, baseUrl: httpsBase(gitlabUrl()) }) : undefined;
+  }
+
+  /** The repository behind origin and the client for it, for actions that need both. */
+  private async needForge(
+    git: GitRun
+  ): Promise<{ provider: Provider; repo: RepoRef; client: GitHubClient | GitLabClient }> {
+    const setting = chosenProvider();
+    const remote = (await git(["remote", "get-url", "origin"])).trim();
+    const { provider, repo } = detectProvider(setting, remote, gitlabUrl());
+    if (!repo) throw new Error(unmatchedRemote(setting, gitlabUrl()));
+    const client = provider === "gitlab" ? await this.gitlab() : await this.github();
+    if (!client) throw new Error(`Save a ${WORDS[provider].name} token first ("Dev Tool: Set Service Token").`);
+    return { provider, repo, client };
+  }
+
+  private async setProvider(value: string): Promise<void> {
+    await cfg().update("flow.provider", value, vscode.ConfigurationTarget.Workspace); // the settings watcher refreshes the view
   }
 
   // ---- state and view ----
@@ -108,6 +138,10 @@ class Flow {
     return gatherState({
       git: gitIn(cwd),
       github: await this.github(),
+      // A bad server address must not take the GitHub view down with it.
+      gitlab: await this.gitlab().catch(() => undefined),
+      provider: chosenProvider(),
+      gitlabUrl: gitlabUrl(),
       jira: jira.client,
       jiraConfigured: jira.configured,
       label: utcLabel(new Date()),
@@ -121,6 +155,8 @@ class Flow {
       this.model = await this.gather();
     } catch (e) {
       this.model = {
+        provider: chosenProvider() === "gitlab" ? "gitlab" : "github",
+        providerSetting: chosenProvider(),
         repo: null,
         branch: "",
         protectedBranch: false,
@@ -182,6 +218,12 @@ class Flow {
           return void (await vscode.commands.executeCommand("devtool.tokens.set"));
         case "openSettings":
           return void (await vscode.commands.executeCommand("workbench.action.openSettings", "devtool.flow"));
+        case "providerAuto":
+          return await this.setProvider("auto");
+        case "providerGitHub":
+          return await this.setProvider("github");
+        case "providerGitLab":
+          return await this.setProvider("gitlab");
       }
     } catch (e) {
       if (e instanceof Cancelled || e instanceof vscode.CancellationError) return;
@@ -222,13 +264,14 @@ class Flow {
   private paintStatus(m: FlowViewModel): void {
     if (!this.status) return;
     const pr = m.pr;
+    const words = WORDS[m.provider];
     const ci = pr ? pr.checksOverall : m.lastRun ? m.lastRun.conclusion : "none";
     const icon = { success: "$(check)", failure: "$(error)", pending: "$(sync~spin)", neutral: "$(dash)", none: "" }[
       ci
     ];
     this.status.text =
-      `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` #${pr.number}` : ""} ${icon}`.trim();
-    this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, PR #${pr.number} ${pr.state}` : ", no PR"}, CI ${ci}`;
+      `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` ${words.mark}${pr.number}` : ""} ${icon}`.trim();
+    this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, ${words.short} ${words.mark}${pr.number} ${pr.state}` : `, no ${words.short}`}, ${words.ci} ${ci}`;
   }
 
   // ---- helpers ----
@@ -376,23 +419,22 @@ class Flow {
     const git = gitIn(root);
     const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
     if (!branch || branch === "HEAD" || isProtectedBranch(branch))
-      throw new Error(`Open pull requests from a feature branch, not "${branch}".`);
-    const key = parseBranch(branch)?.key ?? (await this.ask("Jira key for this pull request", "", "Example: SVDEV-12"));
-    const gh = await this.needGitHub();
-    const remote = (await git(["remote", "get-url", "origin"])).trim();
-    const repo = (await import("./mapping")).parseGitHubRemote(remote);
-    if (!repo) throw new Error("origin is not a GitHub repository.");
+      throw new Error(`Open pull or merge requests from a feature branch, not "${branch}".`);
+    const { provider, repo, client } = await this.needForge(git);
+    const words = WORDS[provider];
+    const key =
+      parseBranch(branch)?.key ?? (await this.ask(`Jira key for this ${words.request}`, "", "Example: SVDEV-12"));
     const commits = (await git(["log", `origin/${BASE_BRANCH}..HEAD`, "--format=%s"]).catch(() => ""))
       .split("\n")
       .filter(Boolean);
     const summary = await this.ask(
-      `Pull request summary for ${key}`,
+      `${words.Request} summary for ${key}`,
       commits.length ? commitSubjectText(commits[commits.length - 1]) : ""
     );
     const tested = await vscode.window.showInputBox({
       title: "How was this tested?",
       ignoreFocusOut: true,
-      prompt: "Shown in the PR body. Leave empty to fill it in on GitHub."
+      prompt: `Shown in the ${words.short} body. Leave empty to fill it in on ${words.name}.`
     });
     if (tested === undefined) throw new Cancelled();
     const jiraUrl = String(cfg().get("jira.url") ?? "");
@@ -405,47 +447,46 @@ class Flow {
       footer: String(cfg().get("flow.prFooter") ?? "")
     });
     const pushArgs = buildPushArgs(branch);
-    await this.gate("the pull request text", scanText(`${title}\n${body}`, { file: "" }), "Open anyway");
+    await this.gate(`the ${words.request} text`, scanText(`${title}\n${body}`, { file: "" }), "Open anyway");
     await this.confirm(
-      `Open pull request into ${BASE_BRANCH}?`,
+      `Open ${words.request} into ${BASE_BRANCH}?`,
       [
         `1. git ${pushArgs.join(" ")}`,
-        `2. Open a pull request ${branch} -> ${BASE_BRANCH} on ${repo.owner}/${repo.name}`,
+        `2. Open a ${words.request} ${branch} -> ${BASE_BRANCH} on ${words.name}: ${repo.owner}/${repo.name}`,
         "",
         `Title: ${title}`,
         "",
         body
       ],
-      "Push and open PR"
+      `Push and open ${words.short}`
     );
     await git(pushArgs);
-    const pr = await gh.createPr(repo.owner, repo.name, { title, body, head: branch });
+    const pr = await client.createPr(repo.owner, repo.name, { title, body, head: branch });
     const pick = await vscode.window.showInformationMessage(
-      `Opened pull request #${pr.number}.`,
-      "Open on GitHub",
+      `Opened ${words.request} ${words.mark}${pr.number}.`,
+      `Open on ${words.name}`,
       "Comment on Jira"
     );
-    if (pick === "Open on GitHub") void vscode.env.openExternal(vscode.Uri.parse(pr.url));
+    if (pick === `Open on ${words.name}`) void vscode.env.openExternal(vscode.Uri.parse(pr.url));
     if (pick === "Comment on Jira") await this.commentPr();
     await this.refresh();
   }
 
-  private async currentPr(): Promise<{ key: string; url: string; number: number }> {
+  private async currentPr(): Promise<{ key: string; url: string; number: number; provider: Provider }> {
     const git = gitIn(repoRoot());
     const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
     const key = parseBranch(branch)?.key;
     if (!key) throw new Error("The branch name has no Jira key.");
-    const repo = (await import("./mapping")).parseGitHubRemote((await git(["remote", "get-url", "origin"])).trim());
-    if (!repo) throw new Error("origin is not a GitHub repository.");
-    const pr = await (await this.needGitHub()).findPr(repo.owner, repo.name, branch);
-    if (!pr) throw new Error("This branch has no pull request yet.");
-    return { key, url: pr.url, number: pr.number };
+    const { provider, repo, client } = await this.needForge(git);
+    const pr = await client.findPr(repo.owner, repo.name, branch);
+    if (!pr) throw new Error(`This branch has no ${WORDS[provider].request} yet.`);
+    return { key, url: pr.url, number: pr.number, provider };
   }
 
   async commentPr(): Promise<void> {
     const { jira } = await this.needJira();
     const pr = await this.currentPr();
-    const text = `Pull request #${pr.number}:`;
+    const text = `${WORDS[pr.provider].Request} ${WORDS[pr.provider].mark}${pr.number}:`;
     await this.confirm(`Comment on ${pr.key}?`, [`${text} ${pr.url}`], "Add comment");
     await jira.comment(pr.key, text, pr.url);
     void vscode.window.showInformationMessage(`Commented on ${pr.key}.`);

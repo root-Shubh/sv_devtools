@@ -25,7 +25,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(f: FetchLike, url: string, init: RequestInit): Promise<unknown> {
+export async function request(f: FetchLike, url: string, init: RequestInit): Promise<unknown> {
   const res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(20000) });
   const text = await res.text();
   if (!res.ok) {
