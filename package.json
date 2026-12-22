@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "Developer toolbox and AI workbench: converters, diff, regex, JSON, colour lab, API client, secret scanner, and chat with Claude Code, Codex, Copilot or an API model.",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "publisher": "svroot",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
