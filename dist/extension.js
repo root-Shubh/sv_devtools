@@ -387,7 +387,7 @@ function csvToJson(csv) {
   const objects2 = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   return { ok: true, text: JSON.stringify(objects2, null, 2) };
 }
-function jsonPath(json, path5) {
+function jsonPath(json, path7) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
   let root;
   try {
@@ -395,10 +395,10 @@ function jsonPath(json, path5) {
   } catch (err) {
     return { ok: false, message: `Invalid JSON: ${err instanceof Error ? err.message : ""}` };
   }
-  if (!path5.startsWith("$")) return { ok: false, message: "Path must start with $." };
+  if (!path7.startsWith("$")) return { ok: false, message: "Path must start with $." };
   const tokens = [];
   const re = /\.([A-Za-z_$][\w$]*)|\["((?:[^"\\]|\\.)*)"\]|\[(\d+|\*)\]/y;
-  const rest = path5.slice(1);
+  const rest = path7.slice(1);
   let pos = 0;
   while (pos < rest.length) {
     re.lastIndex = pos;
@@ -940,12 +940,12 @@ function isPlainObject(v) {
 function childPath(base, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
 }
-function compareJson(a, b, options = {}, path5 = "$") {
+function compareJson(a, b, options = {}, path7 = "$") {
   const changes = [];
   if (Array.isArray(a) && Array.isArray(b)) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
-      const p = `${path5}[${i}]`;
+      const p = `${path7}[${i}]`;
       if (i >= a.length) changes.push({ kind: "added", path: p, to: b[i] });
       else if (i >= b.length) changes.push({ kind: "removed", path: p, from: a[i] });
       else changes.push(...compareJson(a[i], b[i], options, p));
@@ -956,11 +956,11 @@ function compareJson(a, b, options = {}, path5 = "$") {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     if (options.orderSensitive && aKeys.join("\0") !== bKeys.join("\0")) {
-      changes.push({ kind: "changed", path: `${path5} (key order)`, from: aKeys, to: bKeys });
+      changes.push({ kind: "changed", path: `${path7} (key order)`, from: aKeys, to: bKeys });
     }
     const keys = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
     for (const key of keys) {
-      const p = childPath(path5, key);
+      const p = childPath(path7, key);
       const inA = Object.prototype.hasOwnProperty.call(a, key);
       const inB = Object.prototype.hasOwnProperty.call(b, key);
       if (!inA) changes.push({ kind: "added", path: p, to: b[key] });
@@ -970,7 +970,7 @@ function compareJson(a, b, options = {}, path5 = "$") {
     return changes;
   }
   if (!Object.is(a, b)) {
-    changes.push({ kind: "changed", path: path5, from: a, to: b });
+    changes.push({ kind: "changed", path: path7, from: a, to: b });
   }
   return changes;
 }
@@ -1516,9 +1516,9 @@ function magicDecode(input, maxDepth = MAX_DEPTH) {
   return { steps, final: current, stopped, finalKind: looksJson(current) ? "json" : "text" };
 }
 function describeChain(result) {
-  const names = result.steps.map((s) => s.op);
-  if (result.finalKind === "json") names.push("JSON");
-  return names.join(" > ");
+  const names2 = result.steps.map((s) => s.op);
+  if (result.finalKind === "json") names2.push("JSON");
+  return names2.join(" > ");
 }
 var MAX_DEPTH, MAX_MAGIC_CHARS, DECODERS;
 var init_magic = __esm({
@@ -2450,23 +2450,23 @@ var init_yaml = __esm({
 function parseToml(text4) {
   return new Reader(text4.replace(/^\uFEFF/, "")).parse();
 }
-function scalar(v, path5) {
-  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path5}" is null. Remove it or use a string.`);
+function scalar(v, path7) {
+  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path7}" is null. Remove it or use a string.`);
   if (typeof v === "string") return JSON.stringify(v);
   if (typeof v === "number") return String(v);
   if (typeof v === "boolean") return String(v);
-  throw new Error(`Cannot write "${path5}" as TOML.`);
+  throw new Error(`Cannot write "${path7}" as TOML.`);
 }
-function inlineValue(v, path5, depth) {
+function inlineValue(v, path7, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
-  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path5}[${i}]`, depth + 1)).join(", ") + "]";
+  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path7}[${i}]`, depth + 1)).join(", ") + "]";
   if (isObj(v)) {
-    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path5 + "." + k, depth + 1)}`);
+    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path7 + "." + k, depth + 1)}`);
     return parts.length ? "{ " + parts.join(", ") + " }" : "{}";
   }
-  return scalar(v, path5);
+  return scalar(v, path7);
 }
-function emitTable(obj2, path5, out, depth) {
+function emitTable(obj2, path7, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
@@ -2476,15 +2476,15 @@ function emitTable(obj2, path5, out, depth) {
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
   }
-  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path5, k].join("."), 0)}`);
+  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path7, k].join("."), 0)}`);
   for (const [k, v] of tables) {
-    const p = [...path5, k];
+    const p = [...path7, k];
     if (out.length) out.push("");
     out.push(`[${p.map(keyText3).join(".")}]`);
     emitTable(v, p, out, depth + 1);
   }
   for (const [k, list] of arrays) {
-    const p = [...path5, k];
+    const p = [...path7, k];
     for (const item of list) {
       if (out.length) out.push("");
       out.push(`[[${p.map(keyText3).join(".")}]]`);
@@ -2561,7 +2561,7 @@ var init_toml = __esm({
           if (this.peek() === "[") {
             const isArray = this.s[this.i + 1] === "[";
             this.i += isArray ? 2 : 1;
-            const path5 = this.keyPath();
+            const path7 = this.keyPath();
             this.skipSpace();
             if (isArray) {
               if (this.peek() !== "]" || this.s[this.i + 1] !== "]")
@@ -2571,15 +2571,15 @@ var init_toml = __esm({
               if (this.peek() !== "]") this.err("expected ] to close the table header");
               this.i++;
             }
-            table = this.openTable(root, path5, isArray, defined, inline);
+            table = this.openTable(root, path7, isArray, defined, inline);
           } else {
-            const path5 = this.keyPath();
+            const path7 = this.keyPath();
             this.skipSpace();
             if (this.peek() !== "=") this.err("expected = after the key");
             this.i++;
             this.skipSpace();
             const value = this.value(0);
-            this.assign(table, path5, value, inline);
+            this.assign(table, path7, value, inline);
           }
           this.skipSpace();
           this.skipComment();
@@ -2587,33 +2587,33 @@ var init_toml = __esm({
         }
       }
       keyPath() {
-        const path5 = [];
+        const path7 = [];
         for (; ; ) {
           this.skipSpace();
           const c = this.peek();
-          if (c === '"') path5.push(this.basicString());
-          else if (c === "'") path5.push(this.literalString());
+          if (c === '"') path7.push(this.basicString());
+          else if (c === "'") path7.push(this.literalString());
           else {
             const m = /^[A-Za-z0-9_-]+/.exec(this.s.slice(this.i, this.i + 200));
             if (!m) this.err(c === "" ? "expected a key" : `unexpected "${c}" where a key should be`);
-            path5.push(m[0]);
+            path7.push(m[0]);
             this.i += m[0].length;
           }
           this.skipSpace();
           if (this.peek() === ".") this.i++;
-          else return path5;
+          else return path7;
         }
       }
-      openTable(root, path5, isArray, defined, inline) {
+      openTable(root, path7, isArray, defined, inline) {
         let cur = root;
-        for (let k = 0; k < path5.length; k++) {
-          const key = path5[k];
-          const last2 = k === path5.length - 1;
+        for (let k = 0; k < path7.length; k++) {
+          const key = path7[k];
+          const last2 = k === path7.length - 1;
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
             const arr2 = cur[key];
-            if (!Array.isArray(arr2)) this.err(`"${path5.join(".")}" is already defined and is not an array of tables`);
+            if (!Array.isArray(arr2)) this.err(`"${path7.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
             arr2.push(fresh);
             return fresh;
@@ -2624,28 +2624,28 @@ var init_toml = __esm({
           } else if (Array.isArray(existing) && existing.length && isObj(existing[existing.length - 1]) && !last2) {
             cur = existing[existing.length - 1];
           } else if (isObj(existing)) {
-            if (inline.has(existing)) this.err(`"${path5.join(".")}" is an inline table and cannot be extended`);
+            if (inline.has(existing)) this.err(`"${path7.join(".")}" is an inline table and cannot be extended`);
             cur = existing;
-          } else this.err(`"${path5.slice(0, k + 1).join(".")}" is already defined as a value`);
+          } else this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
           if (last2) {
-            const id = path5.join("\0");
-            if (defined.has(id)) this.err(`table [${path5.join(".")}] is defined twice`);
+            const id = path7.join("\0");
+            if (defined.has(id)) this.err(`table [${path7.join(".")}] is defined twice`);
             defined.add(id);
           }
         }
         return cur;
       }
-      assign(table, path5, value, inline) {
+      assign(table, path7, value, inline) {
         let cur = table;
-        for (let k = 0; k < path5.length - 1; k++) {
-          const existing = cur[path5[k]];
-          if (existing === void 0) cur[path5[k]] = {};
+        for (let k = 0; k < path7.length - 1; k++) {
+          const existing = cur[path7[k]];
+          if (existing === void 0) cur[path7[k]] = {};
           else if (!isObj(existing) || inline.has(existing))
-            this.err(`"${path5.slice(0, k + 1).join(".")}" is already defined as a value`);
-          cur = cur[path5[k]];
+            this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
+          cur = cur[path7[k]];
         }
-        const key = path5[path5.length - 1];
-        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path5.join(".")}"`);
+        const key = path7[path7.length - 1];
+        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path7.join(".")}"`);
         cur[key] = value;
         if (isObj(value) && this.lastInline === value) inline.add(value);
       }
@@ -2805,13 +2805,13 @@ var init_toml = __esm({
         }
         for (; ; ) {
           this.skipSpace();
-          const path5 = this.keyPath();
+          const path7 = this.keyPath();
           this.skipSpace();
           if (this.peek() !== "=") this.err("expected = in the inline table");
           this.i++;
           this.skipSpace();
           const v = this.value(depth + 1);
-          this.assign(out, path5, v, inl);
+          this.assign(out, path7, v, inl);
           this.skipSpace();
           if (this.peek() === ",") this.i++;
           else if (this.peek() === "}") {
@@ -2832,7 +2832,7 @@ var init_toml = __esm({
 function parseXml(src) {
   const s = src.replace(/^\uFEFF/, "");
   let i = 0;
-  const fail2 = (m, at = i) => {
+  const fail3 = (m, at = i) => {
     const before = s.slice(0, at);
     const line = (before.match(/\n/g) ?? []).length + 1;
     throw new XmlError(m, line, at - before.lastIndexOf("\n"));
@@ -2840,11 +2840,11 @@ function parseXml(src) {
   const decode = (t, at) => t.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][\w.-]*);/g, (_m, e) => {
     if (e[0] === "#") {
       const cp = e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      if (!(cp >= 0 && cp <= 1114111)) return fail2("bad character reference &" + e + ";", at);
+      if (!(cp >= 0 && cp <= 1114111)) return fail3("bad character reference &" + e + ";", at);
       return String.fromCodePoint(cp);
     }
     if (e in ENTITIES) return ENTITIES[e];
-    return fail2(`unknown entity &${e}; (custom entities are not supported)`, at);
+    return fail3(`unknown entity &${e}; (custom entities are not supported)`, at);
   });
   const skipWs = () => {
     while (i < s.length && /\s/.test(s[i])) i++;
@@ -2854,11 +2854,11 @@ function parseXml(src) {
       skipWs();
       if (s.startsWith("<?", i)) {
         const e = s.indexOf("?>", i);
-        if (e < 0) fail2("unterminated processing instruction");
+        if (e < 0) fail3("unterminated processing instruction");
         i = e + 2;
       } else if (s.startsWith("<!--", i)) {
         const e = s.indexOf("-->", i);
-        if (e < 0) fail2("unterminated comment");
+        if (e < 0) fail3("unterminated comment");
         i = e + 3;
       } else if (s.startsWith("<!DOCTYPE", i)) {
         let depth = 0;
@@ -2867,59 +2867,59 @@ function parseXml(src) {
           else if (s[i] === "]") depth--;
           else if (s[i] === ">" && depth <= 0) break;
         }
-        if (i >= s.length) fail2("unterminated DOCTYPE");
+        if (i >= s.length) fail3("unterminated DOCTYPE");
         i++;
       } else return;
     }
   };
   const nameAt = () => {
     const m = /^[A-Za-z_:][\w:.-]*/.exec(s.slice(i, i + 256));
-    if (!m) return fail2("expected a name");
+    if (!m) return fail3("expected a name");
     i += m[0].length;
     return m[0];
   };
   skipMisc();
-  if (s[i] !== "<") fail2("no root element found");
+  if (s[i] !== "<") fail3("no root element found");
   const stack = [];
   let root;
   while (i < s.length) {
     if (stack.length === 0 && root) {
       skipMisc();
-      if (i < s.length) fail2("unexpected content after the root element");
+      if (i < s.length) fail3("unexpected content after the root element");
       break;
     }
     const top = stack[stack.length - 1];
     if (s[i] !== "<") {
       const end = s.indexOf("<", i);
       const stop = end < 0 ? s.length : end;
-      if (!top) fail2("text outside the root element");
+      if (!top) fail3("text outside the root element");
       top.text.push(decode(s.slice(i, stop), i));
       i = stop;
       continue;
     }
     if (s.startsWith("<!--", i)) {
       const e = s.indexOf("-->", i);
-      if (e < 0) fail2("unterminated comment");
+      if (e < 0) fail3("unterminated comment");
       i = e + 3;
     } else if (s.startsWith("<![CDATA[", i)) {
       const e = s.indexOf("]]>", i);
-      if (e < 0) fail2("unterminated CDATA section");
-      if (!top) fail2("CDATA outside the root element");
+      if (e < 0) fail3("unterminated CDATA section");
+      if (!top) fail3("CDATA outside the root element");
       top.text.push(s.slice(i + 9, e));
       i = e + 3;
     } else if (s.startsWith("<?", i)) {
       const e = s.indexOf("?>", i);
-      if (e < 0) fail2("unterminated processing instruction");
+      if (e < 0) fail3("unterminated processing instruction");
       i = e + 2;
     } else if (s.startsWith("</", i)) {
       const at = i;
       i += 2;
       const name = nameAt();
       skipWs();
-      if (s[i] !== ">") fail2("expected > in the closing tag");
+      if (s[i] !== ">") fail3("expected > in the closing tag");
       i++;
       if (!top || top.name !== name)
-        fail2(top ? `</${name}> does not match <${top.name}>` : `unexpected </${name}>`, at);
+        fail3(top ? `</${name}> does not match <${top.name}>` : `unexpected </${name}>`, at);
       stack.pop();
     } else {
       i++;
@@ -2927,17 +2927,17 @@ function parseXml(src) {
       for (; ; ) {
         skipWs();
         if (s[i] === ">" || s.startsWith("/>", i)) break;
-        if (i >= s.length) fail2(`unterminated <${el.name}> tag`);
+        if (i >= s.length) fail3(`unterminated <${el.name}> tag`);
         const an = nameAt();
         skipWs();
-        if (s[i] !== "=") fail2(`attribute "${an}" needs = and a quoted value`);
+        if (s[i] !== "=") fail3(`attribute "${an}" needs = and a quoted value`);
         i++;
         skipWs();
         const q = s[i];
-        if (q !== '"' && q !== "'") fail2(`attribute "${an}" value must be quoted`);
+        if (q !== '"' && q !== "'") fail3(`attribute "${an}" value must be quoted`);
         const e = s.indexOf(q, i + 1);
-        if (e < 0) fail2("unterminated attribute value");
-        if (el.attrs.some(([k]) => k === an)) fail2(`duplicate attribute "${an}"`);
+        if (e < 0) fail3("unterminated attribute value");
+        if (el.attrs.some(([k]) => k === an)) fail3(`duplicate attribute "${an}"`);
         el.attrs.push([an, decode(s.slice(i + 1, e), i)]);
         i = e + 1;
       }
@@ -2945,13 +2945,13 @@ function parseXml(src) {
       else root = el;
       if (s[i] === ">") {
         i++;
-        if (stack.length >= MAX_DEPTH4) fail2("elements are nested too deeply");
+        if (stack.length >= MAX_DEPTH4) fail3("elements are nested too deeply");
         stack.push(el);
       } else i += 2;
     }
   }
-  if (stack.length) fail2(`<${stack[stack.length - 1].name}> is never closed`, s.length);
-  if (!root) return fail2("no root element found");
+  if (stack.length) fail3(`<${stack[stack.length - 1].name}> is never closed`, s.length);
+  if (!root) return fail3("no root element found");
   return { [root.name]: elementValue(root) };
 }
 function elementValue(el) {
@@ -3105,14 +3105,14 @@ function csvToValue(text4, infer) {
   if (rows.length === 0) throw new Error("The CSV is empty.");
   const headers = rows[0].map((h, i) => h.trim() === "" ? `column${i + 1}` : h.trim());
   const seen2 = /* @__PURE__ */ new Map();
-  const names = headers.map((h) => {
+  const names2 = headers.map((h) => {
     const n = seen2.get(h) ?? 0;
     seen2.set(h, n + 1);
     return n === 0 ? h : `${h}_${n + 1}`;
   });
   return rows.slice(1).map((r) => {
     const o = {};
-    names.forEach((h, i) => {
+    names2.forEach((h, i) => {
       const cell = r[i] ?? "";
       o[h] = infer ? inferCell(cell) : cell;
     });
@@ -4071,20 +4071,20 @@ function exportNames(entries, purpose) {
   });
 }
 function exportPalette(entries, purpose) {
-  const names = exportNames(entries, purpose);
+  const names2 = exportNames(entries, purpose);
   const hexes = entries.map((e) => toHexAlpha(e.color));
   const css = `:root {
-${names.map((n, i) => `  --${n}: ${hexes[i]};`).join("\n")}
+${names2.map((n, i) => `  --${n}: ${hexes[i]};`).join("\n")}
 }`;
-  const json = JSON.stringify(Object.fromEntries(names.map((n, i) => [n, hexes[i]])), null, 2);
+  const json = JSON.stringify(Object.fromEntries(names2.map((n, i) => [n, hexes[i]])), null, 2);
   const ts = `export const palette = {
-${names.map((n, i) => `  ${/^[A-Za-z_$][\w$]*$/.test(camel(n)) ? camel(n) : JSON.stringify(n)}: "${hexes[i]}"`).join(",\n")}
+${names2.map((n, i) => `  ${/^[A-Za-z_$][\w$]*$/.test(camel(n)) ? camel(n) : JSON.stringify(n)}: "${hexes[i]}"`).join(",\n")}
 } as const;
 
 export type PaletteKey = keyof typeof palette;`;
   const android = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-` + names.map((n, i) => {
+` + names2.map((n, i) => {
     const c = entries[i].color;
     const a = Math.round(c.a * 255).toString(16).padStart(2, "0");
     const argb = c.a < 1 ? `#${a}${toHex(c).slice(1)}` : toHex(c);
@@ -4094,7 +4094,7 @@ export type PaletteKey = keyof typeof palette;`;
   const swift = `import SwiftUI
 
 extension Color {
-` + names.map((n, i) => {
+` + names2.map((n, i) => {
     const c = entries[i].color;
     const v = (x) => (Math.round(x / 255 * 1e3) / 1e3).toString();
     const id = camel(n).replace(/^[^A-Za-z_]/, "c$&");
@@ -4383,7 +4383,7 @@ ${variants.join("\n")}
       );
       continue;
     }
-    const fs6 = d.fields.map((f) => {
+    const fs8 = d.fields.map((f) => {
       let name = snakeCase(f.key);
       if (RUST_KEYWORDS.has(name)) name = "r#" + name;
       let ty = rustType(f.type);
@@ -4398,7 +4398,7 @@ ${variants.join("\n")}
     });
     parts.push(`#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ${d.name} {
-${fs6.join("\n")}
+${fs8.join("\n")}
 }`);
   }
   if (stripNull(m.root).type.t !== "ref" || m.root.t === "array")
@@ -4574,7 +4574,7 @@ ${d.values.map((v) => `    @SerialName(${quote(v)}) ${pascalCase(v)}`).join(",\n
       );
       continue;
     }
-    const fs6 = [...d.fields.filter((f) => !f.optional), ...d.fields.filter((f) => f.optional)].map((f) => {
+    const fs8 = [...d.fields.filter((f) => !f.optional), ...d.fields.filter((f) => f.optional)].map((f) => {
       let name = camelCase(f.key);
       if (KT_KEYWORDS.has(name)) name = "`" + name + "`";
       let ty = ktType(f.type);
@@ -4585,7 +4585,7 @@ ${d.values.map((v) => `    @SerialName(${quote(v)}) ${pascalCase(v)}`).join(",\n
     });
     parts.push(`@Serializable
 data class ${d.name}(
-${fs6.join("\n")}
+${fs8.join("\n")}
 )`);
   }
   const root = stripNull(m.root).type;
@@ -4684,12 +4684,12 @@ function genZod(m) {
   );
   const parts = [];
   for (const d of objects(m)) {
-    const fs6 = d.fields.map(
+    const fs8 = d.fields.map(
       (f) => `  ${/^[A-Za-z_$][\w$]*$/.test(f.key) ? f.key : quote(f.key)}: ${zodType(f.type, enums)}${f.optional ? ".optional()" : ""},`
     );
     parts.push(
       `export const ${d.name} = z.object({
-${fs6.join("\n")}
+${fs8.join("\n")}
 });
 export type ${d.name} = z.infer<typeof ${d.name}>;`
     );
@@ -5054,24 +5054,24 @@ function buildTable(input) {
   }
   const list = records(read.value);
   if (!list || list.length === 0) return { ok: false, message: "There are no rows to show. Use an array of objects." };
-  const names = [];
+  const names2 = [];
   const seen2 = /* @__PURE__ */ new Set();
   const objs = list.map((r) => isObj5(r) ? r : { value: r });
   for (const o of objs) {
     for (const k of Object.keys(o)) {
       if (!seen2.has(k)) {
         seen2.add(k);
-        names.push(k);
+        names2.push(k);
       }
     }
   }
-  if (names.length === 0) return { ok: false, message: "The records have no fields." };
-  const all = objs.map((o) => names.map((n) => toCell(o[n])));
-  const columns = names.map(
+  if (names2.length === 0) return { ok: false, message: "The records have no fields." };
+  const all = objs.map((o) => names2.map((n) => toCell(o[n])));
+  const columns = names2.map(
     (name, c) => describe(
       name,
       all.map((r) => r[c]),
-      objs.map((o) => o[names[c]])
+      objs.map((o) => o[names2[c]])
     )
   );
   const rows = all.slice(0, MAX_TABLE_ROWS);
@@ -5128,19 +5128,19 @@ function describe(name, cells, raw) {
   }
   return col;
 }
-function tableToCsv(names, rows) {
+function tableToCsv(names2, rows) {
   const cell = (v) => {
     if (v === null) return "";
     const t = String(v);
     return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   };
-  return [names.map((n) => cell(n)).join(","), ...rows.map((r) => r.map(cell).join(","))].join("\n") + "\n";
+  return [names2.map((n) => cell(n)).join(","), ...rows.map((r) => r.map(cell).join(","))].join("\n") + "\n";
 }
-function tableToJson(names, rows) {
+function tableToJson(names2, rows) {
   return JSON.stringify(
     rows.map((r) => {
       const o = {};
-      names.forEach((n, i) => {
+      names2.forEach((n, i) => {
         o[n] = r[i];
       });
       return o;
@@ -5149,9 +5149,9 @@ function tableToJson(names, rows) {
     2
   );
 }
-function tableToMarkdown(names, rows) {
+function tableToMarkdown(names2, rows) {
   const cell = (v) => (v === null ? "" : String(v)).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
-  return "| " + names.map(cell).join(" | ") + " |\n| " + names.map(() => "---").join(" | ") + " |\n" + rows.map((r) => "| " + r.map(cell).join(" | ") + " |").join("\n") + "\n";
+  return "| " + names2.map(cell).join(" | ") + " |\n| " + names2.map(() => "---").join(" | ") + " |\n" + rows.map((r) => "| " + r.map(cell).join(" | ") + " |").join("\n") + "\n";
 }
 var MAX_TABLE_ROWS, isObj5, DATEISH;
 var init_table = __esm({
@@ -5976,7 +5976,7 @@ var init_registry = __esm({
 function findJsonErrorOffset(text4) {
   let i = 0;
   const n = text4.length;
-  const fail2 = () => {
+  const fail3 = () => {
     throw i;
   };
   const ws = () => {
@@ -5984,7 +5984,7 @@ function findJsonErrorOffset(text4) {
   };
   const literal = (word) => {
     for (const ch of word) {
-      if (text4[i] !== ch) fail2();
+      if (text4[i] !== ch) fail3();
       i++;
     }
   };
@@ -5996,7 +5996,7 @@ function findJsonErrorOffset(text4) {
         i++;
         return;
       }
-      if (c < " ") fail2();
+      if (c < " ") fail3();
       if (c === "\\") {
         i++;
         const e = text4[i];
@@ -6004,30 +6004,30 @@ function findJsonErrorOffset(text4) {
           for (let k = 1; k <= 4; k++)
             if (!/[0-9a-fA-F]/.test(text4[i + k] ?? "")) {
               i += k;
-              fail2();
+              fail3();
             }
           i += 4;
         } else if (e !== void 0 && '"\\/bfnrt'.includes(e)) {
-        } else fail2();
+        } else fail3();
       }
       i++;
     }
-    fail2();
+    fail3();
   };
   const number = () => {
     if (text4[i] === "-") i++;
     if (text4[i] === "0") i++;
     else if (/[1-9]/.test(text4[i] ?? "")) while (/[0-9]/.test(text4[i] ?? "")) i++;
-    else fail2();
+    else fail3();
     if (text4[i] === ".") {
       i++;
-      if (!/[0-9]/.test(text4[i] ?? "")) fail2();
+      if (!/[0-9]/.test(text4[i] ?? "")) fail3();
       while (/[0-9]/.test(text4[i] ?? "")) i++;
     }
     if (text4[i] === "e" || text4[i] === "E") {
       i++;
       if (text4[i] === "+" || text4[i] === "-") i++;
-      if (!/[0-9]/.test(text4[i] ?? "")) fail2();
+      if (!/[0-9]/.test(text4[i] ?? "")) fail3();
       while (/[0-9]/.test(text4[i] ?? "")) i++;
     }
   };
@@ -6043,10 +6043,10 @@ function findJsonErrorOffset(text4) {
       }
       for (; ; ) {
         ws();
-        if (text4[i] !== '"') fail2();
+        if (text4[i] !== '"') fail3();
         string();
         ws();
-        if (text4[i] !== ":") fail2();
+        if (text4[i] !== ":") fail3();
         i++;
         value();
         ws();
@@ -6058,7 +6058,7 @@ function findJsonErrorOffset(text4) {
           i++;
           return;
         }
-        fail2();
+        fail3();
       }
     } else if (c === "[") {
       i++;
@@ -6078,7 +6078,7 @@ function findJsonErrorOffset(text4) {
           i++;
           return;
         }
-        fail2();
+        fail3();
       }
     } else if (c === '"') string();
     else if (c === "t") literal("true");
@@ -6089,7 +6089,7 @@ function findJsonErrorOffset(text4) {
   try {
     value();
     ws();
-    if (i < n) fail2();
+    if (i < n) fail3();
     return void 0;
   } catch (at) {
     return typeof at === "number" ? at : void 0;
@@ -7065,8 +7065,8 @@ var init_dataUri = __esm({
 });
 
 // src/ai/agents.ts
-function isSafePath(path5) {
-  return path5.length > 0 && !/["`$%!^&|<>\r\n]/.test(path5) && !path5.endsWith("\\");
+function isSafePath(path7) {
+  return path7.length > 0 && !/["`$%!^&|<>\r\n]/.test(path7) && !path7.endsWith("\\");
 }
 function chatArgs(cli, referenceFolders2, mode = "read") {
   const dirs = mode === "read" ? referenceFolders2.filter(isSafePath) : [];
@@ -7098,26 +7098,117 @@ function chatArgs(cli, referenceFolders2, mode = "read") {
       ];
   }
 }
-function terminalCommand(cli, executable2, extraArgs, context) {
-  const quote2 = (a) => {
-    if (/^[A-Za-z0-9_=:./-]+$/.test(a)) return a;
-    if (/["`$!\r\n]/.test(a) || a.endsWith("\\"))
-      throw new Error("A path has characters that are not safe on a command line.");
-    return `"${a}"`;
-  };
+function quoteArg(a) {
+  if (/^[A-Za-z0-9_=:./-]+$/.test(a)) return a;
+  if (/["`$!\r\n]/.test(a) || a.endsWith("\\"))
+    throw new Error("A path has characters that are not safe on a command line.");
+  return `"${a}"`;
+}
+function fixRequest(mode, details) {
+  const task = mode === "read" ? "Explain this error from my terminal. Find the root cause in the project and show the smallest change that would fix it. Do not change any files." : "Fix this error from my terminal. Find the root cause in the project, make the smallest change that fixes it, then tell me what you changed and how to check it.";
+  return [task, "", details].join("\n");
+}
+function terminalCommand(cli, executable, extraArgs2, context) {
+  const quote2 = quoteArg;
   if (context && ![context.file, context.dir].every(isSafePath)) {
     throw new Error("The storage path has characters that are not safe on a command line.");
   }
-  const parts = [quote2(executable2)];
+  const parts = [quote2(executable)];
   if (context) {
     if (cli === "copilot") parts.push("-i");
     parts.push(quote2(`Read the file '${context.file}' and do what it asks.`));
     if (cli === "claude") parts.push("--add-dir", quote2(context.dir));
     if (cli === "copilot") parts.push(quote2(`--add-dir=${context.dir}`));
   }
-  return [...parts, ...extraArgs.map(quote2)].join(" ");
+  return [...parts, ...extraArgs2.map(quote2)].join(" ");
 }
-var AGENT_LABELS;
+function safeArgs(args, what) {
+  if (args === void 0) return [];
+  if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
+    throw new Error(`${what} must be a list of text values.`);
+  }
+  const bad = args.find((a) => !isSafeArg(a));
+  if (bad !== void 0)
+    throw new Error(`${what} contains a character that is not allowed on a command line: ${bad.slice(0, 40)}`);
+  const open = args.find((a) => a.endsWith("\\"));
+  if (open !== void 0) throw new Error(`${what} cannot end in a backslash: ${open.slice(0, 40)}`);
+  return args;
+}
+function splitArgs2(line) {
+  const out = [];
+  let current = "";
+  let quote2 = "";
+  let started = false;
+  for (const ch of line) {
+    if (quote2) {
+      if (ch === quote2) quote2 = "";
+      else current += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote2 = ch;
+      started = true;
+    } else if (/\s/.test(ch)) {
+      if (started || current) out.push(current);
+      current = "";
+      started = false;
+    } else current += ch;
+  }
+  if (started || current) out.push(current);
+  return out;
+}
+function parseCustomAgents(raw) {
+  const agents2 = [];
+  const problems = [];
+  if (raw === void 0 || raw === null) return { agents: agents2, problems };
+  if (!Array.isArray(raw)) return { agents: agents2, problems: ["devtool.ai.customAgents must be a list."] };
+  raw.forEach((item, i) => {
+    const name = typeof item?.label === "string" && item.label ? item.label : `entry ${i + 1}`;
+    try {
+      if (typeof item !== "object" || item === null) throw new Error("Not an object.");
+      const id = String(item.id ?? "");
+      if (!/^[a-z][a-z0-9_-]{0,31}$/.test(id)) throw new Error("id must be 1-32 lowercase letters, digits, - or _.");
+      if (isBuiltin(id) || agents2.some((a) => a.id === id)) throw new Error(`id "${id}" is already used.`);
+      const command = String(item.command ?? "").trim();
+      if (!command) throw new Error("command is missing.");
+      if (!isSafePath(command)) throw new Error("command has characters that are not safe on a command line.");
+      const prompt = item.prompt === void 0 ? "stdin" : item.prompt;
+      if (prompt !== "stdin" && prompt !== "file") throw new Error('prompt must be "stdin" or "file".');
+      const output2 = item.output === void 0 ? "text" : item.output;
+      if (output2 !== "text" && output2 !== "claude" && output2 !== "codex") {
+        throw new Error('output must be "text", "claude" or "codex".');
+      }
+      const env14 = {};
+      for (const [k, v] of Object.entries(item.env ?? {})) {
+        if (!ENV_NAME.test(k) || typeof v !== "string") throw new Error(`env.${k} is not valid.`);
+        env14[k] = v;
+      }
+      agents2.push({
+        id,
+        label: String(item.label || id).slice(0, 40),
+        command,
+        args: safeArgs(item.args, "args"),
+        prompt,
+        output: output2,
+        terminalArgs: item.terminalArgs === void 0 ? void 0 : safeArgs(item.terminalArgs, "terminalArgs"),
+        cwd: typeof item.cwd === "string" && item.cwd.trim() ? item.cwd.trim() : void 0,
+        env: env14
+      });
+    } catch (e) {
+      problems.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  });
+  return { agents: agents2, problems };
+}
+function fillArgs(args, vars) {
+  return args.map(
+    (a) => a.replace(/\{(promptFile|workspace)\}/g, (_, key) => {
+      const value = vars[key];
+      if (value === void 0) throw new Error(`{${key}} is not available here.`);
+      if (!isSafePath(value)) throw new Error(`The ${key} path has characters that are not safe on a command line.`);
+      return value;
+    })
+  );
+}
+var AGENT_LABELS, isBuiltin, fixMode, shellCommand, isSafeArg, joinArgs, ENV_NAME;
 var init_agents = __esm({
   "src/ai/agents.ts"() {
     "use strict";
@@ -7127,6 +7218,12 @@ var init_agents = __esm({
       copilot: "Copilot CLI",
       api: "API model"
     };
+    isBuiltin = (id) => Object.prototype.hasOwnProperty.call(AGENT_LABELS, id);
+    fixMode = (setting2) => setting2 === "auto" ? "auto" : "read";
+    shellCommand = (executable, args) => [executable, ...args].map(quoteArg).join(" ");
+    isSafeArg = (arg) => arg.length <= 1e3 && !/["`^&|<>%\r\n\0]/.test(arg);
+    joinArgs = (args) => args.map((a) => /[\s'"]/.test(a) || !a ? `"${a}"` : a).join(" ");
+    ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
   }
 });
 
@@ -7221,6 +7318,51 @@ var init_validate = __esm({
   }
 });
 
+// src/ai/runCli.ts
+var runCli_exports = {};
+__export(runCli_exports, {
+  runCli: () => runCli
+});
+function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}) {
+  return new Promise((resolve4, reject) => {
+    const windows = process.platform === "win32";
+    if (windows && !isSafePath(executable)) {
+      reject(new Error("The CLI path has characters that are not safe on a command line."));
+      return;
+    }
+    const quote2 = (a) => windows ? `"${a}"` : a;
+    const child = (0, import_child_process2.spawn)(quote2(executable), args.map(quote2), {
+      cwd,
+      shell: windows,
+      signal,
+      env: { ...process.env, ...env14 }
+    });
+    let errors = "";
+    child.stdout.setEncoding("utf8").on("data", onText);
+    child.stderr.setEncoding("utf8").on("data", (d) => errors = (errors + d).slice(-2e3));
+    child.on(
+      "error",
+      (e) => reject(
+        e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
+      )
+    );
+    child.on(
+      "close",
+      (code) => code === 0 ? resolve4() : reject(new Error(errors.trim() || `${executable} exited with code ${code}`))
+    );
+    child.stdin.on("error", () => void 0);
+    child.stdin.end(prompt);
+  });
+}
+var import_child_process2;
+var init_runCli = __esm({
+  "src/ai/runCli.ts"() {
+    "use strict";
+    import_child_process2 = require("child_process");
+    init_agents();
+  }
+});
+
 // src/ai/chatHtml.ts
 var chatHtml_exports = {};
 __export(chatHtml_exports, {
@@ -7253,6 +7395,9 @@ function buildChatHtml(nonce2) {
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
   .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
+    border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
+  #notice[hidden] { display:none; }
   .empty { margin:16px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
   .empty h2 { margin:0 0 6px; font-size:1.25em; font-weight:600; color:var(--vscode-foreground); }
   header { border-bottom:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
@@ -7303,10 +7448,12 @@ function buildChatHtml(nonce2) {
     <option value="auto">Auto edit</option>
     <option value="full">Full access</option>
   </select>
+  <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
+<div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-setup">Set up</button></div>
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
@@ -7435,19 +7582,42 @@ function buildChatHtml(nonce2) {
   $("send").onclick = send;
   $("stop").onclick = () => vscode.postMessage({ type: "stop" });
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
+  $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
   $("popout").onclick = () => vscode.postMessage({ type: "popout" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
     input.value = "";
   };
-  agent.onchange = () => vscode.postMessage({ type: "agent", agent: agent.value });
+  // The list comes from the extension: the built-in agents plus any the person defined in Settings.
+  let agentList = [];
+  function showAgents(list, selected) {
+    agentList = list;
+    const current = selected || agent.value;
+    agent.textContent = "";
+    list.forEach((a) => {
+      const o = make("option", "", a.label + (a.missing ? " (not found)" : ""));
+      o.value = a.id;
+      agent.appendChild(o);
+    });
+    if (list.some((a) => a.id === current)) agent.value = current;
+    updateAgent();
+  }
+  function updateAgent() {
+    const a = agentList.find((x) => x.id === agent.value);
+    $("notice").hidden = !(a && a.missing);
+    if (a && a.missing) $("notice-text").textContent = a.label + " was not found on this computer.";
+    mode.disabled = !!(a && a.custom);
+    mode.title = mode.disabled ? "A custom agent runs the command you defined. The mode does not apply." : "";
+  }
+  agent.onchange = () => { updateAgent(); vscode.postMessage({ type: "agent", agent: agent.value }); };
   chips.forEach((c) => (c.onclick = () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
   window.addEventListener("message", ({ data }) => {
-    if (data.type === "init") agent.value = data.agent;
+    if (data.type === "init") showAgents(data.agents, data.agent);
+    if (data.type === "agents") showAgents(data.agents);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       turn = { steps: new Map(), files: new Map() };
@@ -7534,51 +7704,6 @@ async function streamApi(r, onText, signal) {
 var init_api = __esm({
   "src/ai/api.ts"() {
     "use strict";
-  }
-});
-
-// src/ai/runCli.ts
-var runCli_exports = {};
-__export(runCli_exports, {
-  runCli: () => runCli
-});
-function runCli(executable2, args, cwd, prompt, onText, signal, env11 = {}) {
-  return new Promise((resolve3, reject) => {
-    const windows = process.platform === "win32";
-    if (windows && !isSafePath(executable2)) {
-      reject(new Error("The CLI path has characters that are not safe on a command line."));
-      return;
-    }
-    const quote2 = (a) => windows ? `"${a}"` : a;
-    const child = (0, import_child_process2.spawn)(quote2(executable2), args.map(quote2), {
-      cwd,
-      shell: windows,
-      signal,
-      env: { ...process.env, ...env11 }
-    });
-    let errors = "";
-    child.stdout.setEncoding("utf8").on("data", onText);
-    child.stderr.setEncoding("utf8").on("data", (d) => errors = (errors + d).slice(-2e3));
-    child.on(
-      "error",
-      (e) => reject(
-        e.code === "ENOENT" ? new Error(`${executable2} was not found. Install it or set its path in Settings.`) : e
-      )
-    );
-    child.on(
-      "close",
-      (code) => code === 0 ? resolve3() : reject(new Error(errors.trim() || `${executable2} exited with code ${code}`))
-    );
-    child.stdin.on("error", () => void 0);
-    child.stdin.end(prompt);
-  });
-}
-var import_child_process2;
-var init_runCli = __esm({
-  "src/ai/runCli.ts"() {
-    "use strict";
-    import_child_process2 = require("child_process");
-    init_agents();
   }
 });
 
@@ -7724,7 +7849,7 @@ __export(codeMap_exports, {
 function openCodeMap(index) {
   if (panel) return panel.reveal();
   let files = [];
-  panel = vscode10.window.createWebviewPanel("devtool.codeMap", "Code Map", vscode10.ViewColumn.Active, {
+  panel = vscode14.window.createWebviewPanel("devtool.codeMap", "Code Map", vscode14.ViewColumn.Active, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -7738,22 +7863,22 @@ function openCodeMap(index) {
     } else if (m.type === "open") {
       const file = files[m.index ?? -1];
       if (!file) return;
-      const editor = await vscode10.window.showTextDocument(vscode10.Uri.file(file.path), { preview: true });
+      const editor = await vscode14.window.showTextDocument(vscode14.Uri.file(file.path), { preview: true });
       if (m.line) {
-        const at = new vscode10.Position(m.line - 1, 0);
-        editor.selection = new vscode10.Selection(at, at);
-        editor.revealRange(new vscode10.Range(at, at), vscode10.TextEditorRevealType.InCenter);
+        const at = new vscode14.Position(m.line - 1, 0);
+        editor.selection = new vscode14.Selection(at, at);
+        editor.revealRange(new vscode14.Range(at, at), vscode14.TextEditorRevealType.InCenter);
       }
     }
   });
-  webview.html = buildMapHtml((0, import_crypto7.randomBytes)(16).toString("base64"));
+  webview.html = buildMapHtml((0, import_crypto8.randomBytes)(16).toString("base64"));
 }
-var vscode10, import_crypto7, panel;
+var vscode14, import_crypto8, panel;
 var init_codeMap = __esm({
   "src/ui/codeMap.ts"() {
     "use strict";
-    vscode10 = __toESM(require("vscode"));
-    import_crypto7 = require("crypto");
+    vscode14 = __toESM(require("vscode"));
+    import_crypto8 = require("crypto");
     init_mapHtml();
   }
 });
@@ -8005,8 +8130,8 @@ var init_clients = __esm({
           "content-type": "application/json"
         };
       }
-      call(method, path5, body) {
-        return request(this.f, `${this.base}/rest/api/3${path5}`, {
+      call(method, path7, body) {
+        return request(this.f, `${this.base}/rest/api/3${path7}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8052,8 +8177,8 @@ var init_clients = __esm({
           "user-agent": "sv-devtools"
         };
       }
-      call(method, path5, body) {
-        return request(this.f, `${this.base}${path5}`, {
+      call(method, path7, body) {
+        return request(this.f, `${this.base}${path7}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8177,9 +8302,9 @@ ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
 }
 function buildFlowHtml(opts) {
   const csp = `default-src 'none'; style-src 'nonce-${opts.nonce}'; script-src 'nonce-${opts.nonce}'; img-src ${opts.cspSource} data:;`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS2}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT2}</script></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS3}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT3}</script></body></html>`;
 }
-var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS2, SCRIPT2;
+var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS3, SCRIPT3;
 var init_html = __esm({
   "src/flow/html.ts"() {
     "use strict";
@@ -8230,7 +8355,7 @@ var init_html = __esm({
       ["scan", "Scan staged for secrets"]
     ];
     WIDTHS = Array.from({ length: MAX_BAR + 1 }, (_, i) => `.w${i}{width:${i * 100 / MAX_BAR}%}`).join("");
-    CSS2 = WIDTHS + `
+    CSS3 = WIDTHS + `
 :root{color-scheme:light dark}
 body{margin:0;padding:8px 10px 16px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground);background:var(--vscode-sideBar-background,var(--vscode-editor-background))}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
@@ -8265,7 +8390,7 @@ footer{margin-top:8px}
 @media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s}}
 `;
-    SCRIPT2 = `
+    SCRIPT3 = `
 const vscode = acquireVsCodeApi();
 const main = document.getElementById("main");
 window.addEventListener("message", (e) => { if (e.data && e.data.type === "body" && typeof e.data.html === "string") main.innerHTML = e.data.html; });
@@ -8398,7 +8523,7 @@ function isAllowed(f, allow) {
 }
 function scanLine(line, lineNo, file) {
   const found = [];
-  for (const rule of RULES2) {
+  for (const rule of RULES3) {
     for (const m of line.matchAll(rule.re)) {
       const value = m[1] ?? m[0];
       if (rule.validate && !rule.validate(value)) continue;
@@ -8479,16 +8604,16 @@ function summarize2(findings) {
   const n = (s) => findings.filter((f) => f.severity === s).length;
   return `${n("high")} high, ${n("medium")} medium, ${n("low")} low`;
 }
-var import_crypto9, ALLOW_MARKER, MAX_LINE, PLACEHOLDER, looksLikeCode, RULES2, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
+var import_crypto10, ALLOW_MARKER, MAX_LINE, PLACEHOLDER, looksLikeCode, RULES3, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
 var init_secretScan = __esm({
   "src/flow/secretScan.ts"() {
     "use strict";
-    import_crypto9 = require("crypto");
+    import_crypto10 = require("crypto");
     ALLOW_MARKER = "devtool:allow-secret";
     MAX_LINE = 2e4;
     PLACEHOLDER = /^(?:\$|<|\{|%|\[|\*+$|x+$|\.+$|-+$)|changeme|change_me|example|placeholder|your[_-]|process\.env|getenv|env\[|dummy|redacted|^(?:password|secret|token|null|none|true|false|undefined)$/i;
     looksLikeCode = (v) => /[([]/.test(v) || /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$/.test(v);
-    RULES2 = [
+    RULES3 = [
       {
         id: "private-key",
         label: "Private key",
@@ -8555,8 +8680,8 @@ var init_secretScan = __esm({
         }
       }
     ];
-    RULE_IDS = RULES2.map((r) => r.id);
-    fingerprintOf = (secret) => (0, import_crypto9.createHash)("sha256").update(secret).digest("hex").slice(0, 8);
+    RULE_IDS = RULES3.map((r) => r.id);
+    fingerprintOf = (secret) => (0, import_crypto10.createHash)("sha256").update(secret).digest("hex").slice(0, 8);
     SEVERITY_ORDER = { high: 3, medium: 2, low: 1 };
     EMPTY = { paths: [], rules: [], fingerprints: [] };
     hasHigh = (findings) => findings.some((f) => f.severity === "high");
@@ -8682,18 +8807,18 @@ __export(controller_exports, {
   syncStatusBar: () => syncStatusBar
 });
 function repoRoot() {
-  const active = vscode12.window.activeTextEditor?.document.uri;
-  const folder = active && vscode12.workspace.getWorkspaceFolder(active) || vscode12.workspace.workspaceFolders?.[0];
+  const active = vscode16.window.activeTextEditor?.document.uri;
+  const folder = active && vscode16.workspace.getWorkspaceFolder(active) || vscode16.workspace.workspaceFolders?.[0];
   if (!folder) throw new Error("Open a folder that is a git repository first.");
   return folder.uri.fsPath;
 }
 function gitIn(cwd) {
-  return (args) => new Promise((resolve3, reject) => {
+  return (args) => new Promise((resolve4, reject) => {
     (0, import_child_process3.execFile)(
       "git",
       args,
       { cwd, timeout: 12e4, maxBuffer: 32e6, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } },
-      (err, out, errOut) => err ? reject(new Error((errOut || err.message).trim().split("\n")[0])) : resolve3(out)
+      (err, out, errOut) => err ? reject(new Error((errOut || err.message).trim().split("\n")[0])) : resolve4(out)
     );
   });
 }
@@ -8706,13 +8831,13 @@ async function run3(context, name) {
     try {
       await fn();
     } catch (e) {
-      if (e instanceof Cancelled || e instanceof vscode12.CancellationError) return;
-      void vscode12.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
+      if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
+      void vscode16.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
   switch (name) {
     case "open":
-      return void await vscode12.commands.executeCommand("devtool.flow.focus");
+      return void await vscode16.commands.executeCommand("devtool.flow.focus");
     case "newTicketBranch":
       return wrap(() => f.newTicketBranch());
     case "commit":
@@ -8729,15 +8854,15 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto10, fs4, path3, vscode12, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs6, path5, vscode16, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
-    import_crypto10 = require("crypto");
-    fs4 = __toESM(require("fs"));
-    path3 = __toESM(require("path"));
-    vscode12 = __toESM(require("vscode"));
+    import_crypto11 = require("crypto");
+    fs6 = __toESM(require("fs"));
+    path5 = __toESM(require("path"));
+    vscode16 = __toESM(require("vscode"));
     init_validate();
     init_clients();
     init_html();
@@ -8746,7 +8871,7 @@ var init_controller = __esm({
     init_secretScan();
     init_state();
     TOKEN2 = (service) => `devtool.token.${service}`;
-    cfg = () => vscode12.workspace.getConfiguration("devtool");
+    cfg = () => vscode16.workspace.getConfiguration("devtool");
     Cancelled = class extends Error {
     };
     utcLabel = (d) => `${d.toISOString().slice(11, 19)} UTC`;
@@ -8756,8 +8881,8 @@ var init_controller = __esm({
         this.context = context;
         context.subscriptions.push(
           this.diagnostics,
-          vscode12.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
-          vscode12.workspace.onDidChangeConfiguration((e) => {
+          vscode16.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
+          vscode16.workspace.onDidChangeConfiguration((e) => {
             if (e.affectsConfiguration("devtool.flow")) this.syncStatusBar();
           })
         );
@@ -8767,7 +8892,7 @@ var init_controller = __esm({
       model;
       poller;
       status;
-      diagnostics = vscode12.languages.createDiagnosticCollection("Dev Tool Secret Guard");
+      diagnostics = vscode16.languages.createDiagnosticCollection("Dev Tool Secret Guard");
       viewVisible = false;
       // ---- clients ----
       async github() {
@@ -8833,7 +8958,7 @@ var init_controller = __esm({
       attachView(view) {
         this.view = view;
         view.webview.options = { enableScripts: true, localResourceRoots: [] };
-        view.webview.html = buildFlowHtml({ nonce: (0, import_crypto10.randomBytes)(16).toString("base64"), cspSource: view.webview.cspSource });
+        view.webview.html = buildFlowHtml({ nonce: (0, import_crypto11.randomBytes)(16).toString("base64"), cspSource: view.webview.cspSource });
         this.viewVisible = view.visible;
         view.webview.onDidReceiveMessage((msg2) => {
           if (msg2.type === "ready") void this.refresh();
@@ -8870,13 +8995,13 @@ var init_controller = __esm({
             case "scan":
               return await this.scanStaged();
             case "setTokens":
-              return void await vscode12.commands.executeCommand("devtool.tokens.set");
+              return void await vscode16.commands.executeCommand("devtool.tokens.set");
             case "openSettings":
-              return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
+              return void await vscode16.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
           }
         } catch (e) {
-          if (e instanceof Cancelled || e instanceof vscode12.CancellationError) return;
-          void vscode12.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
+          if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
+          void vscode16.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
       // ---- status bar ----
@@ -8891,7 +9016,7 @@ var init_controller = __esm({
         }
         const seconds = Math.max(15, Number(cfg().get("flow.pollSeconds")) || 60);
         if (this.poller) return this.poller.setInterval(seconds * 1e3);
-        const status = this.status = vscode12.window.createStatusBarItem(vscode12.StatusBarAlignment.Left, 50);
+        const status = this.status = vscode16.window.createStatusBarItem(vscode16.StatusBarAlignment.Left, 50);
         status.command = "devtool.flow.open";
         status.text = "$(git-pull-request) Dev Flow";
         status.show();
@@ -8904,7 +9029,7 @@ var init_controller = __esm({
             if (m.errors.length) throw new Error(m.errors[0]);
           }
         });
-        this.poller.setFocused(vscode12.window.state.focused);
+        this.poller.setFocused(vscode16.window.state.focused);
         this.poller.start();
       }
       paintStatus(m) {
@@ -8917,21 +9042,21 @@ var init_controller = __esm({
       }
       // ---- helpers ----
       async confirm(title, lines3, action) {
-        const pick2 = await vscode12.window.showWarningMessage(title, { modal: true, detail: lines3.join("\n") }, action);
+        const pick2 = await vscode16.window.showWarningMessage(title, { modal: true, detail: lines3.join("\n") }, action);
         if (pick2 !== action) throw new Cancelled();
       }
       async ask(title, value = "", prompt) {
-        const v = await vscode12.window.showInputBox({ title, value, prompt, ignoreFocusOut: true });
+        const v = await vscode16.window.showInputBox({ title, value, prompt, ignoreFocusOut: true });
         if (v === void 0 || !v.trim()) throw new Cancelled();
         return v.trim();
       }
       allowlist(root) {
-        const file = path3.join(root, ".devtool", "secret-allow.json");
+        const file = path5.join(root, ".devtool", "secret-allow.json");
         try {
-          return parseAllowlist(fs4.readFileSync(file, "utf8"));
+          return parseAllowlist(fs6.readFileSync(file, "utf8"));
         } catch (e) {
           if (e.code !== "ENOENT")
-            void vscode12.window.showWarningMessage(
+            void vscode16.window.showWarningMessage(
               `Secret Guard: could not read .devtool/secret-allow.json (${e instanceof Error ? e.message : String(e)}).`
             );
           return { paths: [], rules: [], fingerprints: [] };
@@ -8942,14 +9067,14 @@ var init_controller = __esm({
         const byFile = /* @__PURE__ */ new Map();
         for (const f of findings) {
           if (!f.file) continue;
-          const range = new vscode12.Range(f.line - 1, f.column - 1, f.line - 1, f.column - 1 + f.length);
-          const sev = f.severity === "high" ? vscode12.DiagnosticSeverity.Error : f.severity === "medium" ? vscode12.DiagnosticSeverity.Warning : vscode12.DiagnosticSeverity.Information;
-          const d = new vscode12.Diagnostic(range, f.message, sev);
+          const range = new vscode16.Range(f.line - 1, f.column - 1, f.line - 1, f.column - 1 + f.length);
+          const sev = f.severity === "high" ? vscode16.DiagnosticSeverity.Error : f.severity === "medium" ? vscode16.DiagnosticSeverity.Warning : vscode16.DiagnosticSeverity.Information;
+          const d = new vscode16.Diagnostic(range, f.message, sev);
           d.source = "Dev Tool Secret Guard";
           d.code = f.rule;
           byFile.set(f.file, [...byFile.get(f.file) ?? [], d]);
         }
-        for (const [file, list] of byFile) this.diagnostics.set(vscode12.Uri.file(path3.join(root, file)), list);
+        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path5.join(root, file)), list);
       }
       /** Blocks on high-severity findings unless the user explicitly overrides. */
       async gate(what, findings, override) {
@@ -8974,25 +9099,25 @@ var init_controller = __esm({
         const findings = scanDiff(diff, this.allowlist(root));
         this.publish(root, findings);
         if (findings.length) {
-          void vscode12.window.showWarningMessage(
+          void vscode16.window.showWarningMessage(
             `Secret Guard: ${findings.length} finding(s) in staged changes (${summarize2(findings)}). See the Problems panel.`
           );
-          void vscode12.commands.executeCommand("workbench.actions.view.problems");
-        } else void vscode12.window.showInformationMessage("Secret Guard: no findings in staged changes.");
+          void vscode16.commands.executeCommand("workbench.actions.view.problems");
+        } else void vscode16.window.showInformationMessage("Secret Guard: no findings in staged changes.");
       }
       async scanTree() {
         const root = repoRoot();
         const allow = this.allowlist(root);
         const files = (await gitIn(root)(["ls-files", "-z"])).split("\0").filter(Boolean).slice(0, 5e3);
-        const findings = await vscode12.window.withProgress(
-          { location: vscode12.ProgressLocation.Notification, title: "Secret Guard: scanning working tree" },
+        const findings = await vscode16.window.withProgress(
+          { location: vscode16.ProgressLocation.Notification, title: "Secret Guard: scanning working tree" },
           async () => {
             const out = [];
             for (const rel of files) {
               try {
-                const full = path3.join(root, rel);
-                if (fs4.statSync(full).size > 1e6) continue;
-                const text4 = fs4.readFileSync(full, "utf8");
+                const full = path5.join(root, rel);
+                if (fs6.statSync(full).size > 1e6) continue;
+                const text4 = fs6.readFileSync(full, "utf8");
                 if (text4.includes("\0")) continue;
                 out.push(...scanText(text4, { file: rel.replace(/\\/g, "/"), allow }));
               } catch {
@@ -9002,7 +9127,7 @@ var init_controller = __esm({
           }
         );
         this.publish(root, findings);
-        void vscode12.window.showInformationMessage(
+        void vscode16.window.showInformationMessage(
           `Secret Guard: ${findings.length} finding(s) in ${files.length} files (${summarize2(findings)}).`
         );
       }
@@ -9034,7 +9159,7 @@ var init_controller = __esm({
           "Commit"
         );
         await git(["commit", "-m", message]);
-        void vscode12.window.showInformationMessage(`Committed: ${message.split("\n")[0]}`);
+        void vscode16.window.showInformationMessage(`Committed: ${message.split("\n")[0]}`);
         await this.refresh();
       }
       async openPr() {
@@ -9053,7 +9178,7 @@ var init_controller = __esm({
           `Pull request summary for ${key}`,
           commits.length ? commitSubjectText(commits[commits.length - 1]) : ""
         );
-        const tested = await vscode12.window.showInputBox({
+        const tested = await vscode16.window.showInputBox({
           title: "How was this tested?",
           ignoreFocusOut: true,
           prompt: "Shown in the PR body. Leave empty to fill it in on GitHub."
@@ -9085,12 +9210,12 @@ ${body}`, { file: "" }), "Open anyway");
         );
         await git(pushArgs);
         const pr = await gh.createPr(repo.owner, repo.name, { title, body, head: branch });
-        const pick2 = await vscode12.window.showInformationMessage(
+        const pick2 = await vscode16.window.showInformationMessage(
           `Opened pull request #${pr.number}.`,
           "Open on GitHub",
           "Comment on Jira"
         );
-        if (pick2 === "Open on GitHub") void vscode12.env.openExternal(vscode12.Uri.parse(pr.url));
+        if (pick2 === "Open on GitHub") void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
         if (pick2 === "Comment on Jira") await this.commentPr();
         await this.refresh();
       }
@@ -9111,7 +9236,7 @@ ${body}`, { file: "" }), "Open anyway");
         const text4 = `Pull request #${pr.number}:`;
         await this.confirm(`Comment on ${pr.key}?`, [`${text4} ${pr.url}`], "Add comment");
         await jira2.comment(pr.key, text4, pr.url);
-        void vscode12.window.showInformationMessage(`Commented on ${pr.key}.`);
+        void vscode16.window.showInformationMessage(`Commented on ${pr.key}.`);
       }
       async transition() {
         const { jira: jira2 } = await this.needJira();
@@ -9119,7 +9244,7 @@ ${body}`, { file: "" }), "Open anyway");
         const key = parseBranch(branch)?.key ?? await this.ask("Jira key to transition", "", "Example: SVDEV-12");
         const list = await jira2.getTransitions(key);
         if (!list.length) throw new Error(`${key} has no available transitions.`);
-        const pick2 = await vscode12.window.showQuickPick(
+        const pick2 = await vscode16.window.showQuickPick(
           list.map((t) => ({ label: t.name, description: `-> ${t.to}`, id: t.id })),
           { title: `Transition ${key}` }
         );
@@ -9130,7 +9255,7 @@ ${body}`, { file: "" }), "Open anyway");
           "Transition"
         );
         await jira2.transition(key, pick2.id);
-        void vscode12.window.showInformationMessage(`${key}: ${pick2.label}.`);
+        void vscode16.window.showInformationMessage(`${key}: ${pick2.label}.`);
         await this.refresh();
       }
       async newTicketBranch() {
@@ -9138,7 +9263,7 @@ ${body}`, { file: "" }), "Open anyway");
         const git = gitIn(root);
         const { jira: jira2 } = await this.needJira();
         const current = parseBranch((await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim());
-        const type = await vscode12.window.showQuickPick(["Story", "Bug", "Task"], { title: "Issue type" });
+        const type = await vscode16.window.showQuickPick(["Story", "Bug", "Task"], { title: "Issue type" });
         if (!type) throw new Cancelled();
         const summary = await this.ask(`New ${type} summary`);
         const project = (await this.ask(
@@ -9169,7 +9294,7 @@ ${body}`, { file: "" }), "Open anyway");
             `${key} was created in Jira, but the branch failed: ${e instanceof Error ? e.message : String(e)}`
           );
         }
-        void vscode12.window.showInformationMessage(`Created ${key} and switched to ${branch}.`);
+        void vscode16.window.showInformationMessage(`Created ${key} and switched to ${branch}.`);
         await this.refresh();
       }
     };
@@ -9189,16 +9314,16 @@ __export(diffTool_exports, {
   tool: () => tool3
 });
 async function openPair(leftText, rightText) {
-  left = await vscode14.workspace.openTextDocument({ content: leftText, language: "plaintext" });
-  right = await vscode14.workspace.openTextDocument({ content: rightText, language: "plaintext" });
-  await vscode14.commands.executeCommand("vscode.diff", left.uri, right.uri, "Text Diff");
+  left = await vscode18.workspace.openTextDocument({ content: leftText, language: "plaintext" });
+  right = await vscode18.workspace.openTextDocument({ content: rightText, language: "plaintext" });
+  await vscode18.commands.executeCommand("vscode.diff", left.uri, right.uri, "Text Diff");
 }
 async function pickOptions() {
   const items = [
     { label: "Ignore whitespace", picked: false, key: "ignoreWhitespace" },
     { label: "Ignore case", picked: false, key: "ignoreCase" }
   ];
-  const picked = await vscode14.window.showQuickPick(items, {
+  const picked = await vscode18.window.showQuickPick(items, {
     canPickMany: true,
     placeHolder: "Diff options (optional)"
   });
@@ -9214,29 +9339,29 @@ function formatDifferences(lines3) {
   return lines3.filter((l) => l.kind !== "equal").map((l) => l.kind === "added" ? `+ ${l.text}` : `- ${l.text}`).join("\n");
 }
 async function run4() {
-  const seed = vscode14.window.activeTextEditor?.document.getText(vscode14.window.activeTextEditor.selection) ?? "";
+  const seed = vscode18.window.activeTextEditor?.document.getText(vscode18.window.activeTextEditor.selection) ?? "";
   await openPair(seed, "");
-  void vscode14.window.showInformationMessage(
+  void vscode18.window.showInformationMessage(
     "Paste text into both sides to compare. Use Dev Tool: Swap Diff Sides or Clear Diff Inputs as needed."
   );
 }
 async function swap() {
   if (!left || !right) {
-    void vscode14.window.showInformationMessage("Open a Text Diff first.");
+    void vscode18.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   await openPair(right.getText(), left.getText());
 }
 async function clear() {
   if (!left || !right) {
-    void vscode14.window.showInformationMessage("Open a Text Diff first.");
+    void vscode18.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   await openPair("", "");
 }
 async function summarize3() {
   if (!left || !right) {
-    void vscode14.window.showInformationMessage("Open a Text Diff first.");
+    void vscode18.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   const options = await pickOptions();
@@ -9246,14 +9371,14 @@ async function summarize3() {
   try {
     const lines3 = diffLines(left.getText(), right.getText(), options);
     const s = diffSummary(lines3);
-    void vscode14.window.showInformationMessage(`+${s.added} added, -${s.removed} removed, ${s.equal} unchanged.`);
+    void vscode18.window.showInformationMessage(`+${s.added} added, -${s.removed} removed, ${s.equal} unchanged.`);
   } catch (err) {
-    void vscode14.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
+    void vscode18.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
   }
 }
 async function copyDifferences() {
   if (!left || !right) {
-    void vscode14.window.showInformationMessage("Open a Text Diff first.");
+    void vscode18.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   const options = await pickOptions();
@@ -9262,28 +9387,28 @@ async function copyDifferences() {
   }
   try {
     const text4 = formatDifferences(diffLines(left.getText(), right.getText(), options));
-    await vscode14.env.clipboard.writeText(text4);
-    void vscode14.window.showInformationMessage(text4 ? "Differences copied to clipboard." : "No differences to copy.");
+    await vscode18.env.clipboard.writeText(text4);
+    void vscode18.window.showInformationMessage(text4 ? "Differences copied to clipboard." : "No differences to copy.");
   } catch (err) {
-    void vscode14.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
+    void vscode18.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
   }
 }
-var vscode14, left, right, tool3;
+var vscode18, left, right, tool3;
 var init_diffTool = __esm({
   "src/tools/text/diffTool.ts"() {
     "use strict";
-    vscode14 = __toESM(require("vscode"));
+    vscode18 = __toESM(require("vscode"));
     init_diff();
     tool3 = { run: run4 };
   }
 });
 
 // src/tools/regex/library.ts
-var LIBRARY;
+var LIBRARY2;
 var init_library = __esm({
   "src/tools/regex/library.ts"() {
     "use strict";
-    LIBRARY = [
+    LIBRARY2 = [
       {
         id: "email",
         label: "Email address",
@@ -9399,19 +9524,19 @@ __export(libraryTool_exports, {
   tool: () => tool4
 });
 async function run5() {
-  const pick2 = await vscode15.window.showQuickPick(
-    LIBRARY.map((p) => ({ label: p.label, description: `/${p.pattern}/${p.flags}`, id: p.id })),
+  const pick2 = await vscode19.window.showQuickPick(
+    LIBRARY2.map((p) => ({ label: p.label, description: `/${p.pattern}/${p.flags}`, id: p.id })),
     { placeHolder: "Choose a pattern (engine: JavaScript; check notes for other engines)", matchOnDescription: true }
   );
   if (!pick2) return;
-  const entry = LIBRARY.find((p) => p.id === pick2.id);
+  const entry = LIBRARY2.find((p) => p.id === pick2.id);
   if (entry) await usePattern(entry.pattern, entry.flags);
 }
-var vscode15, tool4;
+var vscode19, tool4;
 var init_libraryTool = __esm({
   "src/tools/regex/libraryTool.ts"() {
     "use strict";
-    vscode15 = __toESM(require("vscode"));
+    vscode19 = __toESM(require("vscode"));
     init_library();
     init_regexTool();
     tool4 = { run: run5 };
@@ -9425,31 +9550,31 @@ __export(jsonTool_exports, {
   tool: () => tool5
 });
 function source() {
-  const editor = vscode16.window.activeTextEditor;
+  const editor = vscode20.window.activeTextEditor;
   if (editor && !editor.selection.isEmpty) {
     return { text: editor.document.getText(editor.selection), editor, range: editor.selection };
   }
   if (editor) {
-    return { text: editor.document.getText(), editor, range: new vscode16.Range(0, 0, editor.document.lineCount, 0) };
+    return { text: editor.document.getText(), editor, range: new vscode20.Range(0, 0, editor.document.lineCount, 0) };
   }
   return { text: "" };
 }
 async function show2(result, label) {
   if (!result.ok) {
-    void vscode16.window.showErrorMessage(result.message);
+    void vscode20.window.showErrorMessage(result.message);
     return;
   }
   const { editor, range } = source();
-  const doc = await vscode16.workspace.openTextDocument({ content: result.text, language: "json" });
-  await vscode16.window.showTextDocument(doc, { preview: true, viewColumn: vscode16.ViewColumn.Beside });
+  const doc = await vscode20.workspace.openTextDocument({ content: result.text, language: "json" });
+  await vscode20.window.showTextDocument(doc, { preview: true, viewColumn: vscode20.ViewColumn.Beside });
   const replaceLabel = "Replace source";
-  const choice2 = await vscode16.window.showInformationMessage(`${label}: done.`, replaceLabel);
+  const choice2 = await vscode20.window.showInformationMessage(`${label}: done.`, replaceLabel);
   if (choice2 === replaceLabel && editor && range) {
     await editor.edit((b) => b.replace(range, result.text));
   }
 }
 async function run6() {
-  const pick2 = await vscode16.window.showQuickPick(
+  const pick2 = await vscode20.window.showQuickPick(
     [
       { label: "Format", id: "format" },
       { label: "Minify", id: "minify" },
@@ -9461,17 +9586,17 @@ async function run6() {
   const { text: text4 } = source();
   if (pick2.id === "validate") {
     const r = validateJson(text4);
-    void vscode16.window.showInformationMessage(r.ok ? "Valid JSON." : r.message);
+    void vscode20.window.showInformationMessage(r.ok ? "Valid JSON." : r.message);
     return;
   }
   const result = pick2.id === "format" ? formatJson(text4) : minifyJson(text4);
   await show2(result, pick2.label);
 }
-var vscode16, tool5;
+var vscode20, tool5;
 var init_jsonTool = __esm({
   "src/tools/json/jsonTool.ts"() {
     "use strict";
-    vscode16 = __toESM(require("vscode"));
+    vscode20 = __toESM(require("vscode"));
     init_format();
     tool5 = { run: run6 };
   }
@@ -9484,22 +9609,22 @@ __export(compareTool_exports, {
   tool: () => tool6
 });
 async function run7() {
-  const left2 = await vscode17.window.showInputBox({ prompt: "Left JSON (paste or leave blank to use selection)" });
+  const left2 = await vscode21.window.showInputBox({ prompt: "Left JSON (paste or leave blank to use selection)" });
   if (left2 === void 0) return;
-  const right2 = await vscode17.window.showInputBox({ prompt: "Right JSON" });
+  const right2 = await vscode21.window.showInputBox({ prompt: "Right JSON" });
   if (right2 === void 0) return;
-  const orderPick = await vscode17.window.showQuickPick(["Ignore key order (default)", "Key order matters"], {
+  const orderPick = await vscode21.window.showQuickPick(["Ignore key order (default)", "Key order matters"], {
     placeHolder: "Comparison mode"
   });
   if (!orderPick) return;
   const result = compareJsonText(left2, right2, { orderSensitive: orderPick.startsWith("Key order matters") });
   if (result.error) {
-    void vscode17.window.showErrorMessage(result.error);
+    void vscode21.window.showErrorMessage(result.error);
     return;
   }
   const changes = result.changes ?? [];
   if (changes.length === 0) {
-    void vscode17.window.showInformationMessage("The JSON documents are equal.");
+    void vscode21.window.showInformationMessage("The JSON documents are equal.");
     return;
   }
   const lines3 = changes.map((c) => {
@@ -9507,14 +9632,14 @@ async function run7() {
     if (c.kind === "removed") return `- ${c.path}: ${JSON.stringify(c.from)}`;
     return `~ ${c.path}: ${JSON.stringify(c.from)} -> ${JSON.stringify(c.to)}`;
   });
-  const doc = await vscode17.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode17.window.showTextDocument(doc, { preview: true, viewColumn: vscode17.ViewColumn.Beside });
+  const doc = await vscode21.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode21.window.showTextDocument(doc, { preview: true, viewColumn: vscode21.ViewColumn.Beside });
 }
-var vscode17, tool6;
+var vscode21, tool6;
 var init_compareTool = __esm({
   "src/tools/json/compareTool.ts"() {
     "use strict";
-    vscode17 = __toESM(require("vscode"));
+    vscode21 = __toESM(require("vscode"));
     init_compare();
     tool6 = { run: run7 };
   }
@@ -9573,11 +9698,11 @@ __export(uuidTool_exports, {
   tool: () => tool9
 });
 async function run10() {
-  const countPick = await vscode18.window.showQuickPick(["1", "5", "10", "25", "100"], {
+  const countPick = await vscode22.window.showQuickPick(["1", "5", "10", "25", "100"], {
     placeHolder: "How many UUIDs?"
   });
   if (!countPick) return;
-  const format = await vscode18.window.showQuickPick(
+  const format = await vscode22.window.showQuickPick(
     ["Lowercase, with dashes", "Uppercase, with dashes", "Lowercase, no dashes"],
     { placeHolder: "Format" }
   );
@@ -9588,16 +9713,16 @@ async function run10() {
     noDashes: format.endsWith("no dashes")
   });
   const text4 = ids.join("\n");
-  await vscode18.env.clipboard.writeText(text4);
-  const doc = await vscode18.workspace.openTextDocument({ content: text4, language: "plaintext" });
-  await vscode18.window.showTextDocument(doc, { preview: true, viewColumn: vscode18.ViewColumn.Beside });
-  void vscode18.window.showInformationMessage(`${ids.length} UUID(s) generated and copied.`);
+  await vscode22.env.clipboard.writeText(text4);
+  const doc = await vscode22.workspace.openTextDocument({ content: text4, language: "plaintext" });
+  await vscode22.window.showTextDocument(doc, { preview: true, viewColumn: vscode22.ViewColumn.Beside });
+  void vscode22.window.showInformationMessage(`${ids.length} UUID(s) generated and copied.`);
 }
-var vscode18, tool9;
+var vscode22, tool9;
 var init_uuidTool = __esm({
   "src/tools/generators/uuidTool.ts"() {
     "use strict";
-    vscode18 = __toESM(require("vscode"));
+    vscode22 = __toESM(require("vscode"));
     init_uuid();
     tool9 = { run: run10 };
   }
@@ -9674,11 +9799,11 @@ async function run12() {
   ]);
 }
 async function findAndReplace() {
-  const find2 = await vscode19.window.showInputBox({ prompt: "Find" });
+  const find2 = await vscode23.window.showInputBox({ prompt: "Find" });
   if (find2 === void 0 || find2 === "") return;
-  const replacement = await vscode19.window.showInputBox({ prompt: "Replace with" });
+  const replacement = await vscode23.window.showInputBox({ prompt: "Replace with" });
   if (replacement === void 0) return;
-  const mode = await vscode19.window.showQuickPick(["Literal", "Regex", "Literal, ignore case"], {
+  const mode = await vscode23.window.showQuickPick(["Literal", "Regex", "Literal, ignore case"], {
     placeHolder: "Match mode"
   });
   if (!mode) return;
@@ -9691,16 +9816,16 @@ async function findAndReplace() {
   });
 }
 async function countStats2() {
-  const editor = vscode19.window.activeTextEditor;
+  const editor = vscode23.window.activeTextEditor;
   const text4 = editor ? editor.document.getText(editor.selection.isEmpty ? void 0 : editor.selection) : "";
   const s = countStats(text4);
-  void vscode19.window.showInformationMessage(`Characters: ${s.characters}, words: ${s.words}, lines: ${s.lines}`);
+  void vscode23.window.showInformationMessage(`Characters: ${s.characters}, words: ${s.words}, lines: ${s.lines}`);
 }
-var vscode19, tool11;
+var vscode23, tool11;
 var init_textUtilsTool = __esm({
   "src/tools/text/textUtilsTool.ts"() {
     "use strict";
-    vscode19 = __toESM(require("vscode"));
+    vscode23 = __toESM(require("vscode"));
     init_transform();
     init_textUtils();
     tool11 = { run: run12 };
@@ -9763,13 +9888,13 @@ __export(generatorsTool_exports, {
   tool: () => tool14
 });
 async function output(text4, label) {
-  await vscode20.env.clipboard.writeText(text4);
-  const doc = await vscode20.workspace.openTextDocument({ content: text4, language: "plaintext" });
-  await vscode20.window.showTextDocument(doc, { preview: true, viewColumn: vscode20.ViewColumn.Beside });
-  void vscode20.window.showInformationMessage(`${label} copied to clipboard.`);
+  await vscode24.env.clipboard.writeText(text4);
+  const doc = await vscode24.workspace.openTextDocument({ content: text4, language: "plaintext" });
+  await vscode24.window.showTextDocument(doc, { preview: true, viewColumn: vscode24.ViewColumn.Beside });
+  void vscode24.window.showInformationMessage(`${label} copied to clipboard.`);
 }
 async function askNumber(prompt, fallback) {
-  const v = await vscode20.window.showInputBox({
+  const v = await vscode24.window.showInputBox({
     prompt,
     value: fallback,
     validateInput: (x) => /^\d+$/.test(x) ? void 0 : "Enter a whole number"
@@ -9779,7 +9904,7 @@ async function askNumber(prompt, fallback) {
 async function randomStringFlow() {
   const length = await askNumber("Length", "24");
   if (length === void 0) return;
-  const set = await vscode20.window.showQuickPick(
+  const set = await vscode24.window.showQuickPick(
     [
       { label: "Letters and digits", value: CHARSETS.alnum },
       { label: "Letters only", value: CHARSETS.alpha },
@@ -9794,7 +9919,7 @@ async function randomStringFlow() {
 async function passwordFlow() {
   const length = await askNumber("Password length", "16");
   if (length === void 0) return;
-  const picks = await vscode20.window.showQuickPick(
+  const picks = await vscode24.window.showQuickPick(
     [
       { label: "Uppercase", picked: true },
       { label: "Lowercase", picked: true },
@@ -9813,7 +9938,7 @@ async function passwordFlow() {
     symbols: has("Symbols")
   });
   if (typeof result === "object") {
-    void vscode20.window.showErrorMessage(result.error);
+    void vscode24.window.showErrorMessage(result.error);
     return;
   }
   await output(result, "Password");
@@ -9824,7 +9949,7 @@ async function loremFlow() {
   await output(loremIpsum(words2), "Lorem Ipsum");
 }
 async function sampleJsonFlow() {
-  const spec = await vscode20.window.showInputBox({
+  const spec = await vscode24.window.showInputBox({
     prompt: "Fields as name:type (types: int, float, string, bool, date, uuid)",
     value: "id:int, name:string, active:bool, created:date"
   });
@@ -9832,7 +9957,7 @@ async function sampleJsonFlow() {
   const rows = await askNumber("Number of objects", "5");
   if (rows === void 0) return;
   const r = sampleJson(spec, rows);
-  if (!r.ok) return void vscode20.window.showErrorMessage(r.message);
+  if (!r.ok) return void vscode24.window.showErrorMessage(r.message);
   await output(r.text, "Sample JSON");
 }
 async function ulidFlow() {
@@ -9842,18 +9967,18 @@ async function ulidFlow() {
   await output(generateUlids2(count).join("\n"), "ULID");
 }
 async function sqlFlow() {
-  const editor = vscode20.window.activeTextEditor;
+  const editor = vscode24.window.activeTextEditor;
   const source2 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
-  const json = source2 || await vscode20.window.showInputBox({ prompt: "JSON array of objects (or select it in the editor first)" });
+  const json = source2 || await vscode24.window.showInputBox({ prompt: "JSON array of objects (or select it in the editor first)" });
   if (!json) return;
-  const table = await vscode20.window.showInputBox({ prompt: "Table name", value: "my_table" });
+  const table = await vscode24.window.showInputBox({ prompt: "Table name", value: "my_table" });
   if (!table) return;
   const r = sqlInserts(table, json);
-  if (!r.ok) return void vscode20.window.showErrorMessage(r.message);
+  if (!r.ok) return void vscode24.window.showErrorMessage(r.message);
   await output(r.text, "SQL INSERT");
 }
 async function run15() {
-  const pick2 = await vscode20.window.showQuickPick(
+  const pick2 = await vscode24.window.showQuickPick(
     [
       { label: "Random string", run: randomStringFlow },
       { label: "Password", run: passwordFlow },
@@ -9866,11 +9991,11 @@ async function run15() {
   );
   if (pick2) await pick2.run();
 }
-var vscode20, tool14;
+var vscode24, tool14;
 var init_generatorsTool = __esm({
   "src/tools/generators/generatorsTool.ts"() {
     "use strict";
-    vscode20 = __toESM(require("vscode"));
+    vscode24 = __toESM(require("vscode"));
     init_generators();
     tool14 = { run: run15 };
   }
@@ -9995,7 +10120,7 @@ function encodeBody(body, read = defaultReader) {
       for (const f of body.fields) {
         const name = f.name.replace(/[\r\n"]/g, "_");
         if (f.isFile) {
-          const file = path4.basename(f.value).replace(/[\r\n"]/g, "_");
+          const file = path6.basename(f.value).replace(/[\r\n"]/g, "_");
           parts.push(
             Buffer.from(
               `--${boundary}\r
@@ -10023,15 +10148,15 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto, fs5, path4, enc3, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto, fs7, path6, enc3, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
     import_node_crypto = require("node:crypto");
-    fs5 = __toESM(require("node:fs"));
-    path4 = __toESM(require("node:path"));
+    fs7 = __toESM(require("node:fs"));
+    path6 = __toESM(require("node:path"));
     enc3 = encodeURIComponent;
-    defaultReader = (p) => fs5.readFileSync(p);
+    defaultReader = (p) => fs7.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
   }
 });
@@ -10887,7 +11012,7 @@ function sanitizeForHistory(spec) {
   }
   return request2;
 }
-function toHistoryEntry(id, at, spec, outcome, env11) {
+function toHistoryEntry(id, at, spec, outcome, env14) {
   const request2 = sanitizeForHistory(spec);
   return {
     id,
@@ -10899,7 +11024,7 @@ function toHistoryEntry(id, at, spec, outcome, env11) {
     ms: outcome.ms,
     bytes: outcome.bytes,
     error: outcome.error ? redact(outcome.error) : void 0,
-    env: env11,
+    env: env14,
     request: request2
   };
 }
@@ -11154,14 +11279,14 @@ function findItem(items, id) {
 function countRequests(items) {
   return items.reduce((n, it) => n + (it.type === "folder" ? countRequests(it.items) : 1), 0);
 }
-async function buildVariables(env11, getSecret, fileVars2 = {}) {
+async function buildVariables(env14, getSecret, fileVars2 = {}) {
   const vars = {};
   const secretNames = /* @__PURE__ */ new Set();
-  for (const v of env11?.variables ?? []) {
+  for (const v of env14?.variables ?? []) {
     if (!v.key) continue;
     if (v.secret) {
       secretNames.add(v.key);
-      const value = await getSecret(secretKey(env11.name, v.key));
+      const value = await getSecret(secretKey(env14.name, v.key));
       if (value !== void 0) vars[v.key] = value;
     } else vars[v.key] = v.value;
   }
@@ -11193,7 +11318,7 @@ var init_collections = __esm({
     isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     str2 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
     METHOD_TOKEN = /^[A-Za-z]{1,16}$/;
-    secretKey = (env11, key) => `devtool.http.secret.${env11}.${key}`;
+    secretKey = (env14, key) => `devtool.http.secret.${env14}.${key}`;
   }
 });
 
@@ -14978,7 +15103,7 @@ function decoderFor(encoding) {
   }
 }
 function sendOnce(req, url, data, headers, s, signal, deadline) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     const started = performance.now();
     let tLookup;
     let tConnect;
@@ -15017,7 +15142,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
           const hdrs = [];
           for (let i = 0; i < res.rawHeaders.length; i += 2) hdrs.push([res.rawHeaders[i], res.rawHeaders[i + 1]]);
           const base = tSecure ?? tConnect ?? tLookup ?? started;
-          resolve3({
+          resolve4({
             status: res.statusCode ?? 0,
             statusText: res.statusMessage ?? "",
             httpVersion: res.httpVersion,
@@ -15050,22 +15175,22 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
           size += chunk.length;
         });
         source2.on("end", finish);
-        source2.on("error", (e) => fail2(new SendError(`Could not read the response: ${e.message}`, "network")));
+        source2.on("error", (e) => fail3(new SendError(`Could not read the response: ${e.message}`, "network")));
         res.on("error", (e) => {
-          if (!truncated) fail2(new SendError(`Connection error: ${e.message}`, "network"));
+          if (!truncated) fail3(new SendError(`Connection error: ${e.message}`, "network"));
         });
       }
     );
     const timer = setTimeout(() => {
-      fail2(new SendError(`Timed out after ${Math.round(remaining / 100) / 10} s`, "timeout"));
+      fail3(new SendError(`Timed out after ${Math.round(remaining / 100) / 10} s`, "timeout"));
     }, remaining);
-    const onAbort = () => fail2(new SendError("Cancelled", "aborted"));
+    const onAbort = () => fail3(new SendError("Cancelled", "aborted"));
     signal?.addEventListener("abort", onAbort, { once: true });
     function cleanup() {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
     }
-    function fail2(e) {
+    function fail3(e) {
       if (settled) return;
       settled = true;
       cleanup();
@@ -15078,18 +15203,18 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
       socket.on("secureConnect", () => tSecure = performance.now());
     });
     request2.on("error", (e) => {
-      if (e.code === "EDEVTOOLBLOCKED") return fail2(new SendError(e.message, "blocked"));
+      if (e.code === "EDEVTOOLBLOCKED") return fail3(new SendError(e.message, "blocked"));
       if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|DEPTH_ZERO|ERR_TLS|HOSTNAME_MISMATCH|EPROTO/i.test(e.code ?? e.message)) {
-        return fail2(
+        return fail3(
           new SendError(
             `TLS error (${e.code ?? e.message}). The certificate could not be verified. Turn off verification for this request only if you trust the server.`,
             "tls"
           )
         );
       }
-      if (e.code === "ENOTFOUND") return fail2(new SendError(`Host not found: ${url.hostname}`, "network"));
-      if (e.code === "ECONNREFUSED") return fail2(new SendError(`Connection refused by ${url.host}`, "network"));
-      fail2(new SendError(e.message || String(e.code), "network"));
+      if (e.code === "ENOTFOUND") return fail3(new SendError(`Host not found: ${url.hostname}`, "network"));
+      if (e.code === "ECONNREFUSED") return fail3(new SendError(`Connection refused by ${url.host}`, "network"));
+      fail3(new SendError(e.message || String(e.code), "network"));
     });
     if (data && data.length) request2.write(data);
     request2.end();
@@ -15228,12 +15353,12 @@ function resolveText(text4, vars, dyn = realDynamic) {
   return { text: out, used: [...used], missing: [...missing], cyclic: [...cyclic] };
 }
 function findVariables(text4) {
-  const names = [];
+  const names2 = [];
   for (const m of text4.matchAll(TOKEN3)) {
     if (m[1] || m[2].startsWith("$")) continue;
-    if (!names.includes(m[2])) names.push(m[2]);
+    if (!names2.includes(m[2])) names2.push(m[2]);
   }
-  return names;
+  return names2;
 }
 function resolveRequest(spec, vars, dyn = realDynamic) {
   const used = /* @__PURE__ */ new Set();
@@ -15878,8 +16003,8 @@ function say(message, error = false) {
   if (panel2) void panel2.webview.postMessage({ type: "status", message, error });
 }
 async function offerClipboard() {
-  if (!panel2 || !vscode21.workspace.getConfiguration("devtool.magic").get("watchClipboard", false)) return;
-  const text4 = await vscode21.env.clipboard.readText();
+  if (!panel2 || !vscode25.workspace.getConfiguration("devtool.magic").get("watchClipboard", false)) return;
+  const text4 = await vscode25.env.clipboard.readText();
   if (!text4 || text4.length > 2e6) return;
   const key = `${text4.length}:${text4.slice(0, 200)}`;
   if (key === lastHintKey) return;
@@ -15896,7 +16021,7 @@ function selectedText(editor) {
   return editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
 }
 function nonce() {
-  return (0, import_crypto11.randomBytes)(16).toString("base64");
+  return (0, import_crypto12.randomBytes)(16).toString("base64");
 }
 async function onMessage(msg2) {
   if (!panel2) return;
@@ -15951,7 +16076,7 @@ async function onMessage(msg2) {
         say(checked.message, true);
         return;
       }
-      await vscode21.env.clipboard.writeText(exportRecipe(checked.recipe));
+      await vscode25.env.clipboard.writeText(exportRecipe(checked.recipe));
       say("Recipe copied to the clipboard as JSON.");
       return;
     }
@@ -15990,23 +16115,23 @@ async function onMessage(msg2) {
     }
     case "saveFile": {
       const ext = /^[a-z0-9]{1,5}$/.test(msg2.ext ?? "") ? msg2.ext : "bin";
-      const folder = vscode21.workspace.workspaceFolders?.[0]?.uri;
-      const uri = await vscode21.window.showSaveDialog({
-        defaultUri: folder && vscode21.Uri.joinPath(folder, `decoded.${ext}`),
+      const folder = vscode25.workspace.workspaceFolders?.[0]?.uri;
+      const uri = await vscode25.window.showSaveDialog({
+        defaultUri: folder && vscode25.Uri.joinPath(folder, `decoded.${ext}`),
         filters: { [ext.toUpperCase()]: [ext], "All files": ["*"] }
       });
       if (!uri) return;
-      await vscode21.workspace.fs.writeFile(uri, Buffer.from(msg2.data ?? "", "base64"));
+      await vscode25.workspace.fs.writeFile(uri, Buffer.from(msg2.data ?? "", "base64"));
       void panel2.webview.postMessage({ type: "status", message: "File saved." });
       return;
     }
     case "copy": {
-      await vscode21.env.clipboard.writeText(msg2.text ?? "");
+      await vscode25.env.clipboard.writeText(msg2.text ?? "");
       void panel2.webview.postMessage({ type: "status", message: "Copied to clipboard." });
       return;
     }
     case "replace": {
-      const editor = target && vscode21.window.visibleTextEditors.includes(target) ? target : void 0;
+      const editor = target && vscode25.window.visibleTextEditors.includes(target) ? target : void 0;
       if (!editor || editor.selection.isEmpty) {
         void panel2.webview.postMessage({
           type: "status",
@@ -16027,11 +16152,11 @@ async function onMessage(msg2) {
 }
 function openWorkbench(context, tool21, opts = {}) {
   state3 = new ToolState(context.globalState);
-  const active = vscode21.window.activeTextEditor;
+  const active = vscode25.window.activeTextEditor;
   target = active;
   const seed = opts.input ?? selectedText(active);
   if (panel2) {
-    panel2.reveal(vscode21.ViewColumn.Beside, true);
+    panel2.reveal(vscode25.ViewColumn.Beside, true);
     void panel2.webview.postMessage({
       type: "init",
       input: seed === "" && opts.input === void 0 ? void 0 : seed,
@@ -16042,7 +16167,7 @@ function openWorkbench(context, tool21, opts = {}) {
     void offerClipboard();
     return;
   }
-  panel2 = vscode21.window.createWebviewPanel("devtool.workbench", "Dev Tool Toolbox", vscode21.ViewColumn.Beside, {
+  panel2 = vscode25.window.createWebviewPanel("devtool.workbench", "Dev Tool Toolbox", vscode25.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -16084,12 +16209,12 @@ function openWorkbench(context, tool21, opts = {}) {
     context.subscriptions
   );
 }
-var vscode21, import_crypto11, panel2, target, state3, pendingClip, lastHintKey;
+var vscode25, import_crypto12, panel2, target, state3, pendingClip, lastHintKey;
 var init_workbench = __esm({
   "src/ui/workbench.ts"() {
     "use strict";
-    vscode21 = __toESM(require("vscode"));
-    import_crypto11 = require("crypto");
+    vscode25 = __toESM(require("vscode"));
+    import_crypto12 = require("crypto");
     init_transforms2();
     init_views2();
     init_toolState();
@@ -16102,16 +16227,16 @@ var init_workbench = __esm({
 
 // src/http/panel.ts
 function workspaceFile() {
-  const folder = vscode22.workspace.workspaceFolders?.[0];
-  return folder ? vscode22.Uri.joinPath(folder.uri, ".devtool", "http", "collections.json") : void 0;
+  const folder = vscode26.workspace.workspaceFolders?.[0];
+  return folder ? vscode26.Uri.joinPath(folder.uri, ".devtool", "http", "collections.json") : void 0;
 }
 async function loadStore() {
   if (!ctx) return emptyStore();
-  if (config2().get("storage", "global") === "workspace") {
+  if (config4().get("storage", "global") === "workspace") {
     const file = workspaceFile();
     if (file) {
       try {
-        return parseStore(Buffer.from(await vscode22.workspace.fs.readFile(file)).toString("utf8"));
+        return parseStore(Buffer.from(await vscode26.workspace.fs.readFile(file)).toString("utf8"));
       } catch {
         return emptyStore();
       }
@@ -16123,22 +16248,22 @@ async function saveStore(data) {
   if (!ctx) return;
   const { text: text4, removed } = serializeStore(data);
   if (removed > 0) {
-    void vscode22.window.showInformationMessage(
+    void vscode26.window.showInformationMessage(
       `Dev Tool: ${removed} literal credential${removed > 1 ? "s were" : " was"} not saved. Use a secret variable such as {{token}} instead.`
     );
   }
-  const file = config2().get("storage", "global") === "workspace" ? workspaceFile() : void 0;
+  const file = config4().get("storage", "global") === "workspace" ? workspaceFile() : void 0;
   if (file) {
-    await vscode22.workspace.fs.createDirectory(vscode22.Uri.joinPath(file, ".."));
-    await vscode22.workspace.fs.writeFile(file, Buffer.from(text4, "utf8"));
+    await vscode26.workspace.fs.createDirectory(vscode26.Uri.joinPath(file, ".."));
+    await vscode26.workspace.fs.writeFile(file, Buffer.from(text4, "utf8"));
   } else {
     await ctx.globalState.update(STORE_KEY, text4);
   }
 }
-async function secretFlags(env11) {
+async function secretFlags(env14) {
   const flags = {};
   if (!ctx) return flags;
-  for (const e of env11)
+  for (const e of env14)
     for (const v of e.variables)
       if (v.secret && await ctx.secrets.get(secretKey(e.name, v.key)) !== void 0)
         flags[`${e.name}\0${v.key}`] = true;
@@ -16158,14 +16283,14 @@ async function postStore(type, extra = {}) {
   });
 }
 async function variablesFor(envName, store) {
-  const env11 = store.environments.find((e) => e.name === envName);
-  return buildVariables(env11, async (k) => ctx?.secrets.get(k), fileVars);
+  const env14 = store.environments.find((e) => e.name === envName);
+  return buildVariables(env14, async (k) => ctx?.secrets.get(k), fileVars);
 }
 async function preview(spec, envName) {
   const store = await loadStore();
   const built = await variablesFor(envName, store);
-  const names = requestVariables(spec);
-  const usesVariables = names.length > 0;
+  const names2 = requestVariables(spec);
+  const usesVariables = names2.length > 0;
   const masked = { ...built.vars };
   for (const n of built.secretNames) if (n in masked) masked[n] = "\u2022\u2022\u2022\u2022";
   try {
@@ -16205,7 +16330,7 @@ async function doSend(id, spec, envName) {
     if (!check.ok) throw new SendError(check.reason ?? "Blocked", "blocked");
     const usedSecret = used.some((n) => built.secretNames.has(n));
     if (usedSecret && isPlainHttp(prepared.url) && !isLocalHost(prepared.url)) {
-      const pick2 = await vscode22.window.showWarningMessage(
+      const pick2 = await vscode26.window.showWarningMessage(
         "This request sends a secret variable over plain http, so it is not encrypted.",
         { modal: true },
         "Send anyway"
@@ -16273,11 +16398,11 @@ async function onMessage2(msg2) {
       return;
     }
     case "copy":
-      await vscode22.env.clipboard.writeText(String(msg2.text ?? ""));
+      await vscode26.env.clipboard.writeText(String(msg2.text ?? ""));
       return;
     case "copyBody":
       if (last?.text !== void 0) {
-        await vscode22.env.clipboard.writeText(last.text);
+        await vscode26.env.clipboard.writeText(last.text);
         await post({ type: "status", message: "Response body copied." });
       } else await post({ type: "status", message: "This response is not text. Use Save response.", error: true });
       return;
@@ -16295,7 +16420,7 @@ async function onMessage2(msg2) {
         usedSecret = r.used.some((n) => built.secretNames.has(n));
       } catch {
       }
-      await vscode22.env.clipboard.writeText(generateCode(target2, prepareRequest(resolved)));
+      await vscode26.env.clipboard.writeText(generateCode(target2, prepareRequest(resolved)));
       await post({
         type: "status",
         message: usedSecret ? "Copied. The code contains your resolved secret values: do not share it." : "Copied to clipboard."
@@ -16304,12 +16429,12 @@ async function onMessage2(msg2) {
     }
     case "importCurlClipboard":
     case "importCurl": {
-      const text4 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode22.env.clipboard.readText();
+      const text4 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode26.env.clipboard.readText();
       await loadCurl(text4);
       return;
     }
     case "pickFile": {
-      const pick2 = await vscode22.window.showOpenDialog({ canSelectMany: false, openLabel: "Use file" });
+      const pick2 = await vscode26.window.showOpenDialog({ canSelectMany: false, openLabel: "Use file" });
       if (pick2?.[0]) await post({ type: "pickedFile", target: String(msg2.target), path: pick2[0].fsPath });
       return;
     }
@@ -16317,7 +16442,7 @@ async function onMessage2(msg2) {
       await saveRequest(asSpec(msg2.request));
       return;
     case "newFolder": {
-      const name = await vscode22.window.showInputBox({ prompt: "Folder name" });
+      const name = await vscode26.window.showInputBox({ prompt: "Folder name" });
       if (!name?.trim()) return;
       const store = await loadStore();
       store.items = addFolder(store.items, name.trim());
@@ -16329,7 +16454,7 @@ async function onMessage2(msg2) {
       const store = await loadStore();
       const item = findItem(store.items, String(msg2.id));
       if (!item) return;
-      const ok2 = await vscode22.window.showWarningMessage(`Delete "${item.name}"?`, { modal: true }, "Delete");
+      const ok2 = await vscode26.window.showWarningMessage(`Delete "${item.name}"?`, { modal: true }, "Delete");
       if (ok2 !== "Delete") return;
       store.items = removeItem(store.items, item.id);
       await saveStore(store);
@@ -16365,13 +16490,13 @@ async function onMessage2(msg2) {
       return;
     case "saveResponse": {
       if (!last) return;
-      const uri = await vscode22.window.showSaveDialog({
+      const uri = await vscode26.window.showSaveDialog({
         saveLabel: "Save response",
         defaultUri: void 0,
         filters: { Response: [extensionFor(last.contentType)] }
       });
       if (!uri) return;
-      await vscode22.workspace.fs.writeFile(uri, last.body);
+      await vscode26.workspace.fs.writeFile(uri, last.body);
       await post({ type: "status", message: `Saved ${last.body.length} bytes.` });
       return;
     }
@@ -16382,13 +16507,13 @@ async function onMessage2(msg2) {
     }
     case "exportCollection": {
       const store = await loadStore();
-      const uri = await vscode22.window.showSaveDialog({
+      const uri = await vscode26.window.showSaveDialog({
         saveLabel: "Export collection",
         filters: { JSON: ["json"] },
         defaultUri: void 0
       });
       if (!uri) return;
-      await vscode22.workspace.fs.writeFile(
+      await vscode26.workspace.fs.writeFile(
         uri,
         Buffer.from(exportCollection("Dev Tool collection", store, true), "utf8")
       );
@@ -16415,7 +16540,7 @@ async function loadCurl(text4) {
 }
 async function saveRequest(spec) {
   const store = await loadStore();
-  const name = await vscode22.window.showInputBox({
+  const name = await vscode26.window.showInputBox({
     prompt: "Name for this request",
     value: spec.name || `${spec.method} ${spec.url}`.slice(0, 80)
   });
@@ -16423,7 +16548,7 @@ async function saveRequest(spec) {
   const folders = flattenFolders(store.items);
   let folderId;
   if (folders.length) {
-    const pick2 = await vscode22.window.showQuickPick(
+    const pick2 = await vscode26.window.showQuickPick(
       [
         { label: "(top level)", id: void 0 },
         ...folders.map((f) => ({ label: f.path, id: f.id }))
@@ -16464,18 +16589,18 @@ async function saveEnvironments(msg2) {
   await postStore("store");
 }
 async function importCollectionFile() {
-  const pick2 = await vscode22.window.showOpenDialog({
+  const pick2 = await vscode26.window.showOpenDialog({
     canSelectMany: false,
     filters: { JSON: ["json"] },
     openLabel: "Import"
   });
   if (!pick2?.[0]) return;
-  const stat2 = await vscode22.workspace.fs.stat(pick2[0]);
+  const stat2 = await vscode26.workspace.fs.stat(pick2[0]);
   if (stat2.size > 5 * 1024 * 1024) {
     await post({ type: "status", message: "That file is larger than 5 MB.", error: true });
     return;
   }
-  const text4 = Buffer.from(await vscode22.workspace.fs.readFile(pick2[0])).toString("utf8");
+  const text4 = Buffer.from(await vscode26.workspace.fs.readFile(pick2[0])).toString("utf8");
   const result = validateCollection(text4);
   if (!result.ok) {
     await post({ type: "status", message: `Not imported: ${result.errors[0]}`, error: true });
@@ -16496,7 +16621,7 @@ async function openApiClient(context, opts = {}) {
   pending = opts.request;
   pendingSend = !!opts.send;
   if (panel3) {
-    panel3.reveal(vscode22.ViewColumn.Beside, false);
+    panel3.reveal(vscode26.ViewColumn.Beside, false);
     if (opts.request) {
       await post({ type: "loadRequest", request: opts.request, message: opts.message, send: opts.send });
       pending = void 0;
@@ -16504,7 +16629,7 @@ async function openApiClient(context, opts = {}) {
     }
     return;
   }
-  panel3 = vscode22.window.createWebviewPanel("devtool.apiClient", "API Client", vscode22.ViewColumn.Beside, {
+  panel3 = vscode26.window.createWebviewPanel("devtool.apiClient", "API Client", vscode26.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -16541,11 +16666,11 @@ async function previewForConfirm(spec, vars) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
 }
-var vscode22, import_node_crypto4, HISTORY_KEY, STORE_KEY, panel3, ctx, fileVars, inflight, last, config2, allowMetadata, getHistory, asSpec, pending, pendingSend;
+var vscode26, import_node_crypto4, HISTORY_KEY, STORE_KEY, panel3, ctx, fileVars, inflight, last, config4, allowMetadata, getHistory, asSpec, pending, pendingSend;
 var init_panel = __esm({
   "src/http/panel.ts"() {
     "use strict";
-    vscode22 = __toESM(require("vscode"));
+    vscode26 = __toESM(require("vscode"));
     import_node_crypto4 = require("node:crypto");
     init_codegen();
     init_collections();
@@ -16561,8 +16686,8 @@ var init_panel = __esm({
     HISTORY_KEY = "devtool.http.history";
     STORE_KEY = "devtool.http.store";
     fileVars = {};
-    config2 = () => vscode22.workspace.getConfiguration("devtool.http");
-    allowMetadata = () => config2().get("allowMetadataAddresses", false);
+    config4 = () => vscode26.workspace.getConfiguration("devtool.http");
+    allowMetadata = () => config4().get("allowMetadataAddresses", false);
     getHistory = () => (ctx?.globalState.get(HISTORY_KEY) ?? []).slice(0, 50);
     asSpec = (v) => ({ ...emptyRequest(), ...v });
     pendingSend = false;
@@ -16723,10 +16848,10 @@ async function newRequest(context) {
   await openApiClient(context, { request: emptyRequest() });
 }
 async function importCurl(context) {
-  const text4 = await vscode23.env.clipboard.readText();
+  const text4 = await vscode27.env.clipboard.readText();
   const { request: request2, warnings } = parseCurl2(text4);
   if (!request2.url) {
-    void vscode23.window.showWarningMessage(
+    void vscode27.window.showWarningMessage(
       "The clipboard does not hold a cURL command. Copy one (for example from browser DevTools) and try again."
     );
     return;
@@ -16737,29 +16862,29 @@ async function importCurl(context) {
   });
 }
 async function sendFromFile(context, line) {
-  const editor = vscode23.window.activeTextEditor;
+  const editor = vscode27.window.activeTextEditor;
   if (!editor) {
-    void vscode23.window.showInformationMessage("Open a .http or .rest file first.");
+    void vscode27.window.showInformationMessage("Open a .http or .rest file first.");
     return;
   }
   const parsed = parseRequestFile(editor.document.getText());
   const block = findBlockAtLine(parsed.blocks, line ?? editor.selection.active.line);
   if (!block) {
-    void vscode23.window.showWarningMessage("No request found. Write a line such as: GET https://example.com/items");
+    void vscode27.window.showWarningMessage("No request found. Write a line such as: GET https://example.com/items");
     return;
   }
   const request2 = blockToSpec(block);
   if (request2.body.kind === "file" && !/^[a-z]:|^[/\\]/i.test(request2.body.path)) {
-    const folder = vscode23.Uri.joinPath(editor.document.uri, "..").fsPath;
-    request2.body = { kind: "file", path: vscode23.Uri.joinPath(vscode23.Uri.file(folder), request2.body.path).fsPath };
+    const folder = vscode27.Uri.joinPath(editor.document.uri, "..").fsPath;
+    request2.body = { kind: "file", path: vscode27.Uri.joinPath(vscode27.Uri.file(folder), request2.body.path).fsPath };
   }
   const check = await previewForConfirm(request2, parsed.variables);
   if ("error" in check) {
-    void vscode23.window.showErrorMessage(`Not sent: ${check.error}`);
+    void vscode27.window.showErrorMessage(`Not sent: ${check.error}`);
     return;
   }
   if (check.usesVariables) {
-    const pick2 = await vscode23.window.showInformationMessage(
+    const pick2 = await vscode27.window.showInformationMessage(
       `Send ${request2.method} ${check.url}?`,
       { modal: true, detail: "Secret values are hidden in this address." },
       "Send"
@@ -16768,11 +16893,11 @@ async function sendFromFile(context, line) {
   }
   await openApiClient(context, { request: request2, fileVars: parsed.variables, send: true });
 }
-var vscode23, RequestCodeLens, tool15;
+var vscode27, RequestCodeLens, tool15;
 var init_commands = __esm({
   "src/http/commands.ts"() {
     "use strict";
-    vscode23 = __toESM(require("vscode"));
+    vscode27 = __toESM(require("vscode"));
     init_curl();
     init_panel();
     init_requestFile();
@@ -16781,7 +16906,7 @@ var init_commands = __esm({
       provideCodeLenses(doc) {
         const { blocks } = parseRequestFile(doc.getText());
         return blocks.map(
-          (b) => new vscode23.CodeLens(new vscode23.Range(b.requestLine, 0, b.requestLine, 0), {
+          (b) => new vscode27.CodeLens(new vscode27.Range(b.requestLine, 0, b.requestLine, 0), {
             title: "Send Request",
             command: "devtool.http.send",
             arguments: [b.requestLine]
@@ -16791,7 +16916,7 @@ var init_commands = __esm({
     };
     tool15 = {
       async run() {
-        await vscode23.commands.executeCommand("devtool.http.new");
+        await vscode27.commands.executeCommand("devtool.http.new");
       }
     };
   }
@@ -16804,28 +16929,28 @@ __export(referencesTool_exports, {
   tool: () => tool16
 });
 async function showList(title, lines3) {
-  const doc = await vscode24.workspace.openTextDocument({
+  const doc = await vscode28.workspace.openTextDocument({
     content: `${title}
 
 ${lines3.join("\n")}`,
     language: "plaintext"
   });
-  await vscode24.window.showTextDocument(doc, { preview: true, viewColumn: vscode24.ViewColumn.Beside });
+  await vscode28.window.showTextDocument(doc, { preview: true, viewColumn: vscode28.ViewColumn.Beside });
 }
 async function markdownPreview() {
-  const editor = vscode24.window.activeTextEditor;
+  const editor = vscode28.window.activeTextEditor;
   const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : editor?.document.getText() ?? "";
-  const doc = await vscode24.workspace.openTextDocument({ content: text4, language: "markdown" });
-  await vscode24.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
+  const doc = await vscode28.workspace.openTextDocument({ content: text4, language: "markdown" });
+  await vscode28.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
 }
 async function escapes() {
-  const editor = vscode24.window.activeTextEditor;
-  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode24.window.showInputBox({ prompt: "Text to visualise" });
+  const editor = vscode28.window.activeTextEditor;
+  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode28.window.showInputBox({ prompt: "Text to visualise" });
   if (text4 === void 0) return;
   await showList("Escape visualiser (char, code point, meaning)", [visualiseEscapes(text4)]);
 }
 async function httpStatus() {
-  const pick2 = await vscode24.window.showQuickPick(
+  const pick2 = await vscode28.window.showQuickPick(
     HTTP_STATUS.map((s) => ({ label: `${s.code} ${s.name}`, description: s.meaning })),
     { placeHolder: "HTTP status codes", matchOnDescription: true }
   );
@@ -16850,11 +16975,11 @@ async function run16() {
     { label: "MIME types", run: mimeTypes }
   ]);
 }
-var vscode24, tool16;
+var vscode28, tool16;
 var init_referencesTool = __esm({
   "src/tools/developer/referencesTool.ts"() {
     "use strict";
-    vscode24 = __toESM(require("vscode"));
+    vscode28 = __toESM(require("vscode"));
     init_references();
     init_transform();
     tool16 = { run: run16 };
@@ -16868,14 +16993,14 @@ __export(utilitiesTool_exports, {
   tool: () => tool17
 });
 async function show3(lines3) {
-  const doc = await vscode25.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode25.window.showTextDocument(doc, { preview: true, viewColumn: vscode25.ViewColumn.Beside });
+  const doc = await vscode29.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode29.window.showTextDocument(doc, { preview: true, viewColumn: vscode29.ViewColumn.Beside });
 }
 async function cron() {
-  const expr = await vscode25.window.showInputBox({ prompt: "Cron expression (5 fields)", value: "0 9 * * 1-5" });
+  const expr = await vscode29.window.showInputBox({ prompt: "Cron expression (5 fields)", value: "0 9 * * 1-5" });
   if (!expr) return;
   const runs = nextRuns(expr, /* @__PURE__ */ new Date(), 5);
-  if (!runs.ok) return void vscode25.window.showErrorMessage(runs.message);
+  if (!runs.ok) return void vscode29.window.showErrorMessage(runs.message);
   await show3([
     `Expression: ${expr}`,
     `Meaning: ${describeCron(expr)}`,
@@ -16884,19 +17009,19 @@ async function cron() {
   ]);
 }
 async function permissions() {
-  const input = await vscode25.window.showInputBox({ prompt: "Octal (755) or symbolic (rwxr-xr-x)" });
+  const input = await vscode29.window.showInputBox({ prompt: "Octal (755) or symbolic (rwxr-xr-x)" });
   if (!input) return;
   const octal = permsFromOctal(input.trim());
   if (octal.ok) return void await show3([`Octal: ${input.trim()}`, `Symbolic: ${octal.symbolic}`]);
   const sym = permsFromSymbolic(input.trim());
   if (sym.ok) return void await show3([`Symbolic: ${input.trim()}`, `Octal: ${sym.octal}`]);
-  void vscode25.window.showErrorMessage("Enter an octal mode like 755 or a symbolic mode like rwxr-xr-x.");
+  void vscode29.window.showErrorMessage("Enter an octal mode like 755 or a symbolic mode like rwxr-xr-x.");
 }
 async function colour() {
-  const input = await vscode25.window.showInputBox({ prompt: "Colour as HEX, e.g. #1A2B3C" });
+  const input = await vscode29.window.showInputBox({ prompt: "Colour as HEX, e.g. #1A2B3C" });
   if (!input) return;
   const rgb = hexToRgb(input);
-  if (!rgb) return void vscode25.window.showErrorMessage("Enter a 3 or 6 digit hex colour.");
+  if (!rgb) return void vscode29.window.showErrorMessage("Enter a 3 or 6 digit hex colour.");
   const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
   await show3([
     `HEX: ${rgbToHex(rgb.r, rgb.g, rgb.b)}`,
@@ -16915,11 +17040,11 @@ async function run17() {
     }
   ]);
 }
-var vscode25, tool17;
+var vscode29, tool17;
 var init_utilitiesTool = __esm({
   "src/tools/developer/utilitiesTool.ts"() {
     "use strict";
-    vscode25 = __toESM(require("vscode"));
+    vscode29 = __toESM(require("vscode"));
     init_utilities2();
     init_transform();
     tool17 = { run: run17 };
@@ -16953,9 +17078,9 @@ function verifyJwtHmac(token, secret) {
       message: alg === "none" ? 'This token is unsigned (alg "none"), so there is nothing to verify.' : `Only HMAC algorithms (HS256, HS384, HS512) can be checked with a secret. This token uses ${alg}.`
     };
   }
-  const expected = (0, import_crypto12.createHmac)(digest, secret).update(`${parts[0]}.${parts[1]}`, "utf8").digest();
+  const expected = (0, import_crypto13.createHmac)(digest, secret).update(`${parts[0]}.${parts[1]}`, "utf8").digest();
   const actual = b64urlToBuffer(parts[2]);
-  const valid = expected.length === actual.length && (0, import_crypto12.timingSafeEqual)(expected, actual);
+  const valid = expected.length === actual.length && (0, import_crypto13.timingSafeEqual)(expected, actual);
   return {
     ok: true,
     valid,
@@ -16963,11 +17088,11 @@ function verifyJwtHmac(token, secret) {
     message: valid ? `Signature is valid (${alg}).` : `Signature does NOT match this secret (${alg}).`
   };
 }
-var import_crypto12, HMAC;
+var import_crypto13, HMAC;
 var init_jwtVerify = __esm({
   "src/tools/developer/jwtVerify.ts"() {
     "use strict";
-    import_crypto12 = require("crypto");
+    import_crypto13 = require("crypto");
     HMAC = { HS256: "sha256", HS384: "sha384", HS512: "sha512" };
   }
 });
@@ -16979,21 +17104,21 @@ __export(jwtTool_exports, {
   tool: () => tool18
 });
 async function run18() {
-  const editor = vscode26.window.activeTextEditor;
+  const editor = vscode30.window.activeTextEditor;
   const selected = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
-  const token = selected || await vscode26.window.showInputBox({ prompt: "Paste a JWT (decoded locally, signature not verified)" });
+  const token = selected || await vscode30.window.showInputBox({ prompt: "Paste a JWT (decoded locally, signature not verified)" });
   if (!token) return;
   const r = decodeJwt(token);
   if (!r.ok) {
-    void vscode26.window.showErrorMessage(r.message);
+    void vscode30.window.showErrorMessage(r.message);
     return;
   }
   let verification = [];
-  const choice2 = await vscode26.window.showQuickPick(["Skip verification", "Verify with a secret (HMAC)"], {
+  const choice2 = await vscode30.window.showQuickPick(["Skip verification", "Verify with a secret (HMAC)"], {
     placeHolder: "Verify the signature too?"
   });
   if (choice2?.startsWith("Verify")) {
-    const secret = await vscode26.window.showInputBox({
+    const secret = await vscode30.window.showInputBox({
       prompt: "Secret (used once for this check, not saved)",
       password: true
     });
@@ -17020,14 +17145,14 @@ async function run18() {
     "== Signature (not verified) ==",
     r.value.signature
   ];
-  const doc = await vscode26.workspace.openTextDocument({ content: lines3.join("\n"), language: "json" });
-  await vscode26.window.showTextDocument(doc, { preview: true, viewColumn: vscode26.ViewColumn.Beside });
+  const doc = await vscode30.workspace.openTextDocument({ content: lines3.join("\n"), language: "json" });
+  await vscode30.window.showTextDocument(doc, { preview: true, viewColumn: vscode30.ViewColumn.Beside });
 }
-var vscode26, tool18;
+var vscode30, tool18;
 var init_jwtTool = __esm({
   "src/tools/developer/jwtTool.ts"() {
     "use strict";
-    vscode26 = __toESM(require("vscode"));
+    vscode30 = __toESM(require("vscode"));
     init_jwt();
     tool18 = { run: run18 };
   }
@@ -17040,16 +17165,16 @@ __export(timestampsTool_exports, {
   tool: () => tool19
 });
 async function inputOrSelection(prompt) {
-  const editor = vscode27.window.activeTextEditor;
+  const editor = vscode31.window.activeTextEditor;
   if (editor && !editor.selection.isEmpty) return editor.document.getText(editor.selection);
-  return vscode27.window.showInputBox({ prompt });
+  return vscode31.window.showInputBox({ prompt });
 }
 async function showResult(lines3) {
-  const doc = await vscode27.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode27.window.showTextDocument(doc, { preview: true, viewColumn: vscode27.ViewColumn.Beside });
+  const doc = await vscode31.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode31.window.showTextDocument(doc, { preview: true, viewColumn: vscode31.ViewColumn.Beside });
 }
 async function run19() {
-  const pick2 = await vscode27.window.showQuickPick(
+  const pick2 = await vscode31.window.showQuickPick(
     [
       { label: "Timestamp to date", id: "toDate" },
       { label: "Date to timestamp", id: "toTs" },
@@ -17074,7 +17199,7 @@ async function run19() {
   if (input === void 0) return;
   if (pick2.id === "toDate") {
     const r = timestampToDate(input);
-    if (!r.ok) return void vscode27.window.showErrorMessage(r.message);
+    if (!r.ok) return void vscode31.window.showErrorMessage(r.message);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const f = formatUtc(r.value.date);
     await showResult([
@@ -17085,15 +17210,15 @@ async function run19() {
     ]);
   } else {
     const r = dateToTimestamp(input);
-    if (!r.ok) return void vscode27.window.showErrorMessage(r.message);
+    if (!r.ok) return void vscode31.window.showErrorMessage(r.message);
     await showResult([`Seconds: ${r.value.seconds}`, `Milliseconds: ${r.value.milliseconds}`]);
   }
 }
-var vscode27, tool19;
+var vscode31, tool19;
 var init_timestampsTool = __esm({
   "src/tools/encoding/timestampsTool.ts"() {
     "use strict";
-    vscode27 = __toESM(require("vscode"));
+    vscode31 = __toESM(require("vscode"));
     init_timestamps();
     tool19 = { run: run19 };
   }
@@ -17112,9 +17237,9 @@ async function run20() {
     {
       label: "JSONPath extract",
       run: async () => {
-        const path5 = await vscode28.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
-        if (!path5) return;
-        await runTransform2("JSONPath", (x) => jsonPath(x, path5), "json");
+        const path7 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
+        if (!path7) return;
+        await runTransform2("JSONPath", (x) => jsonPath(x, path7), "json");
       }
     },
     {
@@ -17124,11 +17249,11 @@ async function run20() {
     { label: "Unescape JSON string", run: () => runTransform2("Unescape", unescapeJsonString) }
   ]);
 }
-var vscode28, tool20;
+var vscode32, tool20;
 var init_utilitiesTool2 = __esm({
   "src/tools/json/utilitiesTool.ts"() {
     "use strict";
-    vscode28 = __toESM(require("vscode"));
+    vscode32 = __toESM(require("vscode"));
     init_transform();
     init_utilities();
     tool20 = { run: run20 };
@@ -17142,13 +17267,13 @@ __export(magic_exports, {
   runRecipeCommand: () => runRecipeCommand
 });
 async function magicClipboard(context) {
-  const text4 = await vscode29.env.clipboard.readText();
+  const text4 = await vscode33.env.clipboard.readText();
   if (!text4.trim()) {
-    void vscode29.window.showInformationMessage("Dev Tool: the clipboard is empty.");
+    void vscode33.window.showInformationMessage("Dev Tool: the clipboard is empty.");
     return;
   }
   if (text4.length > MAX_DETECT_CHARS) {
-    void vscode29.window.showWarningMessage(
+    void vscode33.window.showWarningMessage(
       "Dev Tool: the clipboard text is too large to detect (over 2 million characters)."
     );
     return;
@@ -17156,7 +17281,7 @@ async function magicClipboard(context) {
   const best = suggestTools(text4)[0];
   const open = (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench;
   if (!best) {
-    void vscode29.window.showInformationMessage("Dev Tool: nothing recognised, so the text is open in Magic decode.");
+    void vscode33.window.showInformationMessage("Dev Tool: nothing recognised, so the text is open in Magic decode.");
     open(context, "magic", { input: text4, extra: "" });
     return;
   }
@@ -17173,22 +17298,22 @@ async function runRecipeCommand(context) {
       detail: chain(recipe)
     }))
   ];
-  const picked = await vscode29.window.showQuickPick(items, {
+  const picked = await vscode33.window.showQuickPick(items, {
     placeHolder: "Run a recipe on the selection, or on the clipboard when nothing is selected"
   });
   if (!picked) return;
-  const editor = vscode29.window.activeTextEditor;
+  const editor = vscode33.window.activeTextEditor;
   const hasSelection = !!editor && !editor.selection.isEmpty;
-  const input = hasSelection && editor ? editor.document.getText(editor.selection) : await vscode29.env.clipboard.readText();
+  const input = hasSelection && editor ? editor.document.getText(editor.selection) : await vscode33.env.clipboard.readText();
   if (!input) {
-    void vscode29.window.showInformationMessage("Dev Tool: select some text or copy some first.");
+    void vscode33.window.showInformationMessage("Dev Tool: select some text or copy some first.");
     return;
   }
   const run21 = runRecipe(picked.recipe, input);
   if (!run21.ok) {
-    const failed = run21.steps[run21.failedAt ?? 0];
-    const choice2 = await vscode29.window.showErrorMessage(
-      `Recipe "${picked.recipe.name}" stopped at step ${(run21.failedAt ?? 0) + 1} (${failed.label}): ${run21.message ?? "failed"}`,
+    const failed2 = run21.steps[run21.failedAt ?? 0];
+    const choice2 = await vscode33.window.showErrorMessage(
+      `Recipe "${picked.recipe.name}" stopped at step ${(run21.failedAt ?? 0) + 1} (${failed2.label}): ${run21.message ?? "failed"}`,
       "Open in Toolbox"
     );
     if (choice2) (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench(context, "recipe", { input, recipe: picked.recipe });
@@ -17198,7 +17323,7 @@ async function runRecipeCommand(context) {
   const replace2 = "Replace selection";
   const copy = "Copy result";
   const actions = hasSelection ? [openDoc, replace2, copy] : [openDoc, copy];
-  const action = await vscode29.window.showQuickPick(actions, {
+  const action = await vscode33.window.showQuickPick(actions, {
     placeHolder: `${picked.recipe.name}: ${run21.output.length} characters in ${run21.totalMs} ms`
   });
   if (action === openDoc) {
@@ -17208,27 +17333,27 @@ async function runRecipeCommand(context) {
       language = "json";
     } catch {
     }
-    const doc = await vscode29.workspace.openTextDocument({ content: run21.output, language });
-    await vscode29.window.showTextDocument(doc, { preview: true, viewColumn: vscode29.ViewColumn.Beside });
+    const doc = await vscode33.workspace.openTextDocument({ content: run21.output, language });
+    await vscode33.window.showTextDocument(doc, { preview: true, viewColumn: vscode33.ViewColumn.Beside });
   } else if (action === replace2 && editor) {
-    const sure = await vscode29.window.showWarningMessage(
+    const sure = await vscode33.window.showWarningMessage(
       `Replace the selected text with the result of "${picked.recipe.name}"? You can undo this with Ctrl+Z.`,
       { modal: true },
       "Replace"
     );
     if (sure === "Replace") await editor.edit((b) => b.replace(editor.selection, run21.output));
   } else if (action === copy) {
-    await vscode29.env.clipboard.writeText(run21.output);
+    await vscode33.env.clipboard.writeText(run21.output);
   }
 }
 function chain(recipe) {
   return recipe.steps.map((s) => s.id).join(" > ");
 }
-var vscode29;
+var vscode33;
 var init_magic2 = __esm({
   "src/ui/magic.ts"() {
     "use strict";
-    vscode29 = __toESM(require("vscode"));
+    vscode33 = __toESM(require("vscode"));
     init_toolState();
     init_detect();
     init_recipes();
@@ -17242,7 +17367,7 @@ __export(extension_exports, {
   deactivate: () => deactivate
 });
 module.exports = __toCommonJS(extension_exports);
-var vscode30 = __toESM(require("vscode"));
+var vscode34 = __toESM(require("vscode"));
 
 // src/views/toolTree.ts
 var vscode = __toESM(require("vscode"));
@@ -17483,14 +17608,14 @@ async function searchTools() {
   picker.onDidChangeValue((value) => {
     picker.items = toItems(value);
   });
-  return new Promise((resolve3) => {
+  return new Promise((resolve4) => {
     picker.onDidAccept(() => {
       const selected = picker.selectedItems[0];
-      resolve3(selected?.toolId);
+      resolve4(selected?.toolId);
       picker.hide();
     });
     picker.onDidHide(() => {
-      resolve3(void 0);
+      resolve4(void 0);
       picker.dispose();
     });
     picker.show();
@@ -17765,9 +17890,9 @@ function registerFileActions(context) {
 }
 
 // src/ui/harness.ts
-var vscode11 = __toESM(require("vscode"));
-var import_crypto8 = require("crypto");
-var import_fs2 = require("fs");
+var vscode15 = __toESM(require("vscode"));
+var import_crypto9 = require("crypto");
+var import_fs3 = require("fs");
 init_agents();
 
 // src/ai/events.ts
@@ -17841,7 +17966,7 @@ function fromCodex(e) {
   return steps;
 }
 function createParser(cli) {
-  if (cli === "copilot") {
+  if (cli === "copilot" || cli === "text") {
     return { push: (text4) => [{ kind: "text", text: text4 }], end: () => [] };
   }
   const parse = (line) => {
@@ -17871,7 +17996,7 @@ function createParser(cli) {
 }
 
 // src/ui/harness.ts
-var path2 = __toESM(require("path"));
+var path4 = __toESM(require("path"));
 
 // src/ai/prompt.ts
 init_redact();
@@ -17919,14 +18044,14 @@ function classify(line) {
 function findIssues(output2, limit = 50) {
   const found = [];
   const seen2 = /* @__PURE__ */ new Set();
-  for (const raw of output2.split("\n")) {
+  output2.split("\n").forEach((raw, lineNo) => {
     const line = raw.trim().slice(0, 500);
     const severity = line ? classify(line) : void 0;
     if (severity && !seen2.has(line)) {
       seen2.add(line);
-      found.push({ severity, line });
+      found.push({ severity, line, lineNo });
     }
-  }
+  });
   return found.slice(-limit);
 }
 
@@ -17934,14 +18059,20 @@ function findIssues(output2, limit = 50) {
 init_redact();
 var MAX_RUNS = 20;
 var MAX_OUTPUT = 4e4;
+var isAgent = (t) => t.name.startsWith("Agent: ");
+var isSession = (n) => "terminal" in n && "runs" in n;
+var isIssue = (n) => "finding" in n;
+var failed = (r) => !!r.exitCode || r.findings.some((f) => f.severity === "error");
+var hasIssues = (r) => failed(r) || r.findings.length > 0;
 var TerminalMonitor = class {
-  runs = [];
+  sessions = /* @__PURE__ */ new Map();
   live = /* @__PURE__ */ new Map();
   changed = new vscode8.EventEmitter();
   onDidChangeTreeData = this.changed.event;
   log = vscode8.window.createOutputChannel("Dev Tool Terminal", { log: true });
   status = vscode8.window.createStatusBarItem(vscode8.StatusBarAlignment.Left, 50);
   subscriptions;
+  nextId = 1;
   constructor() {
     this.status.command = "devtool.terminal.fix";
     this.subscriptions = [
@@ -17953,13 +18084,36 @@ var TerminalMonitor = class {
         run21.exitCode = e.exitCode;
         run21.running = false;
         this.finish(run21);
+      }),
+      vscode8.window.onDidOpenTerminal((terminal) => {
+        if (isAgent(terminal)) return;
+        this.sessionFor(terminal);
+        this.changed.fire();
+      }),
+      // A closed terminal is no longer active, so its section goes with it.
+      vscode8.window.onDidCloseTerminal((terminal) => {
+        if (!this.sessions.delete(terminal)) return;
+        this.changed.fire();
+        this.showStatus();
       })
     ];
+    for (const terminal of vscode8.window.terminals) if (!isAgent(terminal)) this.sessionFor(terminal);
+  }
+  sessionFor(terminal) {
+    let session = this.sessions.get(terminal);
+    if (!session) {
+      session = { id: this.nextId++, name: terminal.name, terminal, runs: [] };
+      this.sessions.set(terminal, session);
+    }
+    session.name = terminal.name;
+    return session;
   }
   async watch(e) {
     if (!vscode8.workspace.getConfiguration("devtool").get("terminal.watch", true)) return;
-    if (e.terminal.name.startsWith("Agent: ")) return;
+    if (isAgent(e.terminal)) return;
+    const session = this.sessionFor(e.terminal);
     const run21 = {
+      id: this.nextId++,
       command: redact(e.execution.commandLine.value),
       terminal: e.terminal.name,
       output: "",
@@ -17968,24 +18122,29 @@ var TerminalMonitor = class {
       running: true
     };
     this.live.set(e.execution, run21);
-    this.runs.unshift(run21);
-    this.runs.length = Math.min(this.runs.length, MAX_RUNS);
+    session.runs.unshift(run21);
+    session.runs.length = Math.min(session.runs.length, MAX_RUNS);
     this.changed.fire();
     let raw = "";
     let timer;
     const update = () => {
       timer = void 0;
+      if (run21.reset) return;
       run21.output = redact(cleanOutput(raw));
       run21.findings = findIssues(run21.output);
       this.changed.fire();
       this.showStatus();
     };
     for await (const data of e.execution.read()) {
+      if (run21.reset) {
+        raw = "";
+        run21.reset = false;
+      }
       raw = (raw + data).slice(-MAX_OUTPUT);
       timer ??= setTimeout(update, 300);
     }
     if (timer) clearTimeout(timer);
-    update();
+    if (!run21.reset) update();
     if (!run21.running) this.finish(run21);
   }
   logged = /* @__PURE__ */ new WeakSet();
@@ -18000,49 +18159,107 @@ var TerminalMonitor = class {
       else this.log.warn(f.line);
     }
   }
+  /** Every open terminal, the one with the newest command first. */
+  all() {
+    for (const s of this.sessions.values()) s.name = s.terminal.name;
+    return [...this.sessions.values()].sort((a, b) => (b.runs[0]?.id ?? 0) - (a.runs[0]?.id ?? 0));
+  }
+  find(sessionId, runId, line) {
+    const session = this.all().find((s) => s.id === sessionId);
+    const run21 = session?.runs.find((r) => r.id === runId);
+    const finding = run21?.findings.find((f) => f.line === line);
+    return session && run21 && finding ? { session, run: run21, finding } : void 0;
+  }
   /** The newest run that failed or printed errors, else the newest run. */
   latestProblem() {
-    const bad = (r) => !!r.exitCode || r.findings.some((f) => f.severity === "error");
-    return this.runs.find(bad) ?? this.runs[0];
+    const runs = this.all().flatMap((s) => s.runs).sort((a, b) => b.id - a.id);
+    return runs.find(failed) ?? runs[0];
   }
-  clear() {
-    this.runs.length = 0;
+  counts(session) {
+    const all = session.runs.flatMap((r) => r.findings);
+    const errors = all.filter((f) => f.severity === "error").length;
+    return { errors, warnings: all.length - errors };
+  }
+  /** Clears the issues of one terminal, or of every terminal. The terminals themselves stay listed. */
+  clear(session) {
+    for (const s of session ? [session] : this.sessions.values()) {
+      for (const run21 of s.runs) {
+        if (run21.running) {
+          run21.reset = true;
+          run21.output = "";
+          run21.findings = [];
+          run21.exitCode = void 0;
+        }
+      }
+      s.runs = s.runs.filter((r) => r.running);
+    }
     this.changed.fire();
     this.showStatus();
   }
   showStatus() {
-    const all = this.runs.flatMap((r) => r.findings);
+    const all = [...this.sessions.values()].flatMap((s) => s.runs.flatMap((r) => r.findings));
     const errors = all.filter((f) => f.severity === "error").length;
     this.status.text = `$(error) ${errors} $(warning) ${all.length - errors} Fix`;
     this.status.tooltip = "Terminal issues. Click to fix the latest with your agent.";
     if (all.length) this.status.show();
     else this.status.hide();
   }
+  // Terminals that share a name are told apart by a number, as VS Code lists them.
+  label(session) {
+    const same = this.all().filter((s) => s.name === session.name);
+    return same.length > 1 ? `${session.name} (${same.indexOf(session) + 1})` : session.name;
+  }
   getTreeItem(node) {
-    if ("severity" in node) {
-      const item2 = new vscode8.TreeItem(node.line);
+    if (isIssue(node)) {
+      const { finding, run: run21, session } = node;
+      const item2 = new vscode8.TreeItem(finding.line);
+      item2.id = `issue:${run21.id}:${finding.line}`;
       item2.iconPath = new vscode8.ThemeIcon(
-        node.severity,
-        new vscode8.ThemeColor(node.severity === "error" ? "errorForeground" : "editorWarning.foreground")
+        finding.severity,
+        new vscode8.ThemeColor(finding.severity === "error" ? "errorForeground" : "editorWarning.foreground")
       );
-      item2.tooltip = node.line;
+      item2.tooltip = `${finding.line}
+
+Click to see what it means and how to fix it.`;
+      item2.contextValue = "devtool.issue";
+      item2.command = { command: "devtool.terminal.analyse", title: "Analyse", arguments: [{ session, run: run21, finding }] };
+      return item2;
+    }
+    if (isSession(node)) {
+      const { errors, warnings } = this.counts(node);
+      const item2 = new vscode8.TreeItem(
+        this.label(node),
+        errors + warnings || node.runs.some(hasIssues) ? vscode8.TreeItemCollapsibleState.Expanded : vscode8.TreeItemCollapsibleState.None
+      );
+      item2.id = `session:${node.id}`;
+      item2.description = errors + warnings ? [errors && `${errors} errors`, warnings && `${warnings} warnings`].filter(Boolean).join(", ") : "no issues";
+      item2.iconPath = new vscode8.ThemeIcon(
+        "terminal",
+        errors ? new vscode8.ThemeColor("errorForeground") : warnings ? new vscode8.ThemeColor("editorWarning.foreground") : void 0
+      );
+      item2.contextValue = "devtool.terminalSession";
       return item2;
     }
     const item = new vscode8.TreeItem(
       node.command || "(command)",
       node.findings.length ? vscode8.TreeItemCollapsibleState.Expanded : vscode8.TreeItemCollapsibleState.None
     );
-    item.description = `${node.terminal}${node.running ? " \xB7 running" : ""}`;
-    const failed = !!node.exitCode || node.findings.some((f) => f.severity === "error");
+    item.id = `run:${node.id}`;
+    item.description = `${node.running ? "running" : node.exitCode === void 0 ? "" : `exit ${node.exitCode}`}`;
     item.iconPath = new vscode8.ThemeIcon(
-      node.running ? "sync" : failed ? "error" : node.findings.length ? "warning" : "pass"
+      node.running ? "sync" : failed(node) ? "error" : node.findings.length ? "warning" : "pass"
     );
     item.contextValue = "devtool.run";
     return item;
   }
   getChildren(node) {
-    if (!node) return this.runs;
-    return "severity" in node ? [] : node.findings;
+    if (!node) return this.all();
+    if (isIssue(node)) return [];
+    if (isSession(node)) return node.runs.filter(hasIssues);
+    return node.findings.map((finding) => {
+      const session = [...this.sessions.values()].find((s) => s.runs.includes(node));
+      return { session, run: node, finding };
+    });
   }
   dispose() {
     this.subscriptions.forEach((s) => s.dispose());
@@ -18052,11 +18269,540 @@ var TerminalMonitor = class {
   }
 };
 
+// src/terminal/analyse.ts
+var TS_HINTS = {
+  TS2307: {
+    causes: [
+      "The package is not installed, or it ships without types",
+      "The import path or its casing is wrong",
+      "tsconfig paths or moduleResolution do not match how the project is built"
+    ],
+    steps: [
+      "Install it, and its @types package if it has one",
+      "Check the path and the letter case of the file name",
+      "Compare paths and moduleResolution in tsconfig.json"
+    ]
+  },
+  TS2304: {
+    causes: [
+      "A missing import or declaration",
+      "A typo in the name",
+      "A library or @types package is not listed in tsconfig"
+    ],
+    steps: ["Import or declare the name", "Check the spelling", "Check lib and types in tsconfig.json"]
+  },
+  TS2339: {
+    causes: [
+      "The property is missing from the type",
+      "The value has a wider type than you expect",
+      "A typo in the property name"
+    ],
+    steps: [
+      "Hover the value to see its type",
+      "Narrow the type before using the property",
+      "Add the property to the type or interface"
+    ]
+  },
+  TS2345: {
+    causes: [
+      "The argument's type is not what the function declares",
+      "A value that may be undefined is passed where it must exist"
+    ],
+    steps: ["Compare the argument type with the parameter type", "Convert or narrow the value before the call"]
+  },
+  TS7006: {
+    causes: ["A parameter has no type and the compiler cannot infer one", "noImplicitAny is on"],
+    steps: ["Give the parameter a type", "Type the callback or the function it is passed to"]
+  }
+};
+TS_HINTS.TS2552 = TS_HINTS.TS2304;
+TS_HINTS.TS2322 = TS_HINTS.TS2345;
+TS_HINTS.TS7031 = TS_HINTS.TS7006;
+var RULES2 = [
+  {
+    match: /\berror (TS\d{4})\b/i,
+    category: "TypeScript compiler",
+    code: (m) => m[1].toUpperCase(),
+    causes: (m) => TS_HINTS[m[1].toUpperCase()]?.causes ?? [
+      "The code does not satisfy the type checker",
+      "A type changed in a dependency or in another file"
+    ],
+    steps: (m) => TS_HINTS[m[1].toUpperCase()]?.steps ?? [
+      "Open the location and read the full message",
+      "Run tsc --noEmit to list every error at once"
+    ]
+  },
+  {
+    match: /\berror\[(E\d{4})\]/,
+    category: "Rust compiler",
+    code: (m) => m[1],
+    causes: ["The code breaks a Rust rule such as ownership, borrowing or a missing name"],
+    steps: [
+      "Read the note under the error: the compiler often shows the fix",
+      "Run rustc --explain with the error code"
+    ]
+  },
+  {
+    match: /\berror (CS\d{4})\b/,
+    category: "C# compiler",
+    code: (m) => m[1],
+    causes: ["The code does not compile", "A reference or using directive is missing"],
+    steps: ["Open the location", "Search the code on learn.microsoft.com to read its explanation"]
+  },
+  {
+    match: /Cannot find module '([^']+)'|MODULE_NOT_FOUND/,
+    category: "Node.js",
+    code: () => "MODULE_NOT_FOUND",
+    title: (m) => m[1] ? `Cannot find module '${m[1]}'` : "Cannot find a module",
+    causes: (m) => m[1]?.startsWith(".") || m[1]?.startsWith("/") ? [
+      "The file is not where the path says",
+      "The project has not been built, so the output file is missing",
+      "A wrong file extension or letter case"
+    ] : [
+      "The package is not installed",
+      "node_modules is out of date after a branch change",
+      "The package is a dev dependency and was skipped"
+    ],
+    steps: (m) => m[1]?.startsWith(".") || m[1]?.startsWith("/") ? ["Check the path from the importing file", "Run the build, then run it again"] : ["Run npm install (or your package manager)", `Check that '${m[1] ?? "the package"}' is in package.json`]
+  },
+  {
+    match: /\bEADDRINUSE\b/,
+    category: "Node.js",
+    code: () => "EADDRINUSE",
+    title: (m) => `Port ${/:(\d{2,5})\b/.exec(m.input)?.[1] ?? ""} is already in use`.replace("Port  ", "A port "),
+    causes: ["Another copy of the program is still running", "A different program uses the same port"],
+    steps: (m) => {
+      const port = /:(\d{2,5})\b/.exec(m.input)?.[1] ?? "PORT";
+      return [
+        `Find the process: lsof -i :${port} (macOS, Linux) or netstat -ano | findstr :${port} (Windows)`,
+        "Stop it, or start this program on another port"
+      ];
+    }
+  },
+  {
+    match: /\bENOENT\b|No such file or directory/i,
+    category: "File system",
+    code: (m) => /ENOENT/.test(m.input) ? "ENOENT" : void 0,
+    title: () => "A file or folder was not found",
+    causes: [
+      "The path is wrong or relative to a different folder",
+      "The file has not been created or built yet",
+      "A letter case difference on Linux or macOS"
+    ],
+    steps: ["Check the path in the message", "Check the folder the command ran in", "Create or build the file first"]
+  },
+  {
+    match: /\b(EACCES|EPERM)\b|Permission denied/i,
+    category: "Permissions",
+    code: (m) => /EACCES|EPERM/.exec(m.input)?.[0],
+    title: () => "Permission denied",
+    causes: [
+      "The file or folder belongs to another user",
+      "A program is locking the file",
+      "The script is not marked executable"
+    ],
+    steps: [
+      "Check the owner and mode of the path",
+      "Close the program that uses it",
+      "For a script on macOS or Linux: chmod +x"
+    ]
+  },
+  {
+    match: /\bECONNREFUSED\b|Connection refused/i,
+    category: "Network",
+    code: () => "ECONNREFUSED",
+    title: () => "Nothing is listening at that address",
+    causes: ["The server or database is not running", "The host or port is wrong", "A container or tunnel is not up"],
+    steps: ["Start the service, then try again", "Check the host and port in your configuration"]
+  },
+  {
+    match: /\b(ENOTFOUND|EAI_AGAIN)\b|getaddrinfo|Could not resolve host/i,
+    category: "Network",
+    code: (m) => /ENOTFOUND|EAI_AGAIN/.exec(m.input)?.[0],
+    title: () => "The host name could not be resolved",
+    causes: ["A typo in the host name", "No internet connection, or a VPN or proxy is in the way"],
+    steps: ["Check the host name", "Check your connection, VPN and proxy settings"]
+  },
+  {
+    match: /\bETIMEDOUT\b|timed out|ESOCKETTIMEDOUT/i,
+    category: "Network",
+    code: () => "ETIMEDOUT",
+    title: () => "The connection timed out",
+    causes: ["A firewall or VPN blocks the address", "The server is slow or down"],
+    steps: ["Try the address in a browser or with curl", "Check VPN, proxy and firewall settings"]
+  },
+  {
+    match: /\bERESOLVE\b/,
+    category: "npm",
+    code: () => "ERESOLVE",
+    title: () => "npm cannot resolve the dependency tree",
+    causes: ["Two packages need versions of a dependency that cannot both be installed"],
+    steps: [
+      "Read which packages conflict in the full output",
+      "Upgrade one of them, or retry with --legacy-peer-deps as a last resort"
+    ]
+  },
+  {
+    match: /\b(?:npm|yarn|pnpm) (?:ERR!|error)|\bELIFECYCLE\b/i,
+    category: "Package manager",
+    code: (m) => /ELIFECYCLE/.exec(m.input)?.[0],
+    causes: ["A script in package.json exited with an error", "The real error is printed above this line"],
+    steps: [
+      "Scroll up to the first error: this line only reports that the script failed",
+      "Run the script's command on its own"
+    ]
+  },
+  {
+    match: /ModuleNotFoundError: No module named '([^']+)'|ImportError: No module named/,
+    category: "Python",
+    code: () => "ModuleNotFoundError",
+    title: (m) => m[1] ? `No Python module named '${m[1]}'` : "A Python module is missing",
+    causes: ["The package is not installed in the Python this command uses", "The wrong virtual environment is active"],
+    steps: (m) => [
+      `Install it with the same Python: python -m pip install ${(m[1] ?? "package").split(".")[0]}`,
+      "Check which environment is active"
+    ]
+  },
+  {
+    match: /\b(?:IndentationError|SyntaxError: (?:invalid syntax|unexpected EOF|unterminated))/,
+    category: "Python",
+    code: (m) => m[0].split(":")[0],
+    causes: [
+      "Mixed tabs and spaces, or a wrong indent",
+      "A missing colon, bracket or quote on this line or the one before"
+    ],
+    steps: ["Look at the line above the marked one", "Make the editor show whitespace"]
+  },
+  {
+    match: /\b(TypeError|ReferenceError|RangeError|SyntaxError|URIError): (.*)/,
+    category: "JavaScript",
+    code: (m) => m[1],
+    causes: (m) => {
+      const text4 = m[2];
+      if (/Cannot read propert|undefined|null/.test(text4)) {
+        return [
+          "A value is undefined or null where an object was expected",
+          "Data has not loaded yet or has another shape",
+          "A function returned nothing"
+        ];
+      }
+      if (/is not a function/.test(text4))
+        return [
+          "The name holds something other than a function",
+          "A wrong import: default versus named",
+          "A method that does not exist on this type"
+        ];
+      if (/is not defined/.test(text4))
+        return [
+          "A missing import or declaration",
+          "A typo in the name",
+          "A browser-only name used in Node, or the reverse"
+        ];
+      return ["The code did something the language does not allow at runtime"];
+    },
+    steps: (m) => /Cannot read propert|undefined|null/.test(m[2]) ? [
+      "Log the value just before the failing line",
+      "Guard it or use optional chaining",
+      "Find where the value is created"
+    ] : ["Open the location and read the line", "Log the values used on that line"]
+  },
+  {
+    match: /(?:^|\s)([\w.]+(?:Error|Exception))(?::| in thread|$)|Exception in thread/,
+    category: "Runtime exception",
+    code: (m) => m[1],
+    causes: ["The program hit a case it does not handle", "Input or configuration is not what the code expects"],
+    steps: ["Open the first line of your own code in the call chain", "Reproduce it with a smaller input"]
+  },
+  {
+    match: /command not found|is not recognized as an internal or external command/i,
+    category: "Shell",
+    code: () => "command not found",
+    title: (m) => {
+      const name = /(\S+): command not found/.exec(m.input)?.[1] ?? /'([^']+)' is not recognized/.exec(m.input)?.[1];
+      return name ? `The command '${name}' is not installed or not on the PATH` : "A command is not installed or not on the PATH";
+    },
+    causes: ["The program is not installed", "It is installed, but its folder is not on the PATH of this terminal"],
+    steps: ["Install it", "Open a new terminal after installing so the PATH refreshes", "Run it with its full path"]
+  },
+  {
+    match: /^\s*(?:fatal|error): .*(?:git|merge|push|pull|rebase|CONFLICT|refs)|^CONFLICT|^fatal: /i,
+    category: "Git",
+    causes: [
+      "The branch is behind or has diverged",
+      "A merge conflict is unresolved",
+      "The repository or credentials are not set up"
+    ],
+    steps: [
+      "Run git status to see where you are",
+      "Resolve the conflicts, then continue",
+      "Fetch and rebase before pushing"
+    ]
+  },
+  {
+    match: /\bDeprecat(?:ed|ion)|\w+Warning\b/i,
+    category: "Warning",
+    causes: ["A package or API you use is marked for removal", "A configuration option has been renamed"],
+    steps: [
+      "Find the caller (for Node: node --trace-deprecation)",
+      "Upgrade or replace what is deprecated before it is removed"
+    ]
+  }
+];
+var GENERIC = {
+  causes: [
+    "The first error in the output is usually the cause; later ones often follow from it",
+    "The command ran in the wrong folder or with the wrong input"
+  ],
+  steps: [
+    "Open the location, if one is shown",
+    "Read the lines around the error",
+    "Fix the first error, then run again"
+  ]
+};
+var LIBRARY = /node_modules|site-packages|dist-packages|^node:|\binternal\/|<frozen|^(?:java|javax|jdk|sun)\.|^(?:System|Microsoft)\.|\/usr\/lib\/|\/lib\/python|\\Python\d+\\Lib\\/;
+var NODE_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/;
+var PY_FRAME = /^\s*File "(.+?)", line (\d+)(?:, in (.+))?$/;
+var JAVA_FRAME = /^\s*at ([\w$.<>]+)\(([\w$]+\.[\w]+):(\d+)\)$/;
+var DOTNET_FRAME = /^\s*at (.+?) in (.+?):line (\d+)$/;
+function frameOf(line) {
+  let m = PY_FRAME.exec(line);
+  if (m)
+    return {
+      text: line.trim(),
+      fn: m[3],
+      file: m[1],
+      line: Number(m[2]),
+      kind: LIBRARY.test(m[1]) ? "library" : "app"
+    };
+  m = NODE_FRAME.exec(line);
+  if (m)
+    return {
+      text: line.trim(),
+      fn: m[1],
+      file: m[2],
+      line: Number(m[3]),
+      col: Number(m[4]),
+      kind: LIBRARY.test(m[2]) ? "library" : "app"
+    };
+  m = JAVA_FRAME.exec(line);
+  if (m)
+    return {
+      text: line.trim(),
+      fn: m[1],
+      file: m[2],
+      line: Number(m[3]),
+      kind: LIBRARY.test(m[1]) ? "library" : "app"
+    };
+  m = DOTNET_FRAME.exec(line);
+  if (m)
+    return {
+      text: line.trim(),
+      fn: m[1],
+      file: m[2],
+      line: Number(m[3]),
+      kind: LIBRARY.test(m[1]) ? "library" : "app"
+    };
+  return void 0;
+}
+function gatherFrames(lines3, at) {
+  const before = [];
+  for (let i = at - 1; i >= Math.max(0, at - 80); i--) {
+    const f = PY_FRAME.test(lines3[i]) ? frameOf(lines3[i]) : void 0;
+    if (f) before.unshift(f);
+    else if (/^Traceback/.test(lines3[i]) || !/^\s+\S/.test(lines3[i])) break;
+  }
+  if (before.length) return before.slice(-30);
+  const after = [];
+  for (let i = at + 1; i < Math.min(lines3.length, at + 80); i++) {
+    const f = frameOf(lines3[i]);
+    if (f) after.push(f);
+    else if (!lines3[i].trim()) break;
+    else if (after.length && !/^\s+\S/.test(lines3[i])) break;
+  }
+  return after.slice(0, 30).reverse();
+}
+var looksLikeFile = (file) => /\.[A-Za-z][A-Za-z0-9]{0,5}$/.test(file) || /[\\/]/.test(file);
+var LOC_PAREN = /^(?:\[[^\]]*\]\s*)?(.+?)\((\d+),(\d+)\):\s*/;
+var LOC_COLON = /^(?:\[[^\]]*\]\s*)?((?:[A-Za-z]:)?[^\s:()'"]+?):(\d+)(?::(\d+))?(?:[:\s-]+)(?=\S)/;
+function splitLocation(text4) {
+  const paren = LOC_PAREN.exec(text4);
+  if (paren && looksLikeFile(paren[1])) {
+    return {
+      location: { file: paren[1], line: Number(paren[2]), col: Number(paren[3]) },
+      rest: text4.slice(paren[0].length)
+    };
+  }
+  const colon = LOC_COLON.exec(text4);
+  if (colon && looksLikeFile(colon[1])) {
+    return {
+      location: { file: colon[1], line: Number(colon[2]), col: colon[3] ? Number(colon[3]) : void 0 },
+      rest: text4.slice(colon[0].length)
+    };
+  }
+  return { rest: text4 };
+}
+function nearbyLocation(lines3, at) {
+  const arrow = /^\s*--> (.+?):(\d+):(\d+)/.exec(lines3[at + 1] ?? "");
+  if (arrow) return { file: arrow[1], line: Number(arrow[2]), col: Number(arrow[3]) };
+  const row = /^\s*(\d+):(\d+)\s+(?:error|warning)\s/.exec(lines3[at] ?? "");
+  if (row) {
+    for (let i = at - 1; i >= Math.max(0, at - 200); i--) {
+      if (lines3[i] && !/^\s/.test(lines3[i]) && looksLikeFile(lines3[i].trim())) {
+        return { file: lines3[i].trim(), line: Number(row[1]), col: Number(row[2]) };
+      }
+    }
+  }
+  return void 0;
+}
+var PREFIX = /^(?:(?:fatal error|error|warning|fatal)(?:\[[A-Z]\d+\]|\s+[A-Z]{1,3}\d{3,5})?:?\s*)/i;
+function shorten(text4, max) {
+  return text4.length > max ? `${text4.slice(0, max - 1)}\u2026` : text4;
+}
+function ticksOf(lines3) {
+  const bins = Math.max(1, Math.min(80, lines3.length));
+  const ticks = new Array(bins).fill(".");
+  lines3.forEach((line, i) => {
+    const bin = Math.min(bins - 1, Math.floor(i / Math.max(1, lines3.length) * bins));
+    const severity = line.trim() ? classify(line.trim()) : void 0;
+    if (severity === "error") ticks[bin] = "e";
+    else if (severity === "warning" && ticks[bin] !== "e") ticks[bin] = "w";
+  });
+  return ticks.join("");
+}
+function analyse(output2, finding) {
+  const lines3 = output2.split("\n");
+  let at = lines3[finding.lineNo]?.trim().slice(0, 500) === finding.line ? finding.lineNo : lines3.findIndex((l) => l.trim().slice(0, 500) === finding.line);
+  if (at < 0) at = 0;
+  if (/^Traceback \(most recent call last\)/.test(lines3[at] ?? "")) {
+    let end = at + 1;
+    while (end < lines3.length && (/^\s/.test(lines3[end]) || !lines3[end].trim())) end++;
+    if (end < lines3.length) at = end;
+  }
+  const line = (lines3[at] ?? finding.line).trim().slice(0, 500);
+  const { location: inline, rest } = splitLocation(line);
+  const rule = RULES2.find((r) => r.match.test(line));
+  const match = rule ? new RegExp(rule.match.source, rule.match.flags.replace("g", "")).exec(line) : void 0;
+  const message = shorten(rest.replace(PREFIX, "").trim() || line, 300);
+  const frames = gatherFrames(lines3, at);
+  const lastOwn = [...frames].reverse().find((f) => f.kind === "app" && f.file && f.line !== void 0);
+  const location = inline ?? nearbyLocation(lines3, at) ?? (lastOwn ? { file: lastOwn.file, line: lastOwn.line, col: lastOwn.col } : void 0);
+  const from = Math.max(0, at - 5);
+  const to = Math.min(lines3.length, at + 9);
+  const context = lines3.slice(from, to).map((text4, i) => ({
+    text: shorten(text4.replace(/\s+$/, ""), 200),
+    severity: text4.trim() ? classify(text4.trim()) : void 0,
+    focus: from + i === at
+  }));
+  const pick2 = (value, fallback) => typeof value === "function" ? match ? value(match) : fallback : value ?? fallback;
+  return {
+    severity: finding.severity,
+    title: shorten(rule?.title && match ? rule.title(match) : message, 140),
+    category: rule?.category ?? "Terminal output",
+    code: rule?.code && match ? rule.code(match) : void 0,
+    message,
+    location,
+    frames,
+    context,
+    causes: pick2(rule?.causes, GENERIC.causes),
+    steps: pick2(rule?.steps, GENERIC.steps),
+    ticks: ticksOf(lines3),
+    position: lines3.length > 1 ? at / (lines3.length - 1) : 0
+  };
+}
+
 // src/ui/connections.ts
-var vscode9 = __toESM(require("vscode"));
+var vscode10 = __toESM(require("vscode"));
 var import_crypto5 = require("crypto");
 init_validate();
 init_agents();
+
+// src/ai/locate.ts
+var path = __toESM(require("path"));
+function expandPath(value, e, workspace29) {
+  let out = value.trim();
+  if (out === "~" || out.startsWith("~/") || out.startsWith("~\\")) out = e.home + out.slice(1);
+  out = out.replace(/\$\{workspaceFolder\}/g, workspace29 ?? "");
+  return out.replace(/\$\{env:([A-Za-z0-9_]+)\}/g, (_, name) => e.env[name] ?? "");
+}
+function names(program, e) {
+  if (e.platform !== "win32") return [program];
+  if (/\.[A-Za-z0-9]{1,4}$/.test(program)) return [program];
+  const extensions2 = (e.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  return extensions2.map((x) => program + x.toLowerCase());
+}
+function pathDirs(e) {
+  const raw = e.env.PATH ?? e.env.Path ?? "";
+  return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
+}
+function knownDirs(e) {
+  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const home = (...p) => join3(e.home, ...p);
+  const shared = [
+    home(".local", "bin"),
+    home(".claude", "local"),
+    home(".npm-global", "bin"),
+    home(".volta", "bin"),
+    home(".bun", "bin"),
+    home(".cargo", "bin"),
+    home("bin")
+  ];
+  if (e.platform === "darwin") {
+    return [
+      ...shared,
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      "/opt/homebrew/opt/libpq/bin",
+      "/opt/homebrew/opt/mysql-client/bin"
+    ];
+  }
+  if (e.platform === "win32") {
+    const system = e.env.SystemRoot ?? "C:\\Windows";
+    const programs = [
+      e.env.ProgramFiles ?? "C:\\Program Files",
+      e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
+    ];
+    return [
+      e.env.APPDATA ? join3(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
+      e.env.LOCALAPPDATA ? join3(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
+      ...shared,
+      join3(system, "System32", "OpenSSH"),
+      ...programs.flatMap((p) => [
+        join3(p, "Git", "usr", "bin"),
+        join3(p, "Git", "bin"),
+        join3(p, "PuTTY"),
+        ...["17", "16", "15", "14", "13"].map((v) => join3(p, "PostgreSQL", v, "bin")),
+        join3(p, "MySQL", "MySQL Server 8.4", "bin"),
+        join3(p, "MySQL", "MySQL Server 8.0", "bin"),
+        join3(p, "MySQL", "MySQL Shell 8.0", "bin"),
+        join3(p, "sqlite"),
+        join3(p, "sqlite-tools")
+      ])
+    ].filter(Boolean);
+  }
+  return [...shared, "/usr/local/bin", "/usr/bin", "/snap/bin", "/home/linuxbrew/.linuxbrew/bin"];
+}
+var hasSeparator = (p) => p.includes("/") || p.includes("\\");
+function locate(program, e, configured = "", workspace29) {
+  const wanted = configured.trim() ? expandPath(configured, e, workspace29) : "";
+  if (wanted && hasSeparator(wanted)) {
+    return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
+  }
+  const name = wanted || program;
+  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const search = (dirs, source2) => {
+    for (const dir of dirs) {
+      for (const candidate of names(name, e)) {
+        const full = join3(dir, candidate);
+        if (e.exists(full)) return { path: full, source: source2 };
+      }
+    }
+    return void 0;
+  };
+  return search(pathDirs(e), "path") ?? search(knownDirs(e), "known");
+}
+function commandFor(program, found, configured = "") {
+  return found.source === "path" && !configured.trim() ? program : found.path;
+}
 
 // src/ui/connectionsHtml.ts
 var SCRIPT = String.raw`
@@ -18066,7 +18812,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const button = (cls, text, onClick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; };
 const KINDS = { postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" };
 const SERVICE_NAMES = { github: "GitHub", gitlab: "GitLab", jira: "Jira" };
-let data = { ssh: [], db: [], services: [] };
+let data = { ssh: [], db: [], services: [], tools: [] };
 let editing = null; // { type, original, hasSecret }
 
 const F = (key, label, extra) => Object.assign({ key, label }, extra || {});
@@ -18091,6 +18837,15 @@ function fieldsFor(type, values) {
 }
 
 const formValues = () => Object.fromEntries([...$("form").querySelectorAll("[data-key]")].map((n) => [n.dataset.key, n.value]));
+
+// Says up front when the program a connection needs is not installed.
+function warnMissing(values) {
+  const id = editing.type === "ssh" ? "ssh" : editing.type === "db" ? ({ postgres: "psql", mysql: "mysql", sqlite: "sqlite3" })[values.kind || "postgres"] : "";
+  const tool = data.tools.find((t) => t.id === id);
+  const box = $("form-warning");
+  box.hidden = !tool || tool.found;
+  box.textContent = tool && !tool.found ? tool.label + " was not found on this computer, so Connect will not work until it is installed or located. " + tool.hint : "";
+}
 
 function drawFields(values) {
   const box = $("fields");
@@ -18128,6 +18883,7 @@ function drawFields(values) {
     row.appendChild(error);
     box.appendChild(row);
   });
+  warnMissing(values);
 }
 
 function openForm(type, values, original, hasSecret) {
@@ -18170,7 +18926,33 @@ function section(id, cards, empty) {
 }
 const act = (kind, type, name) => () => vscode.postMessage({ type, kind, name });
 
+function drawTools() {
+  const missing = data.tools.filter((t) => t.needed && !t.found);
+  const used = data.tools.filter((t) => t.needed);
+  $("req-summary").textContent = missing.length
+    ? "Your saved connections need " + missing.map((t) => t.label).join(", ") + ". Install " + (missing.length > 1 ? "them" : "it") + " or point Dev Tool to " + (missing.length > 1 ? "them" : "it") + "."
+    : used.length ? "Everything your saved connections need is installed." : "Dev Tool uses these programs from this computer. Nothing is needed until you save a connection.";
+  $("requirements").classList.toggle("alert", missing.length > 0);
+  const box = $("list-tools");
+  box.textContent = "";
+  data.tools.forEach((t) => {
+    const c = el("article", "card" + (t.needed && !t.found ? " warn" : ""));
+    const head = el("div", "head");
+    head.appendChild(el("h3", "", t.label));
+    head.appendChild(el("span", "badge", t.found ? "Found" : t.needed ? "Missing" : "Not found"));
+    c.appendChild(head);
+    c.appendChild(el("p", t.found ? "line" : "line hint", t.found ? t.path : t.hint));
+    if (!t.found || t.note) c.appendChild(el("p", "line hint", t.note || t.use));
+    const row = el("div", "actions");
+    row.appendChild(button(t.found ? "" : "primary", t.found ? "Change..." : "Locate...", () => vscode.postMessage({ type: "locate", tool: t.id })));
+    c.appendChild(row);
+    box.appendChild(c);
+  });
+  if (editing) warnMissing(formValues());
+}
+
 function draw() {
+  drawTools();
   section("list-ssh", data.ssh.map((c) => card(c.name, "SSH", [(c.user ? c.user + "@" : "") + c.host + (c.port ? ":" + c.port : ""), c.identityFile && "Key: " + c.identityFile], [
     button("primary", "Connect", act("ssh", "open", c.name)),
     button("", "Edit", () => openForm("ssh", Object.assign({}, c, { port: c.port ? String(c.port) : "" }), c.name)),
@@ -18198,6 +18980,9 @@ window.addEventListener("message", (e) => {
   }
 });
 $("add").onclick = () => openForm("ssh", {});
+$("recheck").onclick = () => vscode.postMessage({ type: "recheck" });
+$("req-settings").onclick = () => vscode.postMessage({ type: "settings" });
+$("req-help").onclick = () => vscode.postMessage({ type: "help" });
 ["ssh", "db", "service"].forEach((t) => ($("type-" + t).onclick = () => openForm(t, {})));
 $("cancel").onclick = closeForm;
 $("form").onsubmit = (e) => {
@@ -18219,6 +19004,12 @@ h3{margin:0;font-size:1.05em;overflow:hidden;text-overflow:ellipsis;white-space:
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card,form{border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));border-radius:8px;background:var(--vscode-editorWidget-background,transparent)}
 .card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;min-width:0}
+.line.hint{word-break:normal;overflow-wrap:anywhere}
+.card.warn{border-color:var(--vscode-editorWarning-foreground,#cca700)}
+#requirements.alert{border-left:3px solid var(--vscode-editorWarning-foreground,#cca700);padding-left:12px}
+.req-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.req-head .actions{margin:0;padding:0}
+.warning{margin:0 0 12px;padding:8px 10px;border-radius:4px;border:1px solid var(--vscode-editorWarning-foreground,#cca700)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .badge{flex:none;font-size:.8em;padding:1px 8px;border-radius:999px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
 .line{margin:0;color:var(--vscode-descriptionForeground);word-break:break-all}
@@ -18243,7 +19034,8 @@ function buildConnectionsHtml(nonce2) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connections</title><style nonce="${nonce2}">${CSS}</style></head><body><main>
 <header><div><h1>Connections</h1><p class="sub">Servers, databases and services your agents can use. Stored on this computer.</p></div><button type="button" class="primary" id="add">+ Add connection</button></header>
 <p id="status" role="status" class="sub"></p>
-<form id="form" hidden novalidate aria-labelledby="form-title"><h2 id="form-title"></h2>
+<section id="requirements" aria-labelledby="req-title"><div class="req-head"><h2 id="req-title">Requirements</h2><span class="actions"><button type="button" id="recheck">Check again</button><button type="button" id="req-settings">Settings</button><button type="button" id="req-help">How to install</button></span></div><p id="req-summary" class="sub"></p><div class="grid" id="list-tools"></div></section>
+<form id="form" hidden novalidate aria-labelledby="form-title"><h2 id="form-title"></h2><p class="warning" id="form-warning" role="alert" hidden></p>
 <div id="types" role="group" aria-label="What to add">${type("ssh", "SSH server")}${type("db", "Database")}${type("service", "GitHub, GitLab or Jira")}</div>
 <div id="fields"></div>
 <div class="actions"><button type="submit" class="primary">Save</button><button type="button" id="cancel">Cancel</button></div></form>
@@ -18332,24 +19124,174 @@ function serviceFromForm(f, hasToken) {
   return done(value, errors);
 }
 
+// src/mcp/requirements.ts
+init_agents();
+var REQUIREMENTS_URL = "https://github.com/root-Shubh/sv_devtools#connection-requirements";
+var TOOL_INFO = {
+  ssh: {
+    id: "ssh",
+    label: "SSH client",
+    setting: "ssh.path",
+    use: "Connect to saved servers, and let agents run commands on them.",
+    install: {
+      win32: 'Turn on "OpenSSH Client" in Settings > Apps > Optional features, or install Git for Windows (it includes ssh). To use PuTTY or another client instead, set "devtool.ssh.command".',
+      darwin: "ssh comes with macOS. If it is missing, install the Xcode command line tools: xcode-select --install.",
+      linux: "Install the OpenSSH client, for example: sudo apt install openssh-client"
+    }
+  },
+  psql: {
+    id: "psql",
+    label: "PostgreSQL client (psql)",
+    setting: "db.psqlPath",
+    use: "Open PostgreSQL connections and run read queries.",
+    install: {
+      win32: 'Install the PostgreSQL "Command Line Tools" from postgresql.org/download/windows, then use Locate if it is not found.',
+      darwin: "brew install libpq, then locate /opt/homebrew/opt/libpq/bin/psql.",
+      linux: "Install the client package, for example: sudo apt install postgresql-client"
+    }
+  },
+  mysql: {
+    id: "mysql",
+    label: "MySQL client (mysql)",
+    setting: "db.mysqlPath",
+    use: "Open MySQL connections and run read queries.",
+    install: {
+      win32: "Install MySQL Shell or MySQL Server from dev.mysql.com/downloads, then use Locate if it is not found.",
+      darwin: "brew install mysql-client, then locate /opt/homebrew/opt/mysql-client/bin/mysql.",
+      linux: "Install the client package, for example: sudo apt install mysql-client"
+    }
+  },
+  sqlite3: {
+    id: "sqlite3",
+    label: "SQLite shell (sqlite3)",
+    setting: "db.sqlite3Path",
+    use: "Open SQLite files and run read queries.",
+    install: {
+      win32: 'Download "sqlite-tools" from sqlite.org/download.html and unzip it, then use Locate to pick sqlite3.exe.',
+      darwin: "sqlite3 comes with macOS.",
+      linux: "Install it, for example: sudo apt install sqlite3"
+    }
+  }
+};
+var TOOL_IDS = Object.keys(TOOL_INFO);
+function toolForDb(kind) {
+  return kind === "postgres" ? "psql" : kind === "mysql" ? "mysql" : "sqlite3";
+}
+function toolsNeeded(ssh, db) {
+  const needed = /* @__PURE__ */ new Set();
+  if (ssh.length) needed.add("ssh");
+  for (const c of db) needed.add(toolForDb(c.kind));
+  return TOOL_IDS.filter((id) => needed.has(id));
+}
+function installHint(id, platform) {
+  const hints = TOOL_INFO[id].install;
+  return platform === "win32" ? hints.win32 : platform === "darwin" ? hints.darwin : hints.linux;
+}
+function renderCommand(template, vars) {
+  const known = new Set(Object.keys(vars));
+  const check = (text4) => {
+    for (const m of text4.matchAll(/\{([A-Za-z]+)\}/g)) {
+      if (!known.has(m[1])) throw new Error(`devtool.ssh.command has an unknown placeholder {${m[1]}}.`);
+    }
+  };
+  check(template);
+  const value = (name) => vars[name];
+  const withGroups = template.replace(
+    /\[([^[\]]*)\]/g,
+    (_, inner) => [...inner.matchAll(/\{([A-Za-z]+)\}/g)].every((m) => value(m[1])) ? inner : ""
+  );
+  const tokens = splitArgs2(withGroups);
+  if (!tokens.length) throw new Error("devtool.ssh.command is empty.");
+  if (!tokens.every(isSafeArg)) throw new Error("devtool.ssh.command has a character that is not allowed.");
+  const filled = tokens.map(
+    (token) => token.replace(/\{([A-Za-z]+)\}/g, (_, name) => {
+      const v = value(name);
+      if (!v)
+        throw new Error(
+          `devtool.ssh.command needs {${name}}, but this server has none. Put it in [ ] to make it optional.`
+        );
+      return v;
+    })
+  );
+  if (!isSafePath(filled[0]))
+    throw new Error("The program in devtool.ssh.command has characters that are not allowed.");
+  return { file: filled[0], args: filled.slice(1) };
+}
+
+// src/ui/programs.ts
+var vscode9 = __toESM(require("vscode"));
+var fs2 = __toESM(require("fs"));
+var os = __toESM(require("os"));
+var locateEnv = () => ({
+  platform: process.platform,
+  env: process.env,
+  home: os.homedir(),
+  exists: (file) => {
+    try {
+      return fs2.statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  }
+});
+var workspace7 = () => vscode9.workspace.workspaceFolders?.[0]?.uri.fsPath;
+var setting = (key) => vscode9.workspace.getConfiguration("devtool").get(key, "").trim();
+var MissingTool = class extends Error {
+  constructor(tool21) {
+    super(missingText(tool21));
+    this.tool = tool21;
+  }
+  tool;
+};
+function missingText(tool21) {
+  const info = TOOL_INFO[tool21];
+  const custom = setting(info.setting);
+  const lead = custom ? `${info.label} was not found at "${custom}".` : `${info.label} was not found on this computer.`;
+  return `${lead} ${installHint(tool21, process.platform)} If it is installed elsewhere, set devtool.${info.setting}.`;
+}
+var findTool = (tool21) => locate(tool21, locateEnv(), setting(TOOL_INFO[tool21].setting), workspace7());
+function toolProgram(tool21) {
+  const found = findTool(tool21);
+  if (!found) throw new MissingTool(tool21);
+  return { command: commandFor(tool21, found, setting(TOOL_INFO[tool21].setting)), found };
+}
+var findProgram = (name) => locate(name, locateEnv(), "", workspace7());
+
 // src/ui/connections.ts
+async function locateTool(tool21) {
+  const info = TOOL_INFO[tool21];
+  const picked = await vscode10.window.showOpenDialog({
+    canSelectMany: false,
+    title: `Locate ${info.label}`,
+    openLabel: "Use this program"
+  });
+  if (!picked?.[0]) return false;
+  await vscode10.workspace.getConfiguration("devtool").update(info.setting, picked[0].fsPath, vscode10.ConfigurationTarget.Global);
+  return true;
+}
+var openHelp = () => vscode10.env.openExternal(vscode10.Uri.parse(REQUIREMENTS_URL));
 var report = (e) => {
-  if (e instanceof vscode9.CancellationError) return;
-  void vscode9.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+  if (e instanceof vscode10.CancellationError) return;
+  if (e instanceof MissingTool) {
+    const tool21 = e.tool;
+    void vscode10.window.showErrorMessage(`Dev Tool: ${e.message}`, "Locate...", "How to install").then((choice2) => choice2 === "Locate..." ? locateTool(tool21) : choice2 ? openHelp() : void 0);
+    return;
+  }
+  void vscode10.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
 };
 var Connections = class {
   constructor(context) {
     this.context = context;
   }
   context;
-  changed = new vscode9.EventEmitter();
+  changed = new vscode10.EventEmitter();
   onDidChangeTreeData = this.changed.event;
   panel;
   ssh = () => this.context.globalState.get("devtool.ssh", []);
   db = () => this.context.globalState.get("devtool.db", []);
   getTreeItem({ type, c }) {
-    const item = new vscode9.TreeItem(c.name);
-    item.iconPath = new vscode9.ThemeIcon(type === "ssh" ? "remote" : "database");
+    const item = new vscode10.TreeItem(c.name);
+    item.iconPath = new vscode10.ThemeIcon(type === "ssh" ? "remote" : "database");
     item.description = type === "ssh" ? c.host : c.kind;
     item.contextValue = "devtool.connection";
     item.command = { command: "devtool.conn.open", title: "Open", arguments: [{ type, c }] };
@@ -18368,13 +19310,13 @@ var Connections = class {
     return c && { type: "db", c };
   }
   async services() {
-    const config3 = vscode9.workspace.getConfiguration("devtool");
+    const config5 = vscode10.workspace.getConfiguration("devtool");
     return Promise.all(
       SERVICES.map(async (service) => ({
         service,
         hasToken: !!await this.context.secrets.get(`devtool.token.${service}`),
-        url: service === "github" ? void 0 : config3.get(`${service}.url`, ""),
-        email: service === "jira" ? config3.get("jira.email", "") : void 0
+        url: service === "github" ? void 0 : config5.get(`${service}.url`, ""),
+        email: service === "jira" ? config5.get("jira.email", "") : void 0
       }))
     );
   }
@@ -18383,8 +19325,45 @@ var Connections = class {
     const db = await Promise.all(
       this.db().map(async (c) => ({ ...c, hasSecret: !!await this.context.secrets.get(`devtool.db.${c.name}`) }))
     );
-    const data = { ssh: this.ssh(), db, services: await this.services() };
+    const data = { ssh: this.ssh(), db, services: await this.services(), tools: this.requirements() };
     await this.panel?.webview.postMessage({ type: "state", data });
+  }
+  // Which client programs exist on this computer, and which of them the saved connections need.
+  requirements() {
+    const needed = new Set(toolsNeeded(this.ssh(), this.db()));
+    const customSsh = setting("ssh.command");
+    return TOOL_IDS.map((id) => {
+      const info = TOOL_INFO[id];
+      const found = findTool(id);
+      return {
+        id,
+        label: info.label,
+        use: info.use,
+        setting: `devtool.${info.setting}`,
+        found: !!found,
+        path: found?.path,
+        needed: needed.has(id),
+        // A custom SSH command replaces ssh for Connect, so only the agents' ssh_run still needs OpenSSH.
+        note: id === "ssh" && customSsh ? `Connect uses your command: ${customSsh}` : void 0,
+        hint: found ? "" : installHint(id, process.platform)
+      };
+    });
+  }
+  reminded = false;
+  // Asked from the start: when saved connections need a program that is not installed, say so once.
+  remind() {
+    if (this.reminded) return;
+    const missing = toolsNeeded(this.ssh(), this.db()).filter(
+      (id) => !findTool(id) && !(id === "ssh" && setting("ssh.command"))
+    );
+    if (!missing.length) return;
+    this.reminded = true;
+    const names2 = missing.map((id) => TOOL_INFO[id].label).join(", ");
+    void vscode10.window.showWarningMessage(
+      `Dev Tool: your saved connections need ${names2}, which was not found on this computer.`,
+      "Show how",
+      "Not now"
+    ).then((choice2) => choice2 === "Show how" ? this.show() : void 0);
   }
   refresh() {
     this.changed.fire();
@@ -18400,13 +19379,13 @@ var Connections = class {
       openForm();
       return;
     }
-    const panel4 = vscode9.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode9.ViewColumn.Active, {
+    const panel4 = vscode10.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode10.ViewColumn.Active, {
       enableScripts: true,
       localResourceRoots: [],
       retainContextWhenHidden: true
     });
     this.panel = panel4;
-    panel4.iconPath = vscode9.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel4.iconPath = vscode10.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
     panel4.onDidDispose(() => this.panel = void 0);
     panel4.webview.onDidReceiveMessage((msg2) => {
       if (msg2.type === "ready") void this.post().then(openForm, report);
@@ -18417,6 +19396,15 @@ var Connections = class {
   async handle(msg2) {
     if (msg2.type === "save") return this.saveForm(msg2);
     if (msg2.type === "remove") return this.confirmRemove(msg2.kind, msg2.name ?? "");
+    if (msg2.type === "recheck") return this.post();
+    if (msg2.type === "help") return void await openHelp();
+    if (msg2.type === "settings") {
+      return void await vscode10.commands.executeCommand("workbench.action.openSettings", "devtool.ssh devtool.db");
+    }
+    if (msg2.type === "locate" && msg2.tool && TOOL_IDS.includes(msg2.tool)) {
+      if (await locateTool(msg2.tool)) await this.post();
+      return;
+    }
     const item = msg2.type === "open" ? this.find(msg2.kind, msg2.name ?? "") : void 0;
     if (item) await this.open(item);
   }
@@ -18426,7 +19414,7 @@ var Connections = class {
     if (!item && !service) return;
     const what = service ? `Remove the saved ${service} token?` : `Delete the connection "${name}"?`;
     const yes = service ? "Remove" : "Delete";
-    if (await vscode9.window.showWarningMessage(what, { modal: true }, yes) !== yes) return;
+    if (await vscode10.window.showWarningMessage(what, { modal: true }, yes) !== yes) return;
     if (item) return this.remove(item);
     await this.context.secrets.delete(`devtool.token.${service}`);
     this.refresh();
@@ -18441,9 +19429,9 @@ var Connections = class {
       const r = serviceFromForm(values, hasToken);
       if (!r.ok) return invalid(r.errors);
       const { service, token, url, email } = r.value;
-      const config3 = vscode9.workspace.getConfiguration("devtool");
-      if (url !== void 0) await config3.update(`${service}.url`, url, vscode9.ConfigurationTarget.Global);
-      if (email !== void 0) await config3.update("jira.email", email, vscode9.ConfigurationTarget.Global);
+      const config5 = vscode10.workspace.getConfiguration("devtool");
+      if (url !== void 0) await config5.update(`${service}.url`, url, vscode10.ConfigurationTarget.Global);
+      if (email !== void 0) await config5.update("jira.email", email, vscode10.ConfigurationTarget.Global);
       if (token) await this.context.secrets.store(`devtool.token.${service}`, token);
     } else if (msg2.kind === "ssh") {
       const taken = this.ssh().map((x) => x.name);
@@ -18472,23 +19460,46 @@ var Connections = class {
     const next = at < 0 ? [...list, item] : list.map((c, i) => i === at ? item : c);
     await this.context.globalState.update(key, next);
   }
-  // Opens an ordinary terminal for SSH, so the terminal watcher sees the session too.
-  async open({ type, c }) {
-    if (type === "ssh") {
-      const args2 = sshArgs(c);
-      if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
-      const terminal = vscode9.window.createTerminal({ name: `SSH: ${c.name}` });
-      terminal.show();
-      const quote2 = (a) => isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`;
-      const command = ["ssh", ...args2.map(quote2)].join(" ");
-      terminal.sendText(command);
+  // Starts the person's SSH client in a terminal. Without a shell in between, a program path with spaces is safe.
+  connect(c) {
+    const home = locateEnv().home;
+    const key = c.identityFile ? expandPath(c.identityFile, { env: process.env, home }) : void 0;
+    if (key && !isSafePath(key)) throw new Error("Invalid key file path.");
+    const name = `SSH: ${c.name}`;
+    const template = setting("ssh.command");
+    if (template) {
+      sshArgs(c);
+      const target2 = c.user ? `${c.user}@${c.host}` : c.host;
+      const { file, args: args2 } = renderCommand(template, {
+        target: target2,
+        host: c.host,
+        user: c.user ?? "",
+        port: c.port ? String(Math.trunc(c.port)) : "",
+        key: key ?? ""
+      });
+      const program = file.includes("/") || file.includes("\\") ? file : findProgram(file)?.path ?? file;
+      vscode10.window.createTerminal({ name, shellPath: program, shellArgs: args2 }).show();
       return;
     }
+    const { command, found } = toolProgram("ssh");
+    const args = sshArgs({ ...c, identityFile: key });
+    if (found.source === "path" && command === "ssh") {
+      const terminal = vscode10.window.createTerminal({ name });
+      terminal.show();
+      const quote2 = (a) => isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`;
+      terminal.sendText(["ssh", ...args.map(quote2)].join(" "));
+      return;
+    }
+    vscode10.window.createTerminal({ name, shellPath: command, shellArgs: args }).show();
+  }
+  async open({ type, c }) {
+    if (type === "ssh") return this.connect(c);
     const { file, args } = dbCommand(c);
+    const { command } = toolProgram(file);
     const password = await this.context.secrets.get(`devtool.db.${c.name}`) ?? "";
-    vscode9.window.createTerminal({
+    vscode10.window.createTerminal({
       name: `DB: ${c.name}`,
-      shellPath: file,
+      shellPath: command,
       shellArgs: args,
       env: { PGPASSWORD: password, MYSQL_PWD: password }
     }).show();
@@ -18503,14 +19514,20 @@ var Connections = class {
     this.refresh();
   }
   register() {
+    const reminder = setTimeout(() => this.remind(), 4e3);
     return [
-      vscode9.window.registerTreeDataProvider("devtool.connections", this),
-      vscode9.commands.registerCommand("devtool.conn.manage", () => this.show()),
-      vscode9.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
-      vscode9.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
-      vscode9.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
-      vscode9.commands.registerCommand("devtool.conn.open", (item) => this.open(item).catch(report)),
-      vscode9.commands.registerCommand(
+      { dispose: () => clearTimeout(reminder) },
+      vscode10.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration("devtool.ssh") || e.affectsConfiguration("devtool.db")) this.refresh();
+      }),
+      vscode10.commands.registerCommand("devtool.conn.requirements", () => this.show()),
+      vscode10.window.registerTreeDataProvider("devtool.connections", this),
+      vscode10.commands.registerCommand("devtool.conn.manage", () => this.show()),
+      vscode10.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
+      vscode10.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
+      vscode10.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
+      vscode10.commands.registerCommand("devtool.conn.open", (item) => this.open(item).catch(report)),
+      vscode10.commands.registerCommand(
         "devtool.conn.remove",
         (item) => this.confirmRemove(item.type, item.c.name).catch(report)
       )
@@ -18520,7 +19537,7 @@ var Connections = class {
 
 // src/index/indexer.ts
 var import_fs = require("fs");
-var path = __toESM(require("path"));
+var path2 = __toESM(require("path"));
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   "dist",
@@ -18588,14 +19605,14 @@ function extractImports(text4, file) {
   return specs;
 }
 function resolveImport(spec, from, known) {
-  const base = path.resolve(path.dirname(from), spec);
+  const base = path2.resolve(path2.dirname(from), spec);
   const stem = base.replace(/\.(js|jsx|mjs|cjs)$/, "");
   const ends = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".vue", ".svelte"];
   const candidates = [
     base,
     ...ends.map((e) => stem + e),
-    ...ends.slice(1).map((e) => path.join(base, `index${e}`)),
-    path.join(base, "__init__.py")
+    ...ends.slice(1).map((e) => path2.join(base, `index${e}`)),
+    path2.join(base, "__init__.py")
   ];
   return candidates.find((c) => known.has(c));
 }
@@ -18608,7 +19625,7 @@ async function walk(dir, found) {
   }
   for (const e of entries) {
     if (found.length >= MAX_FILES) return;
-    const full = path.join(dir, e.name);
+    const full = path2.join(dir, e.name);
     if (e.isDirectory() && !e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) await walk(full, found);
     else if (e.isFile() && SOURCE.test(e.name) && !SENSITIVE.test(e.name)) found.push(full);
   }
@@ -18616,7 +19633,7 @@ async function walk(dir, found) {
 async function buildIndex(roots) {
   const files = [];
   const raw = /* @__PURE__ */ new Map();
-  for (const root of roots.map((r) => path.resolve(r))) {
+  for (const root of roots.map((r) => path2.resolve(r))) {
     const found = [];
     await walk(root, found);
     for (const file of found) {
@@ -18624,8 +19641,8 @@ async function buildIndex(roots) {
       try {
         if ((await import_fs.promises.stat(file)).size > MAX_BYTES) continue;
         const text4 = await import_fs.promises.readFile(file, "utf8");
-        const rel = path.relative(root, file).split(path.sep).join("/");
-        const name = roots.length > 1 ? `${path.basename(root)}/${rel}` : rel;
+        const rel = path2.relative(root, file).split(path2.sep).join("/");
+        const name = roots.length > 1 ? `${path2.basename(root)}/${rel}` : rel;
         raw.set(file, extractImports(text4, file));
         files.push({ path: file, name, text: text4, symbols: extractSymbols(text4), imports: [] });
       } catch {
@@ -18689,15 +19706,15 @@ var import_child_process = require("child_process");
 init_redact();
 init_validate();
 var MAX = 6e4;
-function exec(file, args, env11 = {}) {
-  return new Promise((resolve3, reject) => {
+function exec(file, args, env14 = {}) {
+  return new Promise((resolve4, reject) => {
     (0, import_child_process.execFile)(
       file,
       args,
-      { timeout: 6e4, maxBuffer: 4e6, env: { ...process.env, ...env11 } },
+      { timeout: 6e4, maxBuffer: 4e6, env: { ...process.env, ...env14 } },
       (err, out, errOut) => {
         if (err && !out) reject(new Error(errOut.trim() || err.message));
-        else resolve3(`${out}${errOut ? `
+        else resolve4(`${out}${errOut ? `
 [stderr]
 ${errOut}` : ""}${err ? `
 [exit ${err.code}]` : ""}`);
@@ -18721,17 +19738,17 @@ async function need(deps, key) {
   if (!value) throw new Error(`No ${key} token saved. Run "Dev Tool: Set Service Token" in VS Code.`);
   return value;
 }
-var github = async (deps, path5, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path5}`, {
+var github = async (deps, path7, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path7}`, {
   authorization: `Bearer ${await need(deps, "github")}`,
   accept,
   "user-agent": "sv-devtools"
 });
-var gitlab = async (deps, path5) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path5}`, {
+var gitlab = async (deps, path7) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path7}`, {
   "private-token": await need(deps, "gitlab")
 });
-async function jira(deps, path5) {
+async function jira(deps, path7) {
   const auth = Buffer.from(`${deps.setting("jira.email")}:${await need(deps, "jira")}`).toString("base64");
-  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path5}`, {
+  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path7}`, {
     authorization: `Basic ${auth}`,
     accept: "application/json"
   });
@@ -18747,9 +19764,9 @@ var repoPath = (repo) => {
     throw new Error("repo must be owner/name.");
   return repo;
 };
-var filePath = (path5) => {
-  if (path5.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
-  return path5.split("/").map(enc).join("/");
+var filePath = (path7) => {
+  if (path7.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
+  return path7.split("/").map(enc).join("/");
 };
 var TOOLS2 = [
   {
@@ -18802,7 +19819,7 @@ ${symbols}`;
     description: "Run a shell command on a saved SSH host. Uses key or ssh-agent login. Can change the server.",
     readOnly: false,
     inputSchema: schema("connection", "command"),
-    run: (a, d) => exec("ssh", [
+    run: (a, d) => exec(d.program?.("ssh") ?? "ssh", [
       "-o",
       "BatchMode=yes",
       "-o",
@@ -18821,7 +19838,7 @@ ${symbols}`;
       const c = find(d.db(), a.connection);
       const cmd = dbCommand(c, assertReadOnlySql(a.sql));
       const password = await d.secret(`devtool.db.${c.name}`) ?? "";
-      return exec(cmd.file, cmd.args, {
+      return exec(d.program?.(cmd.file) ?? cmd.file, cmd.args, {
         PGPASSWORD: password,
         MYSQL_PWD: password,
         PGOPTIONS: "-c default_transaction_read_only=on"
@@ -18942,11 +19959,11 @@ function startServer(deps) {
       }
     });
   });
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     server.on("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const { port } = server.address();
-      resolve3({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server.close() });
+      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server.close() });
     });
   });
 }
@@ -18982,16 +19999,662 @@ function mcpArgs(cli, url, configFile, mode) {
   }
 }
 
-// src/ui/harness.ts
+// src/ui/agentConfig.ts
+var vscode11 = __toESM(require("vscode"));
+init_agents();
 var config = () => vscode11.workspace.getConfiguration("devtool");
-var executable = (cli) => config().get(`ai.${cli}Path`, "") || cli;
-var referenceFolders = () => config().get("ai.referenceFolders", []);
+var workspace10 = () => vscode11.workspace.workspaceFolders?.[0]?.uri.fsPath;
+var customAgents = () => parseCustomAgents(config().get("ai.customAgents", []));
+function agents() {
+  const builtin2 = Object.keys(AGENT_LABELS).map(
+    (id) => id === "api" ? { id, label: AGENT_LABELS[id], kind: "api" } : { id, label: AGENT_LABELS[id], kind: "cli", cli: id }
+  );
+  return [
+    ...builtin2,
+    ...customAgents().agents.map((custom) => ({ id: custom.id, label: custom.label, kind: "custom", custom }))
+  ];
+}
+var agentById = (id) => agents().find((a) => a.id === id) ?? agents()[0];
+var pathSetting = (cli) => `ai.${cli}Path`;
+function findAgent(agent) {
+  if (agent.kind === "api") return void 0;
+  const env14 = locateEnv();
+  if (agent.custom) return locate(agent.custom.command, env14, agent.custom.command, workspace10());
+  const cli = agent.cli;
+  return locate(cli, env14, config().get(pathSetting(cli), ""), workspace10());
+}
+var AgentNotFound = class extends Error {
+  constructor(agent) {
+    const where = agent.custom ? `Check the command of "${agent.label}" in devtool.ai.customAgents.` : `Set its location in Settings (devtool.${pathSetting(agent.cli)}), or install it.`;
+    super(`${agent.label} was not found on this computer. ${where}`);
+    this.agent = agent;
+  }
+  agent;
+};
+function agentCommand(agent) {
+  const found = findAgent(agent);
+  if (!found) throw new AgentNotFound(agent);
+  const configured = agent.custom ? agent.custom.command : config().get(pathSetting(agent.cli), "");
+  return commandFor(agent.custom?.command ?? agent.cli, found, configured);
+}
+function extraArgs(agent) {
+  return agent.cli ? safeArgs(config().get(`ai.${agent.cli}Args`, []), `devtool.ai.${agent.cli}Args`) : [];
+}
+function agentEnv(agent) {
+  const raw = config().get("ai.env", {});
+  const env14 = {};
+  for (const [name, value] of Object.entries({ ...raw, ...agent.custom?.env })) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== "string") {
+      throw new Error(`devtool.ai.env: "${name}" must be a variable name with a text value.`);
+    }
+    env14[name] = value;
+  }
+  return env14;
+}
+function agentCwd(agent) {
+  const value = agent.custom?.cwd ?? config().get("ai.cwd", "");
+  if (!value.trim()) return workspace10();
+  const dir = expandPath(value, locateEnv(), workspace10());
+  if (!isSafePath(dir)) throw new Error("The working folder has characters that are not safe on a command line.");
+  return dir;
+}
+
+// src/ui/chatSetup.ts
+var vscode12 = __toESM(require("vscode"));
+init_agents();
+var config2 = () => vscode12.workspace.getConfiguration("devtool");
+var save = (key, value) => config2().update(key, value, vscode12.ConfigurationTarget.Global);
+var fail2 = (e) => void vscode12.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+async function browse(title) {
+  const picked = await vscode12.window.showOpenDialog({ canSelectMany: false, title, openLabel: "Use this program" });
+  return picked?.[0]?.fsPath;
+}
+async function test(agent) {
+  try {
+    const command = agentCommand(agent);
+    const { runCli: runCli2 } = await Promise.resolve().then(() => (init_runCli(), runCli_exports));
+    let out = "";
+    const signal = AbortSignal.timeout(15e3);
+    await runCli2(command, ["--version"], agentCwd(agent), "", (t) => out += t, signal, agentEnv(agent));
+    void vscode12.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
+  } catch (e) {
+    fail2(e);
+  }
+}
+async function editArgs(key, current, title) {
+  const list = Array.isArray(current) ? current : [];
+  const text4 = await vscode12.window.showInputBox({
+    title,
+    value: joinArgs(list),
+    prompt: "Arguments added to every run. Use quotes around a value with spaces. Leave empty for none.",
+    ignoreFocusOut: true
+  });
+  if (text4 === void 0) return false;
+  await save(key, safeArgs(splitArgs2(text4), "Arguments"));
+  return true;
+}
+async function editBuiltin(agent) {
+  const cli = agent.cli;
+  if (!cli) return;
+  const found = findAgent(agent);
+  const choice2 = await vscode12.window.showQuickPick(
+    [
+      { label: "$(folder-opened) Locate the program...", id: "locate", description: found ? found.path : "not found" },
+      { label: "$(terminal) Use the PATH", id: "clear", description: "Forget the saved location" },
+      { label: "$(symbol-parameter) Extra arguments...", id: "args", description: "Added to every run" },
+      { label: "$(beaker) Test", id: "test", description: "Run it with --version" },
+      { label: "$(settings-gear) Open settings", id: "settings" }
+    ],
+    { title: agent.label, placeHolder: "What do you want to change?" }
+  );
+  if (!choice2) return;
+  if (choice2.id === "locate") {
+    const file = await browse(`Locate ${agent.label}`);
+    if (file) await save(pathSetting(cli), file);
+  } else if (choice2.id === "clear") await save(pathSetting(cli), "");
+  else if (choice2.id === "args")
+    await editArgs(`ai.${cli}Args`, config2().get(`ai.${cli}Args`, []), `${agent.label}: extra arguments`);
+  else if (choice2.id === "test") await test(agent);
+  else await vscode12.commands.executeCommand("workbench.action.openSettings", `devtool.ai.${cli}`);
+}
+async function addCustom() {
+  const label = await vscode12.window.showInputBox({
+    title: "Add a chat agent (1 of 5)",
+    prompt: "A name for the agent list",
+    ignoreFocusOut: true
+  });
+  if (!label?.trim()) return;
+  const taken = new Set(agents().map((a) => a.id));
+  const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^[^a-z]+/, "").slice(0, 28) || "agent";
+  let id = base;
+  for (let n = 2; taken.has(id) || isBuiltin(id); n++) id = `${base}-${n}`;
+  const typed = await vscode12.window.showInputBox({
+    title: "Add a chat agent (2 of 5)",
+    prompt: "The command or the full path of the program. Leave empty to browse for it.",
+    ignoreFocusOut: true
+  });
+  if (typed === void 0) return;
+  const command = typed.trim() || await browse("Choose the program");
+  if (!command) return;
+  const prompt = await vscode12.window.showQuickPick(
+    [
+      { label: "Through standard input", id: "stdin", description: "The program reads the request from stdin" },
+      { label: "In a file", id: "file", description: "Put {promptFile} in the arguments" }
+    ],
+    {
+      title: "Add a chat agent (3 of 5)",
+      placeHolder: "How does the program receive the request?",
+      ignoreFocusOut: true
+    }
+  );
+  if (!prompt) return;
+  const argsText = await vscode12.window.showInputBox({
+    title: "Add a chat agent (4 of 5)",
+    prompt: prompt.id === "file" ? "Arguments, for example: --message-file {promptFile}" : "Arguments, if any. {workspace} is the open folder.",
+    value: prompt.id === "file" ? "{promptFile}" : "",
+    ignoreFocusOut: true
+  });
+  if (argsText === void 0) return;
+  const output2 = await vscode12.window.showQuickPick(
+    [
+      { label: "Plain text", id: "text", description: "Shown as the program prints it" },
+      { label: "Claude Code stream-json", id: "claude", description: "Shows steps and files like Claude Code" },
+      { label: "Codex JSON", id: "codex", description: "Shows steps and files like Codex" }
+    ],
+    { title: "Add a chat agent (5 of 5)", placeHolder: "What does the program print?", ignoreFocusOut: true }
+  );
+  if (!output2) return;
+  const entry = {
+    id,
+    label: label.trim(),
+    command,
+    args: splitArgs2(argsText),
+    prompt: prompt.id,
+    output: output2.id
+  };
+  const next = [...config2().get("ai.customAgents", []) ?? [], entry];
+  const check = parseCustomAgents(next);
+  if (check.problems.length) throw new Error(check.problems[check.problems.length - 1]);
+  await save("ai.customAgents", next);
+  void vscode12.window.showInformationMessage(`${entry.label} is in the agent list.`);
+}
+async function editCustom(agent) {
+  const choice2 = await vscode12.window.showQuickPick(
+    [
+      { label: "$(beaker) Test", id: "test" },
+      { label: "$(settings-gear) Edit in settings", id: "settings", description: "devtool.ai.customAgents" },
+      { label: "$(trash) Remove", id: "remove" }
+    ],
+    { title: agent.label }
+  );
+  if (!choice2) return;
+  if (choice2.id === "test") return test(agent);
+  if (choice2.id === "settings")
+    return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.ai.customAgents");
+  const confirm = await vscode12.window.showWarningMessage(
+    `Remove the agent "${agent.label}"?`,
+    { modal: true, detail: "Its command and arguments are deleted from your settings." },
+    "Remove"
+  );
+  if (confirm !== "Remove") return;
+  const list = config2().get("ai.customAgents", []);
+  await save(
+    "ai.customAgents",
+    list.filter((a) => a?.id !== agent.id)
+  );
+}
+async function configureAgents() {
+  try {
+    const { problems } = customAgents();
+    const items = [
+      ...agents().map((a) => {
+        const found = findAgent(a);
+        return {
+          label: a.label,
+          id: a.id,
+          description: a.kind === "api" ? "uses an API key" : found ? found.path : "not found",
+          detail: a.custom ? "Custom agent" : void 0
+        };
+      }),
+      { label: "$(add) Add your own agent...", id: "+add", description: void 0, detail: void 0 },
+      { label: "$(key) Set an API key...", id: "+key", description: void 0, detail: void 0 }
+    ];
+    const picked = await vscode12.window.showQuickPick(items, {
+      title: "Set up chat agents",
+      placeHolder: problems.length ? `${problems.length} custom agent(s) are ignored: ${problems[0]}` : "Pick an agent to set up"
+    });
+    if (!picked) return;
+    if (picked.id === "+add") return await addCustom();
+    if (picked.id === "+key") return void await vscode12.commands.executeCommand("devtool.ai.setApiKey");
+    const agent = agentById(picked.id);
+    if (agent.kind === "api")
+      return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.ai.api");
+    await (agent.custom ? editCustom(agent) : editBuiltin(agent));
+  } catch (e) {
+    fail2(e);
+  }
+}
+
+// src/ui/terminalIssues.ts
+var vscode13 = __toESM(require("vscode"));
+var path3 = __toESM(require("path"));
+var import_fs2 = require("fs");
+var import_crypto7 = require("crypto");
+
+// src/ui/terminalIssuesHtml.ts
+var SCRIPT2 = String.raw`
+const vscode = acquireVsCodeApi();
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const button = (cls, text, onClick, title) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; if (title) b.title = title; return b; };
+let state = { sessions: [], selected: null, detail: null };
+const closed = new Set();
+const openFrames = new Set();
+
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+function drawRail() {
+  const rail = $("rail");
+  rail.textContent = "";
+  if (!state.sessions.length) {
+    rail.appendChild(el("p", "muted pad", "No terminal is open."));
+    return;
+  }
+  state.sessions.forEach((s) => {
+    const box = el("details", "session");
+    box.open = !closed.has(s.id);
+    box.ontoggle = () => { if (box.open) closed.delete(s.id); else closed.add(s.id); };
+    const head = el("summary");
+    head.appendChild(el("span", "dot " + (s.errors ? "e" : s.warnings ? "w" : "ok")));
+    head.appendChild(el("span", "name", s.name));
+    head.appendChild(el("span", "count", s.errors + s.warnings ? s.errors + " / " + s.warnings : "clean"));
+    head.appendChild(button("mini", "Clear", (e) => { e.preventDefault(); vscode.postMessage({ type: "clearTerminal", session: s.id }); }, "Clear the issues of this terminal. The terminal stays."));
+    box.appendChild(head);
+    const runs = s.runs.filter((r) => r.issues.length || r.failed);
+    if (!runs.length) box.appendChild(el("p", "muted pad", "No issues in this terminal."));
+    runs.forEach((r) => {
+      const run = el("div", "run");
+      run.appendChild(el("div", "cmd", "$ " + r.command));
+      if (r.running) run.appendChild(el("span", "tag", "running"));
+      else if (r.exit) run.appendChild(el("span", "tag", "exit " + r.exit));
+      r.issues.forEach((i) => {
+        const on = state.selected && state.selected.run === r.id && state.selected.line === i.line;
+        const b = el("button", "issue" + (on ? " on" : ""));
+        b.type = "button";
+        if (on) b.setAttribute("aria-current", "true");
+        b.appendChild(el("span", "dot " + (i.severity === "error" ? "e" : "w")));
+        b.appendChild(el("span", "text", i.line));
+        b.title = i.line;
+        b.onclick = () => vscode.postMessage({ type: "select", session: s.id, run: r.id, line: i.line });
+        run.appendChild(b);
+      });
+      box.appendChild(run);
+    });
+    rail.appendChild(box);
+  });
+}
+
+function field(label, value, onClick) {
+  const f = el("div", "field");
+  f.appendChild(el("span", "lab", label));
+  const v = onClick ? button("link", value, onClick) : el("span", "val", value);
+  f.appendChild(v);
+  return f;
+}
+
+function chain(frames) {
+  const box = el("ol", "chain");
+  const lastApp = frames.map((f) => f.kind).lastIndexOf("app");
+  let i = 0;
+  while (i < frames.length) {
+    if (frames[i].kind === "library") {
+      let j = i;
+      while (j < frames.length && frames[j].kind === "library") j++;
+      const group = el("li", "node lib");
+      const d = el("details");
+      const key = JSON.stringify([state.selected, i]);
+      d.open = openFrames.has(key);
+      d.ontoggle = () => { if (d.open) openFrames.add(key); else openFrames.delete(key); };
+      d.appendChild(el("summary", "", plural(j - i, "library frame")));
+      frames.slice(i, j).forEach((f) => d.appendChild(el("div", "sub", f.text)));
+      group.appendChild(d);
+      box.appendChild(group);
+      i = j;
+      continue;
+    }
+    const f = frames[i];
+    const last = i === frames.length - 1;
+    const node = el("li", "node app" + (i === lastApp ? " fail" : ""));
+    const row = f.file && f.line ? button("link", (f.fn || "(anonymous)"), () => vscode.postMessage({ type: "open", file: f.file, line: f.line, col: f.col })) : el("span", "fn", f.fn || f.text);
+    node.appendChild(row);
+    if (f.file) node.appendChild(el("span", "where", f.file.split(/[\\/]/).slice(-2).join("/") + (f.line ? ":" + f.line : "")));
+    if (i === lastApp) node.appendChild(el("span", "tag err", last ? "failed here" : "nearest to the error"));
+    box.appendChild(node);
+    i++;
+  }
+  return box;
+}
+
+function section(title, child) {
+  const s = el("section", "block");
+  s.appendChild(el("h2", "", title));
+  s.appendChild(child);
+  return s;
+}
+
+function list(items) {
+  const ul = el("ul", "plain");
+  items.forEach((t) => ul.appendChild(el("li", "", t)));
+  return ul;
+}
+
+function drawDetail() {
+  const box = $("detail");
+  box.textContent = "";
+  const d = state.detail;
+  if (!d) {
+    const empty = el("div", "empty");
+    empty.appendChild(el("h1", "", state.sessions.some((s) => s.errors + s.warnings) ? "Choose an issue" : "No issues"));
+    empty.appendChild(el("p", "muted", state.sessions.some((s) => s.errors + s.warnings)
+      ? "Pick an error or warning on the left to see what it means and how to fix it."
+      : "Errors and warnings from commands run in your terminals appear here. Terminals need shell integration, which VS Code turns on by default."));
+    box.appendChild(empty);
+    return;
+  }
+  const a = d.analysis;
+  const head = el("header", "head " + a.severity);
+  const top = el("div", "top");
+  const tags = el("div", "tags");
+  tags.appendChild(el("span", "pill " + a.severity, a.severity === "error" ? "Error" : "Warning"));
+  tags.appendChild(el("span", "pill plain", a.category));
+  if (a.code) tags.appendChild(el("span", "pill plain mono", a.code));
+  top.appendChild(tags);
+  const actions = el("div", "actions");
+  actions.appendChild(button("primary", "Fix with Dev Chat", () => vscode.postMessage({ type: "fix", session: state.selected.session, run: state.selected.run, line: state.selected.line }), "Open the chat and ask the agent how to fix this error"));
+  actions.appendChild(button("", "Copy details", () => vscode.postMessage({ type: "copy" })));
+  top.appendChild(actions);
+  head.appendChild(top);
+  head.appendChild(el("h1", "", a.title));
+  head.appendChild(el("p", "muted mono", "$ " + d.command));
+  head.appendChild(el("p", "muted small", [d.terminal, d.running ? "still running" : d.exit === undefined ? "" : "exit code " + d.exit].filter(Boolean).join("  \u00b7  ")));
+  box.appendChild(head);
+
+  const facts = el("div", "facts");
+  facts.appendChild(field("Type", a.category));
+  if (a.code) facts.appendChild(field("Code", a.code));
+  if (a.location) {
+    const loc = a.location;
+    facts.appendChild(field("Where", loc.file + ":" + loc.line + (loc.col ? ":" + loc.col : ""), () => vscode.postMessage({ type: "open", file: loc.file, line: loc.line, col: loc.col })));
+  }
+  facts.appendChild(field("Message", a.message));
+  box.appendChild(section("What happened", facts));
+
+  if (a.frames.length) box.appendChild(section("How it got there", chain(a.frames)));
+
+  const bar = el("div", "ticks");
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", "Where in the output the problems are. This one is at " + Math.round(a.position * 100) + " percent.");
+  [...a.ticks].forEach((t) => bar.appendChild(el("span", t === "e" ? "t e" : t === "w" ? "t w" : "t")));
+  const mark = el("span", "mark");
+  mark.style.left = (a.position * 100) + "%";
+  bar.appendChild(mark);
+  const where = el("div", "where-box");
+  where.appendChild(bar);
+  where.appendChild(el("p", "muted small", "Each bar is a slice of the command's output. Red slices hold errors, amber ones warnings. The marker is this line. " + (d.others ? plural(d.others, "other issue") + " in this run." : "")));
+  box.appendChild(section("Where in the output", where));
+
+  const code = el("pre", "code");
+  a.context.forEach((c) => {
+    const line = el("div", "ln" + (c.focus ? " focus" : c.severity ? " " + c.severity : ""), c.text || " ");
+    code.appendChild(line);
+  });
+  box.appendChild(section("Output around it", code));
+
+  const cols = el("div", "cols");
+  const left = el("div"); left.appendChild(el("h3", "", "Likely causes")); left.appendChild(list(a.causes));
+  const right = el("div"); right.appendChild(el("h3", "", "What to try")); right.appendChild(list(a.steps));
+  cols.append(left, right);
+  box.appendChild(section("Reading it", cols));
+  box.appendChild(el("p", "muted small", "These hints come from patterns on this computer. The agent in Dev Chat sees your code and can do more."));
+}
+
+window.addEventListener("message", (e) => {
+  if (e.data.type !== "state") return;
+  state = e.data;
+  drawRail();
+  drawDetail();
+});
+$("clear-all").onclick = () => vscode.postMessage({ type: "clearAll" });
+vscode.postMessage({ type: "ready" });
+`;
+var CSS2 = String.raw`
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground)}
+.layout{display:grid;grid-template-columns:minmax(220px,300px) 1fr;height:100vh}
+@media (max-width:700px){.layout{grid-template-columns:1fr;height:auto}}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884))}
+aside header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+aside h1{margin:0;font-size:1em;font-weight:600}
+#rail{overflow:auto;flex:1;padding:0 8px 12px}
+main{overflow:auto;padding:20px 28px 40px;min-width:0}
+main>*{max-width:860px}
+.muted{color:var(--vscode-descriptionForeground)}.small{font-size:.9em}.pad{padding:4px 10px}.mono{font-family:var(--vscode-editor-font-family,monospace)}
+.session{margin:2px 0;border-radius:6px}
+.session>summary{display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;border-radius:6px;list-style:none}
+.session>summary::-webkit-details-marker{display:none}
+.session>summary:hover{background:var(--vscode-list-hoverBackground)}
+.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.count{color:var(--vscode-descriptionForeground);font-size:.85em}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--vscode-descriptionForeground)}
+.dot.e{background:var(--vscode-errorForeground,#f14c4c)}.dot.w{background:var(--vscode-editorWarning-foreground,#cca700)}.dot.ok{background:var(--vscode-testing-iconPassed,#73c991)}
+.run{margin:2px 0 8px 14px;padding-left:8px;border-left:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884))}
+.cmd{font-family:var(--vscode-editor-font-family,monospace);font-size:.85em;color:var(--vscode-descriptionForeground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px}
+.tag{display:inline-block;margin:0 4px 2px;font-size:.75em;padding:0 6px;border-radius:999px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
+.tag.err{background:var(--vscode-errorForeground,#f14c4c);color:var(--vscode-editor-background)}
+button{font:inherit;cursor:pointer;border:1px solid var(--vscode-button-border,transparent);border-radius:4px;padding:4px 12px;color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground)}
+button.primary{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+button.mini{padding:0 8px;font-size:.8em;background:transparent;color:var(--vscode-descriptionForeground)}
+button.mini:hover{background:var(--vscode-toolbar-hoverBackground);color:var(--vscode-foreground)}
+button.link{padding:0;border:0;background:none;color:var(--vscode-textLink-foreground);text-align:left;word-break:break-all}
+button.link:hover{text-decoration:underline}
+.issue{display:flex;align-items:center;gap:8px;width:100%;margin:1px 0;padding:4px 6px;border:0;border-radius:4px;background:transparent;color:var(--vscode-foreground);text-align:left}
+.issue:hover{background:var(--vscode-list-hoverBackground)}
+.issue.on{background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
+.issue .text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head{padding:16px 18px;border-radius:10px;border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));border-left-width:4px;background:var(--vscode-editorWidget-background,transparent)}
+.head.error{border-left-color:var(--vscode-errorForeground,#f14c4c)}.head.warning{border-left-color:var(--vscode-editorWarning-foreground,#cca700)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tags,.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.head h1{margin:10px 0 4px;font-size:1.35em;line-height:1.3;word-break:break-word}
+.head p{margin:0;word-break:break-all}
+.pill{font-size:.78em;padding:1px 10px;border-radius:999px;border:1px solid var(--vscode-widget-border,#8886)}
+.pill.error{color:var(--vscode-errorForeground,#f14c4c);border-color:currentColor}.pill.warning{color:var(--vscode-editorWarning-foreground,#cca700);border-color:currentColor}
+.pill.plain{color:var(--vscode-descriptionForeground)}
+.block{margin-top:22px}
+.block h2{margin:0 0 8px;font-size:.78em;letter-spacing:.08em;text-transform:uppercase;color:var(--vscode-descriptionForeground)}
+.block h3{margin:0 0 6px;font-size:1em}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.field{padding:10px 12px;border-radius:8px;border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));min-width:0}
+.field:last-child{grid-column:1/-1}
+.lab{display:block;font-size:.78em;color:var(--vscode-descriptionForeground);margin-bottom:2px}
+.val{word-break:break-word}
+.chain{list-style:none;margin:0;padding:0 0 0 6px}
+.node{position:relative;padding:0 0 12px 22px;min-width:0}
+.node::before{content:"";position:absolute;left:3px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--vscode-progressBar-background,#0078d4)}
+.node::after{content:"";position:absolute;left:7px;top:17px;bottom:-2px;width:1px;background:var(--vscode-widget-border,var(--vscode-panel-border,#8886))}
+.node:last-child::after{display:none}
+.node.lib::before{background:transparent;border:1px solid var(--vscode-descriptionForeground)}
+.node.fail::before{background:var(--vscode-errorForeground,#f14c4c);box-shadow:0 0 0 4px color-mix(in srgb,var(--vscode-errorForeground,#f14c4c) 25%,transparent)}
+.node .where{margin-left:8px;color:var(--vscode-descriptionForeground);font-size:.9em;word-break:break-all}
+.node details summary{cursor:pointer;color:var(--vscode-descriptionForeground)}
+.sub{font-family:var(--vscode-editor-font-family,monospace);font-size:.82em;color:var(--vscode-descriptionForeground);padding:2px 0 0 8px;word-break:break-all}
+.ticks{position:relative;display:flex;gap:2px;height:22px;align-items:flex-end}
+.t{flex:1;height:6px;border-radius:2px;background:var(--vscode-widget-border,var(--vscode-panel-border,#8886))}
+.t.e{height:20px;background:var(--vscode-errorForeground,#f14c4c)}.t.w{height:13px;background:var(--vscode-editorWarning-foreground,#cca700)}
+.mark{position:absolute;top:-6px;width:0;height:0;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--vscode-foreground)}
+.where-box{padding-top:8px}
+.code{margin:0;padding:8px 0;border-radius:8px;overflow:auto;border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));background:var(--vscode-textCodeBlock-background,transparent);font-family:var(--vscode-editor-font-family,monospace);font-size:var(--vscode-editor-font-size,.9em)}
+.ln{padding:0 12px;white-space:pre-wrap;word-break:break-all;min-height:1.4em;border-left:3px solid transparent}
+.ln.error{color:var(--vscode-errorForeground,#f14c4c)}.ln.warning{color:var(--vscode-editorWarning-foreground,#cca700)}
+.ln.focus{border-left-color:var(--vscode-errorForeground,#f14c4c);background:var(--vscode-editor-lineHighlightBackground,#8882);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.plain{margin:0;padding-left:18px}.plain li{margin:3px 0}
+.empty{padding:60px 0;text-align:center}.empty h1{font-size:1.3em;margin:0 0 6px}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
+@media (forced-colors:active){.head,.field,.code,button,.pill{border:1px solid CanvasText}}
+`;
+function buildIssuesHtml(nonce2) {
+  const csp = `default-src 'none'; style-src 'nonce-${nonce2}'; script-src 'nonce-${nonce2}';`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terminal Issues</title><style nonce="${nonce2}">${CSS2}</style></head><body><div class="layout">
+<aside aria-label="Terminals"><header><h1>Terminals</h1><button type="button" class="mini" id="clear-all" title="Clear the issues of every terminal. The terminals stay.">Clear all</button></header><div id="rail"></div></aside>
+<main id="detail" aria-live="polite"></main>
+</div><script nonce="${nonce2}">${SCRIPT2}</script></body></html>`;
+}
+
+// src/ui/terminalIssues.ts
+function describe2(issue, a) {
+  const { run: run21, session } = issue;
+  return [
+    `${a.severity === "error" ? "Error" : "Warning"}: ${a.title}`,
+    `Type: ${a.category}${a.code ? ` (${a.code})` : ""}`,
+    a.location ? `Where: ${a.location.file}:${a.location.line}${a.location.col ? `:${a.location.col}` : ""}` : "",
+    `Terminal: ${session.name}`,
+    `Command: ${run21.command}${run21.exitCode === void 0 ? "" : ` (exit ${run21.exitCode})`}`,
+    `Message: ${a.message}`,
+    a.frames.length ? `Call chain, from the start to the failure:
+${a.frames.map((f) => `- ${f.text}${f.kind === "library" ? " [library]" : ""}`).join("\n")}` : "",
+    `Likely causes:
+${a.causes.map((c) => `- ${c}`).join("\n")}`
+  ].filter(Boolean).join("\n");
+}
+var IssuesPanel = class {
+  constructor(context, monitor, fix) {
+    this.context = context;
+    this.monitor = monitor;
+    this.fix = fix;
+    this.watcher = monitor.onDidChangeTreeData(() => void this.post());
+  }
+  context;
+  monitor;
+  fix;
+  panel;
+  selected;
+  watcher;
+  show(issue) {
+    if (issue) this.selected = { session: issue.session.id, run: issue.run.id, line: issue.finding.line };
+    if (this.panel) {
+      this.panel.reveal(void 0, true);
+      void this.post();
+      return;
+    }
+    const panel4 = vscode13.window.createWebviewPanel("devtool.issuesPage", "Terminal Issues", vscode13.ViewColumn.Active, {
+      enableScripts: true,
+      localResourceRoots: [],
+      retainContextWhenHidden: true
+    });
+    this.panel = panel4;
+    panel4.iconPath = vscode13.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel4.onDidDispose(() => this.panel = void 0);
+    panel4.webview.onDidReceiveMessage((m) => void this.handle(m).catch(this.report));
+    panel4.webview.html = buildIssuesHtml((0, import_crypto7.randomBytes)(16).toString("hex"));
+  }
+  report = (e) => void vscode13.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+  current() {
+    const s = this.selected;
+    return s ? this.monitor.find(s.session, s.run, s.line) : void 0;
+  }
+  async handle(m) {
+    if (m.type === "ready") return this.post();
+    if (m.type === "clearAll") return this.monitor.clear();
+    if (m.type === "clearTerminal") {
+      const session = this.monitor.all().find((s) => s.id === m.session);
+      if (session) this.monitor.clear(session);
+      return;
+    }
+    if (m.type === "select" && m.session !== void 0 && m.run !== void 0 && m.line !== void 0) {
+      this.selected = { session: m.session, run: m.run, line: m.line };
+      return this.post();
+    }
+    const issue = m.type === "fix" ? this.monitor.find(m.session ?? -1, m.run ?? -1, m.line ?? "") : this.current();
+    if (m.type === "fix" && issue) return this.fix(issue);
+    if (m.type === "copy" && issue) {
+      await vscode13.env.clipboard.writeText(describe2(issue, analyse(issue.run.output, issue.finding)));
+      void vscode13.window.setStatusBarMessage("Dev Tool: error details copied.", 2500);
+      return;
+    }
+    if (m.type === "open" && m.file)
+      await openLocation(m.file, m.line === void 0 ? void 0 : Number(m.line), m.col);
+  }
+  async post() {
+    if (!this.panel) return;
+    const sessions = this.monitor.all().map((s) => ({
+      id: s.id,
+      name: s.name,
+      ...this.monitor.counts(s),
+      runs: s.runs.map((r) => ({
+        id: r.id,
+        command: r.command,
+        exit: r.exitCode,
+        running: r.running,
+        failed: failed(r) && !r.findings.length,
+        issues: r.findings.map((f) => ({ severity: f.severity, line: f.line }))
+      }))
+    }));
+    const issue = this.current();
+    if (!issue) this.selected = void 0;
+    const detail = issue && {
+      terminal: issue.session.name,
+      command: issue.run.command,
+      exit: issue.run.exitCode,
+      running: issue.run.running,
+      others: issue.run.findings.length - 1,
+      analysis: analyse(issue.run.output, issue.finding)
+    };
+    await this.panel.webview.postMessage({
+      type: "state",
+      sessions,
+      selected: this.selected ?? null,
+      detail: detail ?? null
+    });
+  }
+  dispose() {
+    this.watcher.dispose();
+    this.panel?.dispose();
+  }
+};
+async function openLocation(file, line, col) {
+  const roots = (vscode13.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
+  const cleaned = file.replace(/^file:\/\//, "");
+  const candidates = path3.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path3.resolve(r, cleaned));
+  for (const full of candidates) {
+    const inside = roots.some((r) => {
+      const rel = path3.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path3.isAbsolute(rel);
+    });
+    if (!inside) continue;
+    if (!await import_fs2.promises.stat(full).then(
+      (s) => s.isFile(),
+      () => false
+    ))
+      continue;
+    const at = new vscode13.Position(Math.max(0, (line ?? 1) - 1), Math.max(0, (col ?? 1) - 1));
+    await vscode13.window.showTextDocument(vscode13.Uri.file(full), { selection: new vscode13.Range(at, at), preview: true });
+    return;
+  }
+  void vscode13.window.showInformationMessage("Dev Tool: that file is not in the open folders.");
+}
+
+// src/ui/harness.ts
+var config3 = () => vscode15.workspace.getConfiguration("devtool");
+var referenceFolders = () => config3().get("ai.referenceFolders", []);
 var codeIndex = cachedIndex(() => [
-  ...(vscode11.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
+  ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
   ...referenceFolders()
 ]);
 async function gitDiff() {
-  const git = vscode11.extensions.getExtension("vscode.git");
+  const git = vscode15.extensions.getExtension("vscode.git");
   if (!git) return "";
   const api = (await git.activate()).getAPI(1);
   const diffs = await Promise.all(
@@ -19011,18 +20674,18 @@ ${run21.output}`
     }
   ];
 }
-async function collect(kinds, monitor, editor = vscode11.window.activeTextEditor) {
+async function collect(kinds, monitor, editor = vscode15.window.activeTextEditor) {
   const out = [];
   if (kinds.includes("terminal")) out.push(...runAttachment(monitor.latestProblem()));
   if (kinds.includes("problems")) {
-    const lines3 = vscode11.languages.getDiagnostics().flatMap(
-      ([uri, list]) => list.filter((d) => d.severity <= vscode11.DiagnosticSeverity.Warning).map((d) => `${vscode11.workspace.asRelativePath(uri)}:${d.range.start.line + 1} ${d.message}`)
+    const lines3 = vscode15.languages.getDiagnostics().flatMap(
+      ([uri, list]) => list.filter((d) => d.severity <= vscode15.DiagnosticSeverity.Warning).map((d) => `${vscode15.workspace.asRelativePath(uri)}:${d.range.start.line + 1} ${d.message}`)
     );
     out.push({ title: "Problems", body: lines3.slice(0, 200).join("\n") });
   }
   if (kinds.includes("selection") && editor && !editor.selection.isEmpty) {
     out.push({
-      title: `Selection from ${vscode11.workspace.asRelativePath(editor.document.uri)}`,
+      title: `Selection from ${vscode15.workspace.asRelativePath(editor.document.uri)}`,
       body: editor.document.getText(editor.selection)
     });
   }
@@ -19039,7 +20702,10 @@ var AgentHost = class {
   server;
   terminals = /* @__PURE__ */ new Map();
   storage(...parts) {
-    return vscode11.Uri.joinPath(this.context.globalStorageUri, ...parts).fsPath;
+    return this.storagePath(...parts);
+  }
+  storagePath(...parts) {
+    return vscode15.Uri.joinPath(this.context.globalStorageUri, ...parts).fsPath;
   }
   // Starts the tool server on first use and writes this CLI's MCP config.
   async tools(cli, mode) {
@@ -19047,42 +20713,54 @@ var AgentHost = class {
       ssh: this.connections.ssh,
       db: this.connections.db,
       secret: (k) => this.context.secrets.get(k),
-      setting: (k) => config().get(k, ""),
-      index: codeIndex
+      setting: (k) => config3().get(k, ""),
+      index: codeIndex,
+      // A program that is missing throws an error that says how to install it, and the agent relays it.
+      program: (name) => toolProgram(name).command
     });
     const { url, token } = await this.server;
     const file = this.storage(`mcp-${cli}.json`);
-    await import_fs2.promises.mkdir(this.storage(), { recursive: true });
-    const extra = config().get("mcp.servers", {});
-    await import_fs2.promises.writeFile(file, mcpConfigJson(cli, url, token, extra), { encoding: "utf8", mode: 384 });
+    await import_fs3.promises.mkdir(this.storage(), { recursive: true });
+    const extra = config3().get("mcp.servers", {});
+    await import_fs3.promises.writeFile(file, mcpConfigJson(cli, url, token, extra), { encoding: "utf8", mode: 384 });
     return { args: mcpArgs(cli, url, file, mode), env: { DEVTOOL_MCP_TOKEN: token } };
   }
   // Shows the agent's own terminal. A request is handed to a new one in a file, or typed into an open one.
-  async terminal(agent, request2, fresh = false) {
-    if (agent === "api") {
-      void vscode11.window.showInformationMessage("Terminals need a CLI agent: pick Claude Code, Codex or Copilot.");
+  async terminal(agentId, request2, fresh = false) {
+    const agent = agentById(agentId);
+    if (agent.kind === "api") {
+      void vscode15.window.showInformationMessage(
+        "Terminals need a CLI agent: pick Claude Code, Codex, Copilot or your own."
+      );
       return;
     }
-    const open = this.terminals.get(agent);
+    const open = this.terminals.get(agent.id);
     if (open && open.exitStatus === void 0 && !fresh) {
       open.show();
       if (request2?.typed) open.sendText(request2.typed.replace(/\s+/g, " "), false);
       return;
     }
-    const tools = await this.tools(agent, "terminal");
+    const exe = agentCommand(agent);
+    const tools = agent.cli ? await this.tools(agent.cli, "terminal") : { args: [], env: {} };
     let file;
     if (request2) {
       const dir = this.storage("context");
-      await import_fs2.promises.rm(dir, { recursive: true, force: true });
-      await import_fs2.promises.mkdir(dir, { recursive: true });
+      await import_fs3.promises.rm(dir, { recursive: true, force: true });
+      await import_fs3.promises.mkdir(dir, { recursive: true });
       file = { file: this.storage("context", `request-${Date.now()}.md`), dir };
-      await import_fs2.promises.writeFile(file.file, request2.prompt, { encoding: "utf8", mode: 384 });
+      await import_fs3.promises.writeFile(file.file, request2.prompt, { encoding: "utf8", mode: 384 });
     }
-    const command = terminalCommand(agent, executable(agent), tools.args, file);
-    const terminal = vscode11.window.createTerminal({ name: `Agent: ${AGENT_LABELS[agent]}`, env: tools.env });
-    this.terminals.set(agent, terminal);
+    const cwd = agentCwd(agent);
+    const command = agent.custom ? shellCommand(exe, fillArgs(agent.custom.terminalArgs ?? [], { promptFile: file?.file, workspace: cwd })) : terminalCommand(agent.cli, exe, [...tools.args, ...extraArgs(agent)], file);
+    const terminal = vscode15.window.createTerminal({
+      name: `Agent: ${agent.label}`,
+      cwd,
+      env: { ...agentEnv(agent), ...tools.env }
+    });
+    this.terminals.set(agent.id, terminal);
     terminal.show();
-    terminal.sendText(command);
+    const call = /pwsh|powershell/i.test(vscode15.env.shell) && command.startsWith('"') ? `& ${command}` : command;
+    terminal.sendText(call);
   }
   dispose() {
     void this.server?.then((s) => s.close());
@@ -19093,6 +20771,10 @@ var ChatView = class {
     this.context = context;
     this.monitor = monitor;
     this.host = host;
+    this.settingsWatcher = vscode15.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration("devtool.ai")) return;
+      for (const surface of this.surfaces) void surface.postMessage({ type: "agents", agents: this.agentList() });
+    });
   }
   context;
   monitor;
@@ -19103,6 +20785,16 @@ var ChatView = class {
   // replayed when another surface opens
   surfaces = /* @__PURE__ */ new Set();
   panel;
+  busy = false;
+  settingsWatcher;
+  agentList() {
+    return agents().map((a) => ({
+      id: a.id,
+      label: a.label,
+      custom: !!a.custom,
+      missing: a.kind !== "api" && !findAgent(a)
+    }));
+  }
   fullConfirmed = false;
   async resolveWebviewView(view) {
     await this.attach(view.webview);
@@ -19112,14 +20804,14 @@ var ChatView = class {
     const { buildChatHtml: buildChatHtml2 } = await Promise.resolve().then(() => (init_chatHtml(), chatHtml_exports));
     webview.options = { enableScripts: true, localResourceRoots: [] };
     webview.onDidReceiveMessage((m) => void this.onMessage(webview, m));
-    webview.html = buildChatHtml2((0, import_crypto8.randomBytes)(16).toString("base64"));
+    webview.html = buildChatHtml2((0, import_crypto9.randomBytes)(16).toString("base64"));
   }
   async popOut() {
     if (this.panel) {
       this.panel.reveal();
       return;
     }
-    const panel4 = vscode11.window.createWebviewPanel("devtool.chatPanel", "Dev Tool Chat", vscode11.ViewColumn.Active, {
+    const panel4 = vscode15.window.createWebviewPanel("devtool.chatPanel", "Dev Tool Chat", vscode15.ViewColumn.Active, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: []
@@ -19131,11 +20823,42 @@ var ChatView = class {
       this.panel = void 0;
     });
     await this.attach(webview);
-    await vscode11.commands.executeCommand("workbench.action.moveEditorToNewWindow");
+    await vscode15.commands.executeCommand("workbench.action.moveEditorToNewWindow");
   }
   dispose() {
+    this.settingsWatcher.dispose();
     this.abort?.abort();
     this.panel?.dispose();
+  }
+  // Shows an error in the chat, and offers the set-up when the agent's program is missing.
+  fail(err) {
+    this.emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
+    if (err instanceof AgentNotFound) {
+      void vscode15.window.showErrorMessage(`Dev Tool: ${err.message}`, "Set up chat agents").then((choice2) => choice2 ? configureAgents() : void 0);
+    }
+  }
+  // "Fix with Dev Chat": opens the chat, sends the error with its analysis, and lets the agent work on it.
+  async fixIssue(issue) {
+    if (this.busy) {
+      const stop = "Stop and fix";
+      const choice2 = await vscode15.window.showWarningMessage(
+        "Dev Chat is still answering. Stop it and fix this error instead?",
+        { modal: true },
+        stop
+      );
+      if (choice2 !== stop) return;
+    }
+    const analysis = analyse(issue.run.output, issue.finding);
+    const agent = this.context.globalState.get("devtool.ai.agent", "claude");
+    const mode = fixMode(config3().get("terminal.fixMode"));
+    const request2 = fixRequest(mode, describe2(issue, analysis));
+    const output2 = {
+      title: `Output of "${issue.run.command}" in ${issue.session.name}`,
+      body: `$ ${issue.run.command}
+${issue.run.output}`
+    };
+    await vscode15.commands.executeCommand("devtool.chat.focus");
+    void this.send(agent, mode, request2, [], [output2]).catch((err) => this.fail(err));
   }
   emit(message) {
     this.transcript.push(message);
@@ -19143,14 +20866,20 @@ var ChatView = class {
     for (const surface of this.surfaces) void surface.postMessage(message);
   }
   async onMessage(webview, m) {
-    const agent = m.agent && m.agent in AGENT_LABELS ? m.agent : "claude";
+    const agent = agentById(m.agent ?? void 0).id;
     try {
       if (m.type === "ready") {
-        await webview.postMessage({ type: "init", agent: this.context.globalState.get("devtool.ai.agent", "claude") });
+        await webview.postMessage({
+          type: "init",
+          agent: agentById(this.context.globalState.get("devtool.ai.agent", "claude")).id,
+          agents: this.agentList()
+        });
         for (const message of this.transcript) await webview.postMessage(message);
         this.surfaces.add(webview);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
+      } else if (m.type === "configure") {
+        await configureAgents();
       } else if (m.type === "popout") {
         await this.popOut();
       } else if (m.type === "stop") {
@@ -19164,7 +20893,7 @@ var ChatView = class {
       } else if (m.type === "open" && m.file) {
         await this.openFile(m.file);
       } else if (m.type === "review") {
-        await vscode11.commands.executeCommand("workbench.view.scm");
+        await vscode15.commands.executeCommand("workbench.view.scm");
       } else if (m.type === "fix") {
         const kinds = m.context?.length ? m.context : ["terminal", "problems"];
         const request2 = m.text || "Find the cause of this problem and fix it.";
@@ -19175,18 +20904,18 @@ var ChatView = class {
         const prompt = text4 ? buildPrompt(text4, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
         await this.host.terminal(agent, text4 ? { typed: text4, prompt } : void 0);
       } else if (m.type === "send" && m.text) {
-        const mode = m.mode === "full" || m.mode === "auto" ? m.mode : "read";
+        const mode = agentById(agent).custom ? "read" : m.mode === "full" || m.mode === "auto" ? m.mode : "read";
         if (mode === "full" && !await this.confirmFull()) {
           this.emit({ type: "error", message: "Full access was not confirmed. Nothing was sent." });
         } else await this.send(agent, mode, m.text, m.context ?? []);
       }
     } catch (err) {
-      this.emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
+      this.fail(err);
     }
   }
   async confirmFull() {
     if (this.fullConfirmed) return true;
-    const choice2 = await vscode11.window.showWarningMessage(
+    const choice2 = await vscode15.window.showWarningMessage(
       "Give the agent full access for this session?",
       {
         modal: true,
@@ -19199,19 +20928,21 @@ var ChatView = class {
   // Paths come from agent output, so only files inside the project or a reference folder are opened.
   async openFile(file) {
     const roots = [
-      ...(vscode11.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
+      ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
       ...referenceFolders().filter(isSafePath)
     ];
-    const full = path2.resolve(roots[0] ?? "", file);
+    const full = path4.resolve(roots[0] ?? "", file);
     const inside = roots.some((r) => {
-      const rel = path2.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path2.isAbsolute(rel);
+      const rel = path4.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
     });
-    if (inside) await vscode11.window.showTextDocument(vscode11.Uri.file(full), { preview: true });
+    if (inside) await vscode15.window.showTextDocument(vscode15.Uri.file(full), { preview: true });
   }
-  async send(agent, mode, text4, kinds) {
+  async send(agentId, mode, text4, kinds, extra = []) {
+    const agent = agentById(agentId);
     this.abort?.abort();
     const abort = this.abort = new AbortController();
+    this.busy = true;
     this.emit({ type: "user", text: text4 });
     const request2 = [...this.history, `User: ${text4}`].join("\n\n").slice(-3e4);
     let answer = "";
@@ -19221,14 +20952,14 @@ var ChatView = class {
       this.emit({ type: "event", event });
     };
     try {
-      const prompt = buildPrompt(request2, await collect(kinds, this.monitor), referenceFolders());
-      if (agent === "api") {
+      const prompt = buildPrompt(request2, [...await collect(kinds, this.monitor), ...extra], referenceFolders());
+      if (agent.kind === "api") {
         const { streamApi: streamApi2 } = await Promise.resolve().then(() => (init_api(), api_exports));
-        const provider = config().get("ai.api.provider", "anthropic");
-        const model = config().get("ai.api.model", "");
+        const provider = config3().get("ai.api.provider", "anthropic");
+        const model = config3().get("ai.api.model", "");
         if (!model) throw new Error("Set devtool.ai.api.model in Settings first.");
         const apiKey = await this.context.secrets.get(`devtool.ai.key.${provider}`) ?? "";
-        const baseUrl = config().get("ai.api.baseUrl", "");
+        const baseUrl = config3().get("ai.api.baseUrl", "");
         await streamApi2(
           { provider, model, apiKey, baseUrl, prompt },
           (t) => handle({ kind: "text", text: t }),
@@ -19236,23 +20967,45 @@ var ChatView = class {
         );
       } else {
         const { runCli: runCli2 } = await Promise.resolve().then(() => (init_runCli(), runCli_exports));
-        const cwd = vscode11.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        const command = agentCommand(agent);
+        const cwd = agentCwd(agent);
         if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
-        const parser = createParser(agent);
-        const onData = (chunk) => parser.push(chunk).forEach(handle);
-        const tools = await this.host.tools(agent, mode);
-        const args = [...chatArgs(agent, referenceFolders(), mode)];
-        args.splice(agent === "codex" ? args.length - 1 : args.length, 0, ...tools.args);
-        await runCli2(executable(agent), args, cwd, prompt, onData, abort.signal, tools.env);
-        parser.end().forEach(handle);
+        const env14 = agentEnv(agent);
+        if (agent.custom) {
+          const def = agent.custom;
+          let promptFile;
+          if (def.prompt === "file") {
+            const dir = this.host.storagePath("context");
+            await import_fs3.promises.rm(dir, { recursive: true, force: true });
+            await import_fs3.promises.mkdir(dir, { recursive: true });
+            promptFile = this.host.storagePath("context", `prompt-${Date.now()}.md`);
+            await import_fs3.promises.writeFile(promptFile, prompt, { encoding: "utf8", mode: 384 });
+          }
+          const parser = createParser(def.output);
+          const onData = (chunk) => parser.push(chunk).forEach(handle);
+          const args = fillArgs(def.args, { promptFile, workspace: cwd });
+          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14);
+          parser.end().forEach(handle);
+        } else {
+          const cli = agent.cli;
+          const parser = createParser(cli);
+          const onData = (chunk) => parser.push(chunk).forEach(handle);
+          const tools = await this.host.tools(cli, mode);
+          const args = [...chatArgs(cli, referenceFolders(), mode)];
+          args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
+          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env });
+          parser.end().forEach(handle);
+        }
       }
       if (this.abort !== abort) return;
       this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
-      this.emit({ type: "done", review: mode !== "read" && agent !== "api" });
+      this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
       if (this.abort !== abort) return;
       if (abort.signal.aborted) this.emit({ type: "done", note: "Stopped." });
       else throw err;
+    } finally {
+      if (this.abort === abort) this.busy = false;
     }
   }
 };
@@ -19261,10 +21014,18 @@ function registerHarness(context) {
   const connections = new Connections(context);
   const host = new AgentHost(context, connections);
   const chat = new ChatView(context, monitor, host);
+  const issues = new IssuesPanel(context, monitor, (issue) => chat.fixIssue(issue));
+  const issueFrom = (node) => {
+    if (node && "finding" in node) return node;
+    const run21 = node && "findings" in node ? node : monitor.latestProblem();
+    const session = run21 && monitor.all().find((s) => s.runs.includes(run21));
+    const finding = run21?.findings.find((f) => f.severity === "error") ?? run21?.findings[0];
+    return run21 && session && finding ? { session, run: run21, finding } : void 0;
+  };
   const fix = async (run21) => {
     const target2 = run21 && "command" in run21 ? run21 : monitor.latestProblem();
     if (!target2) {
-      void vscode11.window.showInformationMessage(
+      void vscode15.window.showInformationMessage(
         "No terminal output captured yet. Run a command in a terminal with shell integration."
       );
       return;
@@ -19281,27 +21042,40 @@ function registerHarness(context) {
   context.subscriptions.push(
     monitor,
     chat,
+    issues,
     host,
     ...connections.register(),
-    vscode11.commands.registerCommand("devtool.codeMap", async () => (await Promise.resolve().then(() => (init_codeMap(), codeMap_exports))).openCodeMap(codeIndex)),
-    vscode11.commands.registerCommand(
+    vscode15.commands.registerCommand("devtool.codeMap", async () => (await Promise.resolve().then(() => (init_codeMap(), codeMap_exports))).openCodeMap(codeIndex)),
+    vscode15.commands.registerCommand(
       "devtool.agent.terminal",
-      () => host.terminal(context.globalState.get("devtool.ai.agent", "claude")).catch((e) => void vscode11.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
+      () => host.terminal(context.globalState.get("devtool.ai.agent", "claude")).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
     ),
-    vscode11.commands.registerCommand("devtool.chat.popOut", () => chat.popOut()),
-    vscode11.window.registerWebviewViewProvider("devtool.chat", chat, {
+    vscode15.commands.registerCommand("devtool.chat.popOut", () => chat.popOut()),
+    vscode15.window.registerWebviewViewProvider("devtool.chat", chat, {
       webviewOptions: { retainContextWhenHidden: true }
     }),
-    vscode11.window.registerTreeDataProvider("devtool.terminalIssues", monitor),
-    vscode11.commands.registerCommand(
+    vscode15.window.registerTreeDataProvider("devtool.terminalIssues", monitor),
+    vscode15.commands.registerCommand(
       "devtool.terminal.fix",
-      (run21) => fix(run21).catch((e) => void vscode11.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
+      (run21) => fix(run21).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
     ),
-    vscode11.commands.registerCommand("devtool.terminal.clear", () => monitor.clear()),
-    vscode11.commands.registerCommand("devtool.ai.setApiKey", async () => {
-      const provider = await vscode11.window.showQuickPick(["anthropic", "openai"], { title: "API provider" });
+    vscode15.commands.registerCommand("devtool.terminal.clear", () => monitor.clear()),
+    vscode15.commands.registerCommand("devtool.terminal.clearTerminal", (session) => monitor.clear(session)),
+    vscode15.commands.registerCommand("devtool.terminal.open", () => issues.show()),
+    vscode15.commands.registerCommand("devtool.terminal.analyse", (issue) => issues.show(issueFrom(issue))),
+    vscode15.commands.registerCommand("devtool.terminal.fixWithChat", (node) => {
+      const issue = issueFrom(node);
+      if (!issue) {
+        void vscode15.window.showInformationMessage("No terminal error captured yet.");
+        return;
+      }
+      return chat.fixIssue(issue).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`));
+    }),
+    vscode15.commands.registerCommand("devtool.ai.configure", () => configureAgents()),
+    vscode15.commands.registerCommand("devtool.ai.setApiKey", async () => {
+      const provider = await vscode15.window.showQuickPick(["anthropic", "openai"], { title: "API provider" });
       if (!provider) return;
-      const key = await vscode11.window.showInputBox({
+      const key = await vscode15.window.showInputBox({
         title: `API key for ${provider}`,
         prompt: "Stored in VS Code secret storage. Leave empty to remove it.",
         password: true,
@@ -19315,24 +21089,24 @@ function registerHarness(context) {
 }
 
 // src/flow/register.ts
-var vscode13 = __toESM(require("vscode"));
+var vscode17 = __toESM(require("vscode"));
 function registerFlow(context) {
   const controller = () => Promise.resolve().then(() => (init_controller(), controller_exports));
   context.subscriptions.push(
-    vscode13.window.registerWebviewViewProvider("devtool.flow", {
+    vscode17.window.registerWebviewViewProvider("devtool.flow", {
       resolveWebviewView: async (view) => (await controller()).attachView(context, view)
     })
   );
   for (const name of ["open", "newTicketBranch", "commit", "openPr", "scanStaged", "scanTree"]) {
     context.subscriptions.push(
-      vscode13.commands.registerCommand(`devtool.flow.${name}`, async () => (await controller()).run(context, name))
+      vscode17.commands.registerCommand(`devtool.flow.${name}`, async () => (await controller()).run(context, name))
     );
   }
-  if (vscode13.workspace.getConfiguration("devtool").get("flow.statusBar"))
+  if (vscode17.workspace.getConfiguration("devtool").get("flow.statusBar"))
     void controller().then((c) => c.syncStatusBar(context));
   context.subscriptions.push(
-    vscode13.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("devtool.flow.statusBar") && vscode13.workspace.getConfiguration("devtool").get("flow.statusBar"))
+    vscode17.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("devtool.flow.statusBar") && vscode17.workspace.getConfiguration("devtool").get("flow.statusBar"))
         void controller().then((c) => c.syncStatusBar(context));
     })
   );
@@ -19366,16 +21140,16 @@ function activate(context) {
   registerTool("timestamps", async () => (await Promise.resolve().then(() => (init_timestampsTool(), timestampsTool_exports))).tool);
   registerTool("json-utilities", async () => (await Promise.resolve().then(() => (init_utilitiesTool2(), utilitiesTool_exports2))).tool);
   context.subscriptions.push(
-    vscode30.commands.registerCommand("devtool.jsonFormat", async () => (await Promise.resolve().then(() => (init_jsonTool(), jsonTool_exports))).run())
+    vscode34.commands.registerCommand("devtool.jsonFormat", async () => (await Promise.resolve().then(() => (init_jsonTool(), jsonTool_exports))).run())
   );
   const regex = () => Promise.resolve().then(() => (init_regexTool(), regexTool_exports));
   context.subscriptions.push(
-    vscode30.workspace.onDidChangeTextDocument(async (e) => (await regex()).onDocumentChanged(e))
+    vscode34.workspace.onDidChangeTextDocument(async (e) => (await regex()).onDocumentChanged(e))
   );
   const diff = () => Promise.resolve().then(() => (init_diffTool(), diffTool_exports));
   const state4 = new ToolState(context.globalState);
   const tree = new ToolTreeProvider(state4);
-  const view = vscode30.window.createTreeView("devtool.tools", {
+  const view = vscode34.window.createTreeView("devtool.tools", {
     treeDataProvider: tree,
     showCollapseAll: true
   });
@@ -19399,7 +21173,7 @@ function activate(context) {
   const openTool = async (toolId) => {
     const tool21 = TOOLS.find((t) => t.id === toolId);
     if (!tool21) {
-      void vscode30.window.showInformationMessage(`Unknown tool: ${toolId}`);
+      void vscode34.window.showInformationMessage(`Unknown tool: ${toolId}`);
       return;
     }
     const transform = inToolbox[tool21.id];
@@ -19411,7 +21185,7 @@ function activate(context) {
     }
     const loading = loadTool(tool21.id);
     if (!loading) {
-      void vscode30.window.showErrorMessage(`${tool21.label} has no loader registered.`);
+      void vscode34.window.showErrorMessage(`${tool21.label} has no loader registered.`);
       return;
     }
     await state4.markUsed(toolId);
@@ -19420,82 +21194,82 @@ function activate(context) {
       const module2 = await loading;
       await module2.run();
     } catch (err) {
-      void vscode30.window.showErrorMessage(`${tool21.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+      void vscode34.window.showErrorMessage(`${tool21.label} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
   context.subscriptions.push(
     tree,
     view,
-    vscode30.commands.registerCommand("devtool.openTool", openTool),
-    vscode30.commands.registerCommand("devtool.searchTools", async () => {
+    vscode34.commands.registerCommand("devtool.openTool", openTool),
+    vscode34.commands.registerCommand("devtool.searchTools", async () => {
       const toolId = await searchTools();
       if (toolId) {
         await openTool(toolId);
       }
     }),
-    vscode30.commands.registerCommand("devtool.regexReplace", async () => (await regex()).replace()),
-    vscode30.commands.registerCommand("devtool.regexCopy", async () => (await regex()).copyRegex()),
-    vscode30.commands.registerCommand("devtool.quickClipboard", async () => (await quick()).selectionVsClipboard()),
-    vscode30.commands.registerCommand("devtool.quickTwoSelections", async () => (await quick()).twoSelections()),
-    vscode30.commands.registerCommand("devtool.quickFiles", async () => (await quick()).twoFiles()),
-    vscode30.commands.registerCommand("devtool.diffSwap", async () => (await diff()).swap()),
-    vscode30.commands.registerCommand("devtool.diffClear", async () => (await diff()).clear()),
-    vscode30.commands.registerCommand("devtool.diffSummary", async () => (await diff()).summarize()),
-    vscode30.commands.registerCommand("devtool.diffCopy", async () => (await diff()).copyDifferences()),
-    vscode30.commands.registerCommand("devtool.toggleFavorite", async (node) => {
+    vscode34.commands.registerCommand("devtool.regexReplace", async () => (await regex()).replace()),
+    vscode34.commands.registerCommand("devtool.regexCopy", async () => (await regex()).copyRegex()),
+    vscode34.commands.registerCommand("devtool.quickClipboard", async () => (await quick()).selectionVsClipboard()),
+    vscode34.commands.registerCommand("devtool.quickTwoSelections", async () => (await quick()).twoSelections()),
+    vscode34.commands.registerCommand("devtool.quickFiles", async () => (await quick()).twoFiles()),
+    vscode34.commands.registerCommand("devtool.diffSwap", async () => (await diff()).swap()),
+    vscode34.commands.registerCommand("devtool.diffClear", async () => (await diff()).clear()),
+    vscode34.commands.registerCommand("devtool.diffSummary", async () => (await diff()).summarize()),
+    vscode34.commands.registerCommand("devtool.diffCopy", async () => (await diff()).copyDifferences()),
+    vscode34.commands.registerCommand("devtool.toggleFavorite", async (node) => {
       const toolId = node?.tool?.id;
       if (toolId) {
         await state4.toggleFavorite(toolId);
         tree.refresh();
       }
     }),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.showTools",
-      () => vscode30.commands.executeCommand("workbench.view.extension.devtool")
+      () => vscode34.commands.executeCommand("workbench.view.extension.devtool")
     ),
-    vscode30.commands.registerCommand("devtool.refreshTools", () => tree.refresh()),
-    vscode30.commands.registerCommand("devtool.clearState", async () => {
+    vscode34.commands.registerCommand("devtool.refreshTools", () => tree.refresh()),
+    vscode34.commands.registerCommand("devtool.clearState", async () => {
       await state4.reset();
       tree.refresh();
-      void vscode30.window.showInformationMessage("Dev Tool: favourites and recently used tools cleared.");
+      void vscode34.window.showInformationMessage("Dev Tool: favourites and recently used tools cleared.");
     }),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.reloadWindow",
       () => (
         // Reloading the window restarts every extension, including Dev Tool.
-        vscode30.commands.executeCommand("workbench.action.reloadWindow")
+        vscode34.commands.executeCommand("workbench.action.reloadWindow")
       )
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.openWorkbench",
       async () => (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench(context)
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.magicClipboard",
       async () => (await Promise.resolve().then(() => (init_magic2(), magic_exports))).magicClipboard(context)
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.runRecipe",
       async () => (await Promise.resolve().then(() => (init_magic2(), magic_exports))).runRecipeCommand(context)
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.http.new",
       async () => (await Promise.resolve().then(() => (init_commands(), commands_exports))).newRequest(context)
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.http.send",
       async (line) => (await Promise.resolve().then(() => (init_commands(), commands_exports))).sendFromFile(context, typeof line === "number" ? line : void 0)
     ),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.http.importCurl",
       async () => (await Promise.resolve().then(() => (init_commands(), commands_exports))).importCurl(context)
     ),
-    vscode30.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
+    vscode34.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
       provideCodeLenses: async (doc) => new (await Promise.resolve().then(() => (init_commands(), commands_exports))).RequestCodeLens().provideCodeLenses(doc)
     }),
-    vscode30.commands.registerCommand(
+    vscode34.commands.registerCommand(
       "devtool.version",
-      () => vscode30.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
+      () => vscode34.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
     )
   );
 }
