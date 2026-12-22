@@ -161,6 +161,12 @@ Pick the colour instead of typing it:
 
 The wheel and the gradient work from the keyboard with the arrow keys (**Shift** for bigger steps). The opacity slider adds alpha. The **Colour** and **Background** buttons choose which of the two you are picking. To enter an exact value, paste it into the field next to the swatch: hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own. Each verdict shows an icon and words (_AA text: pass_, _AAA text: fail_, _AA large text_, _UI parts_), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
 
+#### Try a colour as a theme
+
+Below the picker, choose **Dark** or **Light** and press **Try as theme** to see the whole window in the picked colour, with syntax colours from its complement and neighbouring hues. Text and syntax keep at least 4.5:1 contrast for any colour. Try as many colours as you like, then press **Reset theme** to get yours back, also after a restart.
+
+While a theme is being tried, these **user** settings are changed: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` (semantic colouring is switched off), `workbench.colorTheme` (the built-in Default Dark Modern or Default Light Modern underneath) and, if it is on, `window.autoDetectColorScheme`. Your values are saved first and your theme-scoped `[Theme Name]` blocks are left alone. What you change by hand during a try is kept by Reset. Comments written inside those settings in `settings.json` are not kept, and workspace settings still win over user settings.
+
 ### Palette lab
 
 Paste colours, one per line or comma separated (CSS variables such as `--brand: #1f6feb` keep their names). Choose a purpose and a mode; the second box takes a surface colour (white in light mode, `#1e1e1e` in dark mode by default).
