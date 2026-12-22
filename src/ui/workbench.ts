@@ -13,6 +13,7 @@ import {
   runRecipe,
   validateRecipe
 } from "../workbench/recipes";
+import { resetTheme, tryTheme } from "./themeTry";
 
 export interface OpenOptions {
   input?: string;
@@ -26,6 +27,7 @@ export interface OpenOptions {
 let panel: vscode.WebviewPanel | undefined;
 let target: vscode.TextEditor | undefined; // editor that Replace writes to
 let state: ToolState | undefined;
+let memento: vscode.Memento | undefined;
 let pendingClip: { text: string; top: Suggestion } | undefined; // set only when the opt-in clipboard setting is on
 let lastHintKey = "";
 
@@ -90,9 +92,18 @@ async function onMessage(msg: {
   to?: string;
   seq?: number;
   target?: string;
+  mode?: string;
 }): Promise<void> {
   if (!panel) return;
   switch (msg.type) {
+    case "themeTry":
+    case "themeReset": {
+      if (!memento) return;
+      const done =
+        msg.type === "themeTry" ? await tryTheme(memento, msg.input ?? "", msg.mode ?? "") : await resetTheme(memento);
+      say(done.message, done.error);
+      return;
+    }
     case "transform": {
       const result = runToolbox(msg.id ?? "", msg.input ?? "", msg.extra ?? "", msg.options ?? {});
       void panel.webview.postMessage({ type: "result", result });
@@ -225,6 +236,7 @@ async function onMessage(msg: {
 
 export function openWorkbench(context: vscode.ExtensionContext, tool?: string, opts: OpenOptions = {}): void {
   state = new ToolState(context.globalState);
+  memento = context.globalState;
   const active = vscode.window.activeTextEditor;
   target = active;
   const seed = opts.input ?? selectedText(active);

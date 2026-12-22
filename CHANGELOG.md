@@ -2,6 +2,25 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- **One live Claude session.** Dev Chat keeps one Claude Code process per conversation: later messages reply without start-up, keep tool context and send only the new text and attachments. It resumes after a mode or settings change, a lost process or a restart of VS Code. Slash commands such as `/usage` act on the running conversation.
+- **History.** Past Claude Code sessions, including ones started in a terminal, listed for the open folder or all projects, searchable by keywords, and reopened so that your next message continues them. `devtool.claude.folder` sets a folder other than the default.
+- **Chat / Terminal switch.** Moves one conversation between Dev Chat and a terminal inside the same panel (or VS Code's terminal, `devtool.ai.terminal`); only one side writes to it at a time.
+- **Claude Folder page** (*Dev Tool: Manage Claude Folder*) to view, create, edit, disable and delete skills, agents and commands, and to see settings with secret values masked.
+- **Try as theme** in the Color tool shows VS Code in a dark or light theme built from the picked colour, with text and syntax colours at 4.5:1 contrast or better. **Reset theme** brings yours back, also after a restart.
+
+### Changed
+
+- **New Dev Chat layout:** conversation title and a menu in the header, tool cards with status and output, diffs for Claude Code edits, a status line with model, session and tokens, and `/` to pick a command or skill. Send turns into Stop while a reply runs.
+- With Claude Code selected, the chat's Terminal button continues the current conversation instead of starting a new session.
+
+### Fixed
+
+- The file map showed full paths instead of file names on Windows.
+
 ## [1.0.5] - 2026-12-22
 
 ### Added
