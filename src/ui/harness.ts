@@ -1,7 +1,7 @@
 // The AI side of Dev Tool: chat view, terminal watcher and "Fix in terminal".
 // Nothing leaves the machine until the user sends a message or asks for a fix.
 import * as vscode from "vscode";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { promises as fs } from "fs";
 import {
   AgentId,
@@ -9,6 +9,7 @@ import {
   Mode,
   chatArgs,
   fillArgs,
+  sessionArgs,
   fixMode,
   fixRequest,
   isSafePath,
@@ -18,8 +19,9 @@ import {
 import { AgentEvent, createParser } from "../ai/events";
 import type { RawPart, RunWatch } from "../ai/runCli";
 import { ClaudeSession, Launch, SessionNotFound } from "../ai/session";
-import { HistoryItem, isDirectory, loadTranscript, SessionFile, Transcript } from "../ai/history";
+import { continuedIn, HistoryItem, isDirectory, loadTranscript, SessionFile, Transcript } from "../ai/history";
 import { PastSessions } from "./pastSessions";
+import { LiveTerminal, SessionTerminal, Side, typeCommand } from "./sessionTerminal";
 import { limit } from "../limits";
 import { Traffic, TrafficEntry } from "../ai/traffic";
 import * as path from "path";
@@ -155,14 +157,7 @@ class AgentHost implements vscode.Disposable {
     }
     const exe = agentCommand(agent);
     const tools = agent.cli ? await this.tools(agent.cli, "terminal") : { args: [], env: {} };
-    let file: { file: string; dir: string } | undefined;
-    if (request) {
-      const dir = this.storage("context");
-      await fs.rm(dir, { recursive: true, force: true }); // keep only the latest context on disk
-      await fs.mkdir(dir, { recursive: true });
-      file = { file: this.storage("context", `request-${Date.now()}.md`), dir };
-      await fs.writeFile(file.file, request.prompt, { encoding: "utf8", mode: 0o600 });
-    }
+    const file = request && (await this.requestFile(request.prompt));
     const cwd = agentCwd(agent);
     const command = agent.custom
       ? shellCommand(exe, fillArgs(agent.custom.terminalArgs ?? [], { promptFile: file?.file, workspace: cwd }))
@@ -174,9 +169,27 @@ class AgentHost implements vscode.Disposable {
     });
     this.terminals.set(agent.id, terminal);
     terminal.show();
-    // PowerShell needs "&" to run a quoted program path.
-    const call = /pwsh|powershell/i.test(vscode.env.shell) && command.startsWith('"') ? `& ${command}` : command;
-    terminal.sendText(call);
+    typeCommand(terminal, command);
+  }
+
+  private async requestFile(prompt: string): Promise<{ file: string; dir: string }> {
+    const dir = this.storage("context");
+    await fs.rm(dir, { recursive: true, force: true }); // keep only the latest context on disk
+    await fs.mkdir(dir, { recursive: true });
+    const file = this.storage("context", `request-${Date.now()}.md`);
+    await fs.writeFile(file, prompt, { encoding: "utf8", mode: 0o600 });
+    return { file, dir };
+  }
+
+  /** The command and environment for an interactive Claude Code on one session. */
+  async claudeSession(mode: Mode, session: { id: string; isNew: boolean }, prompt?: string) {
+    const agent = agentById("claude");
+    const exe = agentCommand(agent);
+    const tools = await this.tools("claude", mode);
+    const file = prompt ? await this.requestFile(prompt) : undefined;
+    const args = sessionArgs(session, referenceFolders(), mode);
+    const command = terminalCommand("claude", exe, [...args, ...tools.args, ...extraArgs(agent)], file);
+    return { command, label: agent.label, env: { ...agentEnv(agent), ...tools.env } };
   }
 
   dispose(): void {
@@ -248,6 +261,9 @@ class ChatView implements vscode.WebviewViewProvider {
   private showing = 0;
   private restoring: Promise<void> | undefined;
   private readonly settingsWatcher: vscode.Disposable;
+  private readonly live: SessionTerminal;
+  /** Changes of side and of conversation happen one at a time, so that the two sides never overlap. */
+  private turns: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -257,6 +273,12 @@ class ChatView implements vscode.WebviewViewProvider {
     this.session = new ClaudeSession({
       sessionId: this.saved.id,
       onSessionId: (id) => void context.workspaceState.update(SESSION, id ? { ...this.saved, id } : undefined)
+    });
+    this.live = new SessionTerminal(context.workspaceState, (was) => {
+      void this.inTurn(async () => {
+        this.postSide();
+        if (!this.busy) await this.adopt(was);
+      }).catch((err) => this.fail(err));
     });
     // Changing a path or adding an agent in Settings updates the list in every open chat.
     this.settingsWatcher = vscode.workspace.onDidChangeConfiguration((e) => {
@@ -331,10 +353,136 @@ class ChatView implements vscode.WebviewViewProvider {
 
   dispose(): void {
     this.settingsWatcher.dispose();
+    this.live.dispose();
     this.session.dispose(); // first, and before returning: no CLI is left running when the extension closes
     this.abort?.abort();
     this.output?.dispose();
     this.panel?.dispose();
+  }
+
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.turns.then(work);
+    this.turns = result.catch(() => undefined);
+    return result;
+  }
+
+  private sideMessage() {
+    const live = this.live.saved;
+    return { type: "side", side: live?.side ?? ("chat" as Side), open: !!live };
+  }
+
+  private postSide(): void {
+    for (const surface of this.surfaces) void surface.postMessage(this.sideMessage());
+  }
+
+  // Draws what was said in the terminal, and makes that session the one the next chat message continues.
+  private async adopt(was: LiveTerminal): Promise<void> {
+    let file = await this.past.find(was.id);
+    if (!file) return; // nothing was said in it
+    // Some CLI versions carry a resumed session on under a new id.
+    file = (await continuedIn(file, was.since)) ?? file;
+    if (file.id === was.id && file.modified === was.read) return;
+    await this.show(file);
+    if (this.live.saved?.id === was.id) this.live.update({ id: file.id, read: file.modified });
+  }
+
+  // The switch to the terminal: the chat's CLI process ends, then one terminal runs the same session.
+  private async toTerminal(mode: Mode, text: string, kinds: string[]): Promise<void> {
+    if (this.busy) {
+      void vscode.window.showInformationMessage("A reply is still running. Press Stop, then switch to the terminal.");
+      return;
+    }
+    if (this.shown?.readOnly) {
+      void vscode.window.showInformationMessage(`${this.shown.readOnly} Press New to start another.`);
+      return;
+    }
+    const state = await this.live.find();
+    if (state === "detached") return this.detached();
+    const open = state === "open" ? this.live.saved : undefined;
+    const reuse = open && !open.exited && open.mode === mode;
+    if (!reuse && mode === "full" && !(await this.confirmFull())) return;
+    if (reuse) {
+      await this.session.end();
+      this.live.show(text);
+      this.live.update({ side: "terminal" });
+      this.postSide();
+      return;
+    }
+    const prompt = text ? buildPrompt(text, await collect(kinds, this.monitor), referenceFolders()) : undefined;
+    await this.session.end();
+    let id = open?.id ?? this.session.sessionId;
+    const file = id ? await this.past.find(id) : undefined;
+    const isNew = !file;
+    if (!id || isNew) id = randomUUID();
+    // A session that was never written, or has been removed, is not one the chat can resume.
+    if (isNew) this.session.reset();
+    const own = this.saved.cwd;
+    const cwd = own && (await isDirectory(own)) ? own : agentCwd(agentById("claude"));
+    if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
+    const run = await this.host.claudeSession(mode, { id, isNew }, prompt);
+    const live = { id, mode, side: "terminal" as Side, since: Date.now(), read: file?.modified ?? 0 };
+    if (open?.exited && open.mode === mode) {
+      this.live.update(live);
+      this.live.restart(run.command);
+    } else {
+      if (open) await this.live.close();
+      const name = `Agent: ${run.label} (${id.slice(0, 8)})`;
+      await this.live.start({ name, cwd, env: run.env }, run.command, live);
+    }
+    this.postSide();
+  }
+
+  private async toChat(): Promise<void> {
+    await this.live.find();
+    const live = this.live.saved;
+    if (!live) return this.postSide();
+    this.live.update({ side: "chat" });
+    this.postSide();
+    await this.adopt(live);
+  }
+
+  private detached(): void {
+    void vscode.window.showWarningMessage(
+      "The terminal from before the reload is still running this conversation, and VS Code has not shown it again yet. Try again in a moment, or close it."
+    );
+  }
+
+  /**
+   * Ends the terminal before the chat writes or moves to another conversation. Asks first when the terminal is the
+   * live side. False means that nothing may be changed.
+   */
+  private async leaveTerminal(question: string): Promise<boolean> {
+    const state = await this.live.find();
+    if (state === "detached") {
+      this.detached();
+      return false;
+    }
+    if (state === "none") return true;
+    if (this.live.saved?.side === "terminal") {
+      const close = "Close terminal";
+      const choice = await vscode.window.showWarningMessage(question, { modal: true }, close);
+      if (choice !== close) return false;
+    }
+    await this.live.close();
+    this.postSide();
+    return true;
+  }
+
+  // Sends from the chat. Claude Code's session has one writer, so its terminal is closed and read first.
+  private async deliver(agentId: AgentId, mode: Mode, text: string, kinds: string[], extra: Attachment[] = []) {
+    const { reply } = await this.inTurn(async () => {
+      const agent = agentById(agentId);
+      if (agent.kind === "cli" && agent.cli === "claude") {
+        await this.live.find();
+        const live = this.live.saved;
+        if (!(await this.leaveTerminal("The conversation is live in the terminal. Close it and send from the chat?")))
+          return { reply: undefined };
+        if (live) await this.adopt(live);
+      }
+      // Wrapped, so that the next change of side does not wait for the whole reply.
+      return { reply: this.send(agentId, mode, text, kinds, extra) };
+    });
+    await reply;
   }
 
   // Shows an error in the chat, and offers the set-up when the agent's program is missing.
@@ -367,7 +515,7 @@ class ChatView implements vscode.WebviewViewProvider {
       body: `$ ${issue.run.command}\n${issue.run.output}`
     };
     await vscode.commands.executeCommand("devtool.chat.focus");
-    void this.send(agent, mode, request, [], [output]).catch((err) => this.fail(err));
+    void this.deliver(agent, mode, request, [], [output]).catch((err) => this.fail(err));
   }
 
   private emit(message: object): void {
@@ -446,6 +594,7 @@ class ChatView implements vscode.WebviewViewProvider {
 
   private async openPast(id: unknown): Promise<void> {
     if (!this.past.has(id)) return;
+    if (!(await this.leaveTerminal("Close the terminal and open the other conversation?"))) return;
     const file = await this.past.find(id);
     if (!file) throw new Error("That session is no longer there.");
     await this.show(file);
@@ -475,6 +624,8 @@ class ChatView implements vscode.WebviewViewProvider {
         });
         await this.restore();
         for (const message of this.transcript) await webview.postMessage(message);
+        await this.live.find();
+        await webview.postMessage(this.sideMessage());
         this.surfaces.add(webview);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
@@ -488,21 +639,25 @@ class ChatView implements vscode.WebviewViewProvider {
       } else if (m.type === "stop") {
         this.abort?.abort();
       } else if (m.type === "clear") {
-        this.abort?.abort();
-        this.abort = undefined;
-        this.history = [];
-        this.seen = 0;
-        this.session.reset();
-        this.showing++;
-        this.shown = undefined;
-        this.transcript = [];
-        for (const surface of this.surfaces) void surface.postMessage({ type: "cleared" });
+        await this.inTurn(async () => {
+          if (!(await this.leaveTerminal("Close the terminal and start a new conversation?"))) return;
+          this.abort?.abort();
+          this.abort = undefined;
+          this.busy = false;
+          this.history = [];
+          this.seen = 0;
+          this.session.reset();
+          this.showing++;
+          this.shown = undefined;
+          this.transcript = [];
+          for (const surface of this.surfaces) void surface.postMessage({ type: "cleared" });
+        });
       } else if (m.type === "history") {
         await this.past.list(webview, { seq: Number(m.seq), query: String(m.query ?? ""), all: m.all === true });
       } else if (m.type === "historyClose") {
         this.past.cancel(webview);
       } else if (m.type === "openSession") {
-        await this.openPast(m.id);
+        await this.inTurn(() => this.openPast(m.id));
       } else if (m.type === "earlier") {
         this.showEarlier();
       } else if (m.type === "chooseFolder") {
@@ -516,6 +671,12 @@ class ChatView implements vscode.WebviewViewProvider {
         const request = m.text || "Find the cause of this problem and fix it.";
         const prompt = buildPrompt(request, await collect(kinds, this.monitor), referenceFolders());
         await this.host.terminal(agent, { typed: "", prompt }, true);
+      } else if (m.type === "chat") {
+        await this.inTurn(() => this.toChat());
+      } else if (m.type === "terminal" && agent === "claude") {
+        // Claude Code continues this conversation in its terminal. The other agents open their own.
+        const mode = m.mode === "full" || m.mode === "auto" ? m.mode : "read";
+        await this.inTurn(() => this.toTerminal(mode, m.text ?? "", m.context ?? []));
       } else if (m.type === "terminal") {
         const text = m.text ?? "";
         const prompt = text ? buildPrompt(text, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
@@ -525,7 +686,7 @@ class ChatView implements vscode.WebviewViewProvider {
         const mode = agentById(agent).custom ? "read" : m.mode === "full" || m.mode === "auto" ? m.mode : "read";
         if (mode === "full" && !(await this.confirmFull())) {
           this.emit({ type: "error", message: "Full access was not confirmed. Nothing was sent." });
-        } else await this.send(agent, mode, m.text, m.context ?? []);
+        } else await this.deliver(agent, mode, m.text, m.context ?? []);
       }
     } catch (err) {
       this.fail(err);

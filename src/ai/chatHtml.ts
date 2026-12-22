@@ -15,6 +15,8 @@ export function buildChatHtml(nonce: string): string {
   header { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 6px; padding:6px 10px; }
   header button { background:transparent; color:var(--vscode-descriptionForeground); padding:1px 8px; font-size:.9em; }
   header button:hover { background:var(--vscode-toolbar-hoverBackground); color:var(--vscode-foreground); }
+  header button[aria-pressed="true"]:not(.chip) { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground); }
+  #side-note { margin:6px 10px 0; text-align:center; font-size:.9em; color:var(--vscode-descriptionForeground); }
   select { flex:1 1 40%; min-width:0; padding:3px 6px; border-radius:6px; color:var(--vscode-dropdown-foreground);
     background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border); }
   button { font:inherit; cursor:pointer; border:0; border-radius:6px; padding:5px 12px;
@@ -129,13 +131,17 @@ export function buildChatHtml(nonce: string): string {
     <option value="full">Full access</option>
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
-  <button id="terminal" title="Open the agent's own terminal">Terminal</button>
+  <span role="group" aria-label="Where this conversation is live">
+    <button id="side-chat" aria-pressed="true" title="Carry on here in the chat">Chat</button>
+    <button id="terminal" aria-pressed="false" title="Open the agent's own terminal. Claude Code continues this conversation there">Terminal</button>
+  </span>
   <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="past-button" class="chip" aria-pressed="false" title="Past Claude Code sessions">History</button>
   <button id="clear">New</button>
 </header>
 <div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-setup">Set up</button></div>
+<div id="side-note" role="status" hidden></div>
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
@@ -188,7 +194,37 @@ ${MARKDOWN_SCRIPT}
   };
   const scroll = () => (log.scrollTop = log.scrollHeight);
   function add(el) { log.querySelector(".empty")?.remove(); log.appendChild(el); scroll(); return el; }
-  function setBusy(value) { busy = value; $("send").disabled = value || locked; $("stop").disabled = !value; }
+  function setBusy(value) { busy = value; $("send").disabled = value || locked; $("stop").disabled = !value; updateSide(); }
+
+  // Which side of a Claude Code conversation is live. Only that side writes to it.
+  let side = "chat", terminalOpen = false, handedOver = "";
+  function updateSide() {
+    const claude = agent.value === "claude";
+    const away = side === "terminal";
+    $("side-chat").hidden = !claude;
+    $("side-chat").setAttribute("aria-pressed", String(!away));
+    $("terminal").setAttribute("aria-pressed", String(claude && away));
+    $("terminal").disabled = claude && busy;
+    $("side-note").hidden = !(claude && (away || terminalOpen));
+    $("side-note").textContent = away
+      ? "Live in the terminal. Choose Chat to see what happened there and carry on here."
+      : "The terminal is still open. Sending a message here closes it.";
+    $("composer").hidden = away || pastOpen();
+    agent.disabled = away;
+    mode.disabled = away || isCustom();
+  }
+  function onSide(data) {
+    side = data.side;
+    terminalOpen = data.open;
+    if (side === "terminal") {
+      agent.value = "claude";
+      // What was handed to the terminal leaves the box only once it has gone there.
+      if (handedOver && input.value.trim() === handedOver) input.value = "";
+    }
+    handedOver = "";
+    updateSide();
+  }
+  const isCustom = () => !!agentList.find((x) => x.id === agent.value)?.custom;
 
   const openFile = (file) => vscode.postMessage({ type: "open", file });
   // The tool's name stands out from what it was given.
@@ -327,9 +363,12 @@ ${MARKDOWN_SCRIPT}
   $("verbose").onclick = () => vscode.postMessage({ type: "verbose", on: $("verbose").getAttribute("aria-pressed") !== "true" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
-    vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
-    input.value = "";
+    const text = input.value.trim();
+    vscode.postMessage({ type: "terminal", text, agent: agent.value, mode: mode.value, context: context() });
+    if (agent.value === "claude") handedOver = text;
+    else input.value = "";
   };
+  $("side-chat").onclick = () => vscode.postMessage({ type: "chat" });
   // Past sessions. The extension reads them; the page only names one it was given.
   let asked = 0, typing;
   const pastOpen = () => $("past-button").getAttribute("aria-pressed") === "true";
@@ -337,7 +376,7 @@ ${MARKDOWN_SCRIPT}
     $("past-button").setAttribute("aria-pressed", String(on));
     $("past").hidden = !on;
     log.hidden = on;
-    $("composer").hidden = on;
+    $("composer").hidden = on || side === "terminal";
     if (on) {
       askSessions();
       $("past-query").focus();
@@ -444,8 +483,8 @@ ${MARKDOWN_SCRIPT}
     const a = agentList.find((x) => x.id === agent.value);
     $("notice").hidden = !(a && a.missing);
     if (a && a.missing) $("notice-text").textContent = a.label + " was not found on this computer.";
-    mode.disabled = !!(a && a.custom);
-    mode.title = mode.disabled ? "A custom agent runs the command you defined. The mode does not apply." : "";
+    mode.title = a && a.custom ? "A custom agent runs the command you defined. The mode does not apply." : "";
+    updateSide();
   }
   agent.onchange = () => { updateAgent(); vscode.postMessage({ type: "agent", agent: agent.value }); };
   chips.forEach((c) => (c.onclick = () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
@@ -458,6 +497,7 @@ ${MARKDOWN_SCRIPT}
     if (data.type === "sessions") onSessions(data);
     if (data.type === "folderChanged" && pastOpen()) askSessions();
     if (data.type === "history") onHistory(data);
+    if (data.type === "side") onSide(data);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       turn = { steps: new Map(), files: new Map() };

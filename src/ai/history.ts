@@ -145,6 +145,35 @@ export async function findSession(claudeFolder: string, id: string): Promise<Ses
   return best;
 }
 
+/**
+ * The session that carried this one on under another id since `since`, if this one was left as it was: the newest
+ * file beside it that was written since then and holds its last message.
+ */
+export async function continuedIn(session: SessionFile, since: number): Promise<SessionFile | undefined> {
+  if (session.modified >= since) return undefined;
+  const dir = path.dirname(session.file);
+  const later: SessionFile[] = [];
+  for (const name of await fs.readdir(dir).catch(() => [] as string[])) {
+    const id = name.endsWith(".jsonl") ? name.slice(0, -6) : "";
+    if (!isSessionId(id) || id === session.id) continue;
+    const file = path.join(dir, name);
+    const stat = await fs.stat(file).catch(() => undefined);
+    if (stat?.isFile() && stat.mtimeMs >= since) later.push({ id, file, modified: stat.mtimeMs, size: stat.size });
+  }
+  if (!later.length) return undefined;
+  let last = "";
+  await eachRecord(session.file, undefined, (record) => {
+    if ((record.type === "user" || record.type === "assistant") && typeof record.uuid === "string") last = record.uuid;
+  });
+  if (!last) return undefined;
+  for (const candidate of later.sort((a, b) => b.modified - a.modified)) {
+    let holds = false;
+    await eachRecord(candidate.file, undefined, (record) => void (holds ||= record.uuid === last));
+    if (holds) return candidate;
+  }
+  return undefined;
+}
+
 // Only these lines are parsed. The rest (attachments, request logs) is most of a file.
 const WANTED = /"type":"(user|assistant|summary|ai-title|custom-title)"/;
 

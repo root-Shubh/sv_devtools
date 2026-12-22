@@ -52,6 +52,7 @@ class Node {
   }
   addEventListener() {}
   onkeydown?: () => void;
+  onchange?: () => void;
   querySelector(selector: string): Node | undefined {
     return this.children.find((c) => `.${c.className}`.startsWith(selector));
   }
@@ -277,4 +278,41 @@ test("a read-only conversation cannot be sent to until New", () => {
   assert.equal(p.button("send").disabled, true);
   p.send({ type: "cleared" });
   assert.equal(p.button("send").disabled, false);
+});
+
+test("the Chat and Terminal switch shows which side is live, and only that side takes input", () => {
+  const p = page();
+  const agent = p.button("agent");
+  const composer = p.button("composer");
+  const note = p.button("side-note");
+  agent.value = "claude";
+  p.send({ type: "done" });
+  p.button("input").value = "carry this over";
+  p.button("terminal").onclick!();
+  assert.deepEqual(
+    { ...p.posted.at(-1), context: [] },
+    { type: "terminal", text: "carry this over", agent: "claude", mode: "", context: [] }
+  );
+  assert.equal(p.button("input").value, "carry this over", "kept until the terminal has it");
+  p.send({ type: "side", side: "terminal", open: true });
+  assert.equal(p.button("input").value, "");
+  assert.equal(composer.hidden, true);
+  assert.equal(agent.disabled, true);
+  assert.equal(p.button("terminal").attributes["aria-pressed"], "true");
+  assert.equal(p.button("side-chat").attributes["aria-pressed"], "false");
+  assert.match(note.textContent, /Live in the terminal/);
+  p.button("side-chat").onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "chat" });
+  p.send({ type: "side", side: "chat", open: true });
+  assert.equal(composer.hidden, false);
+  assert.equal(agent.disabled, false);
+  assert.match(note.textContent, /Sending a message here closes it/);
+  p.send({ type: "user", text: "busy now" });
+  assert.equal(p.button("terminal").disabled, true);
+  p.send({ type: "done" });
+  assert.equal(p.button("terminal").disabled, false);
+  agent.value = "codex";
+  agent.onchange!();
+  assert.equal(p.button("side-chat").hidden, true);
+  assert.equal(note.hidden, true);
 });
