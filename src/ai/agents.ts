@@ -65,6 +65,18 @@ export function quoteArg(a: string): string {
   return `"${a}"`;
 }
 
+/** What Fix with Dev Chat may do. It edits files only when the person has chosen that, and never has full access. */
+export const fixMode = (setting: unknown): Mode => (setting === "auto" ? "auto" : "read");
+
+/** The request Fix with Dev Chat sends, worded for what the agent is allowed to do. */
+export function fixRequest(mode: Mode, details: string): string {
+  const task =
+    mode === "read"
+      ? "Explain this error from my terminal. Find the root cause in the project and show the smallest change that would fix it. Do not change any files."
+      : "Fix this error from my terminal. Find the root cause in the project, make the smallest change that fixes it, then tell me what you changed and how to check it.";
+  return [task, "", details].join("\n");
+}
+
 /** A program and its arguments as one command line. */
 export const shellCommand = (executable: string, args: string[]) => [executable, ...args].map(quoteArg).join(" ");
 

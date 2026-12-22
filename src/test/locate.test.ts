@@ -49,3 +49,15 @@ test("the bare name is used when the PATH finds the program and nothing was conf
   assert.equal(commandFor("ssh", { path: "/opt/ssh", source: "known" }), "/opt/ssh");
   assert.equal(commandFor("ssh", { path: "/usr/bin/plink", source: "path" }, "plink"), "/usr/bin/plink");
 });
+
+test("on Windows npm's extensionless shell script is passed over for the .cmd file", () => {
+  const npm = "C:\\Users\\me\\AppData\\Roaming\\npm";
+  const e = env("win32", [`${npm}\\codex`, `${npm}\\codex.cmd`], { Path: npm });
+  assert.equal(locate("codex", e)?.path, `${npm}\\codex.cmd`);
+  assert.equal(locate("claude", e, "codex")?.path, `${npm}\\codex.cmd`);
+  const shortPath = env("win32", [`${npm}\\codex`, `${npm}\\codex.cmd`], {
+    Path: "C:\\Windows",
+    APPDATA: "C:\\Users\\me\\AppData\\Roaming"
+  });
+  assert.deepEqual(locate("codex", shortPath), { path: `${npm}\\codex.cmd`, source: "known" });
+});

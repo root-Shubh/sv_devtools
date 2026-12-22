@@ -3,7 +3,18 @@
 import * as vscode from "vscode";
 import { randomBytes } from "crypto";
 import { promises as fs } from "fs";
-import { AgentId, CliId, Mode, chatArgs, fillArgs, isSafePath, shellCommand, terminalCommand } from "../ai/agents";
+import {
+  AgentId,
+  CliId,
+  Mode,
+  chatArgs,
+  fillArgs,
+  fixMode,
+  fixRequest,
+  isSafePath,
+  shellCommand,
+  terminalCommand
+} from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
@@ -268,13 +279,8 @@ class ChatView implements vscode.WebviewViewProvider {
     }
     const analysis = analyse(issue.run.output, issue.finding);
     const agent = this.context.globalState.get<AgentId>("devtool.ai.agent", "claude");
-    // Fixing means editing project files. The setting can limit it to advice only; full access is never used here.
-    const mode: Mode = config().get<string>("terminal.fixMode", "auto") === "read" ? "read" : "auto";
-    const request = [
-      "Fix this error from my terminal. Find the root cause in the project, make the smallest change that fixes it, then tell me what you changed and how to check it.",
-      "",
-      describe(issue, analysis)
-    ].join("\n");
+    const mode = fixMode(config().get("terminal.fixMode"));
+    const request = fixRequest(mode, describe(issue, analysis));
     const output: Attachment = {
       title: `Output of "${issue.run.command}" in ${issue.session.name}`,
       body: `$ ${issue.run.command}\n${issue.run.output}`

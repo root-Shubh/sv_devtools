@@ -92,7 +92,7 @@ Terminal Issues records errors and warnings from commands run in your terminals.
 
 - **Clear** (the button on the view, or on a terminal) removes the _issues_. The terminal stays listed, and a command that is still running keeps its place and shows only what it prints next.
 - **Select an error** to open the **Terminal Issues** page. It shows what kind of error it is and its code, the message, the file and line (click to open it), the call chain from where the program started to where it failed (your own code highlighted, library frames folded), where in the command's output the problems are, the lines around it, and likely causes and things to try. The hints are patterns on your computer; nothing is sent anywhere.
-- **Fix with Dev Chat** opens the chat with your default agent and sends the error, its analysis and the command output. By default the agent may edit project files (_Auto edit_) and **Review changes** appears afterwards. Set `devtool.terminal.fixMode` to `read` for explanations only. It never uses _Full access_.
+- **Fix with Dev Chat** opens the chat with your default agent and sends the error, its analysis and the command output. By default the agent explains the cause and the fix and changes nothing (_Read only_). Set `devtool.terminal.fixMode` to `auto` to let it edit project files (_Auto edit_); **Review changes** then appears afterwards. It never uses _Full access_. A custom agent runs your own command, so this setting does not limit it.
 - **Copy details** puts the analysis on the clipboard. Secrets in the output are masked.
 
 ## Toolbox

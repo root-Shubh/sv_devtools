@@ -29,7 +29,8 @@ function names(program: string, e: Pick<LocateEnv, "platform" | "env">): string[
   if (e.platform !== "win32") return [program];
   if (/\.[A-Za-z0-9]{1,4}$/.test(program)) return [program];
   const extensions = (e.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
-  return [program, ...extensions.map((x) => program + x.toLowerCase())];
+  // Windows cannot run a file without an extension. npm puts a shell script of that name next to the .cmd file.
+  return extensions.map((x) => program + x.toLowerCase());
 }
 
 function pathDirs(e: Pick<LocateEnv, "platform" | "env">): string[] {

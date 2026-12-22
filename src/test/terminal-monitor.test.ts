@@ -90,7 +90,7 @@ test("each open terminal is its own section, with its issues under it", async ()
   const [section] = sections.filter((s) => monitor.getTreeItem(s).label === "zsh");
   const [command] = monitor.getChildren(section);
   const [issue] = monitor.getChildren(command);
-  assert.match(monitor.getTreeItem(issue).label, /TS2322/);
+  assert.match(String(monitor.getTreeItem(issue).label), /TS2322/);
   assert.equal(
     (monitor.getTreeItem(issue) as { command?: { command: string } }).command?.command,
     "devtool.terminal.analyse"

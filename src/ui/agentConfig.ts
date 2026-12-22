@@ -28,11 +28,8 @@ const workspace = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 export const customAgents = () => parseCustomAgents(config().get<unknown>("ai.customAgents", []));
 
 export function agents(): Agent[] {
-  const builtin = (Object.keys(AGENT_LABELS) as BuiltinId[]).map(
-    (id): Agent =>
-      id === "api"
-        ? { id, label: AGENT_LABELS[id], kind: "api" }
-        : { id, label: AGENT_LABELS[id], kind: "cli", cli: id }
+  const builtin = (Object.keys(AGENT_LABELS) as BuiltinId[]).map((id): Agent =>
+    id === "api" ? { id, label: AGENT_LABELS[id], kind: "api" } : { id, label: AGENT_LABELS[id], kind: "cli", cli: id }
   );
   return [
     ...builtin,

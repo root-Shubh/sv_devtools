@@ -125,7 +125,7 @@ function drawDetail() {
   if (a.code) tags.appendChild(el("span", "pill plain mono", a.code));
   top.appendChild(tags);
   const actions = el("div", "actions");
-  actions.appendChild(button("primary", "Fix with Dev Chat", () => vscode.postMessage({ type: "fix", session: state.selected.session, run: state.selected.run, line: state.selected.line }), "Open the chat and ask the agent to fix this error"));
+  actions.appendChild(button("primary", "Fix with Dev Chat", () => vscode.postMessage({ type: "fix", session: state.selected.session, run: state.selected.run, line: state.selected.line }), "Open the chat and ask the agent how to fix this error"));
   actions.appendChild(button("", "Copy details", () => vscode.postMessage({ type: "copy" })));
   top.appendChild(actions);
   head.appendChild(top);

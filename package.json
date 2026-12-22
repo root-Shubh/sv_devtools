@@ -932,14 +932,15 @@
         "devtool.terminal.fixMode": {
           "type": "string",
           "enum": [
-            "auto",
-            "read"
+            "read",
+            "auto"
           ],
           "enumDescriptions": [
-            "Fix with Dev Chat may edit project files (Auto edit).",
-            "Fix with Dev Chat only explains and suggests; it changes nothing (Read only)."
+            "Fix with Dev Chat only explains and suggests; it changes nothing (Read only).",
+            "Fix with Dev Chat may edit project files (Auto edit)."
           ],
-          "default": "auto",
+          "default": "read",
+          "scope": "machine",
           "description": "What the agent may do when you press Fix with Dev Chat on a terminal error. It never uses Full access."
         },
         "devtool.ai.claudePath": {
