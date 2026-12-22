@@ -141,7 +141,7 @@ ${MARKDOWN_SCRIPT}
   const $ = (id) => document.getElementById(id);
   const log = $("log"), input = $("input"), agent = $("agent"), mode = $("mode");
   const empty = log.innerHTML;
-  const chips = [...document.querySelectorAll(".chip")];
+  const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
   // One "turn" is the current reply: text and tool steps, in the order they arrive.
   let turn, busy = false;

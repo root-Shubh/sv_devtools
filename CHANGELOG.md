@@ -2,6 +2,13 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-12-22
+
+### Fixed
+
+- **Verbose** in Dev Chat now turns on. In 1.0.3 the button changed its look but did nothing.
+- **Toolbox search** (**Ctrl+K**): clicking a result, or pressing Enter on it, opens the tool again.
+
 ## [1.0.3] - 2026-12-22
 
 ### Added
