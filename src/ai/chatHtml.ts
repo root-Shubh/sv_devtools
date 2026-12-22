@@ -1,13 +1,26 @@
 // HTML for the chat view. Uses VS Code theme colours, so it follows light, dark and high contrast.
 import { MARKDOWN_SCRIPT } from "./markdownClient";
 
-export function buildChatHtml(nonce: string): string {
+/** The terminal drawing library, when the terminal is shown inside the panel. */
+export interface TerminalAssets {
+  scripts: string[];
+  style: string;
+  cspSource: string;
+}
+
+export function buildChatHtml(nonce: string, terminal?: TerminalAssets): string {
+  // The library styles its own elements as it draws, which a nonce cannot cover. Scripts still need the nonce.
+  const styles = terminal ? `${terminal.cspSource} 'unsafe-inline'` : `'nonce-${nonce}'`;
+  const links = terminal
+    ? `<link rel="stylesheet" href="${terminal.style}">` +
+      terminal.scripts.map((src) => `<script nonce="${nonce}" src="${src}"></script>`).join("")
+    : "";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${styles}; script-src 'nonce-${nonce}';">
 <style nonce="${nonce}">
   * { box-sizing: border-box; }
   body { margin:0; padding:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
@@ -48,6 +61,8 @@ export function buildChatHtml(nonce: string): string {
   .switch button { padding:1px 5px; font-size:.9em; background:transparent; color:var(--vscode-descriptionForeground); border:0; }
   .switch button[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground);
     outline:1px solid var(--vscode-contrastActiveBorder, transparent); outline-offset:-1px; }
+  #pty { flex:1; min-height:0; overflow:hidden; padding:4px 0 4px 8px; }
+  #pty[hidden] { display:none; }
   #side-note { margin:6px 10px 0; text-align:center; font-size:.9em; color:var(--vscode-descriptionForeground); }
   :focus-visible { outline:1px solid var(--vscode-focusBorder); outline-offset:1px; }
   #agent { flex-grow:1.3; }
@@ -219,6 +234,7 @@ export function buildChatHtml(nonce: string): string {
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below. Type / for commands and skills.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
+<div id="pty" aria-label="Terminal" hidden></div>
 <div id="past" hidden>
   <input id="past-query" type="search" placeholder="Search messages" aria-label="Search past sessions">
   <div class="row">
@@ -245,6 +261,7 @@ export function buildChatHtml(nonce: string): string {
   </div>
 </footer>
 <div id="status" role="status" aria-label="Conversation details" hidden></div>
+${links}
 <script nonce="${nonce}">
 ${MARKDOWN_SCRIPT}
   const vscode = acquireVsCodeApi();
@@ -282,7 +299,64 @@ ${MARKDOWN_SCRIPT}
   }
 
   // Which side of a Claude Code conversation is live. Only that side writes to it.
-  let side = "chat", terminalOpen = false, handedOver = "";
+  let side = "chat", terminalOpen = false, handedOver = "", embedded = false;
+  // The terminal inside the panel. Output that arrives before it is first shown waits in "early".
+  let screen, fitter, early = "";
+  const cssValue = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function terminalColours() {
+    const colours = {
+      background: cssValue("--vscode-terminal-background") || cssValue("--vscode-sideBar-background") || cssValue("--vscode-editor-background"),
+      foreground: cssValue("--vscode-terminal-foreground") || cssValue("--vscode-foreground"),
+      cursor: cssValue("--vscode-terminalCursor-foreground") || cssValue("--vscode-foreground"),
+      selectionBackground: cssValue("--vscode-terminal-selectionBackground")
+    };
+    ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].forEach((n) => {
+      const title = n[0].toUpperCase() + n.slice(1);
+      colours[n] = cssValue("--vscode-terminal-ansi" + title);
+      colours["bright" + title] = cssValue("--vscode-terminal-ansiBright" + title);
+    });
+    Object.keys(colours).forEach((k) => { if (!colours[k]) delete colours[k]; });
+    return colours;
+  }
+  function fitScreen() {
+    if (!screen || $("pty").hidden) return;
+    fitter.fit();
+    vscode.postMessage({ type: "ptyResize", cols: screen.cols, rows: screen.rows });
+  }
+  function openScreen() {
+    if (screen || !window.Terminal) return;
+    screen = new window.Terminal({
+      cursorBlink: true,
+      scrollback: 5000,
+      fontFamily: cssValue("--vscode-editor-font-family") || "monospace",
+      fontSize: parseInt(cssValue("--vscode-editor-font-size"), 10) || 13,
+      theme: terminalColours()
+    });
+    fitter = new window.FitAddon.FitAddon();
+    screen.loadAddon(fitter);
+    screen.open($("pty"));
+    screen.onData((data) => vscode.postMessage({ type: "ptyInput", data }));
+    // Ctrl+C copies when something is selected and interrupts when nothing is. Ctrl+V is left to the browser.
+    screen.attachCustomKeyEventHandler((e) => {
+      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey)) return true;
+      if (key === "v") return false;
+      if (key !== "c" || !screen.hasSelection()) return true;
+      if (e.type === "keydown") navigator.clipboard.writeText(screen.getSelection());
+      return false;
+    });
+    new ResizeObserver(fitScreen).observe($("pty"));
+    screen.write(early);
+    early = "";
+  }
+  function onPty(data) {
+    if (data.reset) {
+      early = "";
+      if (screen) screen.reset();
+    }
+    if (screen) screen.write(data.data);
+    else early = (early + data.data).slice(-200000);
+  }
   function updateSide() {
     const claude = agent.value === "claude";
     const away = side === "terminal";
@@ -295,6 +369,16 @@ ${MARKDOWN_SCRIPT}
       ? "Live in the terminal. Choose Chat to see what happened there and carry on here."
       : "The terminal is still open. Sending a message here closes it.";
     $("composer").hidden = away || pastOpen();
+    const panel = embedded && claude && away && !pastOpen();
+    const appeared = panel && $("pty").hidden;
+    $("pty").hidden = !panel;
+    log.hidden = panel || pastOpen();
+    if (panel) $("side-note").hidden = true;
+    if (appeared) {
+      openScreen();
+      fitScreen();
+      if (screen) screen.focus();
+    }
     agent.disabled = away;
     mode.disabled = away || isCustom();
     drawStatus();
@@ -302,6 +386,7 @@ ${MARKDOWN_SCRIPT}
   function onSide(data) {
     side = data.side;
     terminalOpen = data.open;
+    embedded = !!data.embedded;
     if (side === "terminal") {
       agent.value = "claude";
       // What was handed to the terminal leaves the box only once it has gone there.
@@ -647,6 +732,7 @@ ${MARKDOWN_SCRIPT}
     $("composer").hidden = on || side === "terminal";
     closeSuggest();
     drawStatus();
+    updateSide();
     if (on) {
       askSessions();
       $("past-query").focus();
@@ -782,6 +868,7 @@ ${MARKDOWN_SCRIPT}
     }
     if (data.type === "history") onHistory(data);
     if (data.type === "side") onSide(data);
+    if (data.type === "pty") onPty(data);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       if (!titled) setTitle(data.text.split("\\n")[0].slice(0, 120));
