@@ -17,6 +17,7 @@ import {
 } from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
 import type { RawPart } from "../ai/runCli";
+import { Traffic, TrafficEntry } from "../ai/traffic";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
 import { QUIET_MS, quietMessage, watchQuiet } from "../ai/quiet";
@@ -304,6 +305,11 @@ class ChatView implements vscode.WebviewViewProvider {
 
   private emit(message: object): void {
     this.transcript.push(message);
+    // Verbose entries have their own limit, so that a long run does not push the conversation out.
+    const isRaw = (m: object) => (m as { type?: string }).type === "raw";
+    if (isRaw(message) && this.transcript.filter(isRaw).length > 500) {
+      this.transcript.splice(this.transcript.findIndex(isRaw), 1);
+    }
     if (this.transcript.length > 2000) this.transcript.splice(0, 500);
     for (const surface of this.surfaces) void surface.postMessage(message);
   }
@@ -407,13 +413,15 @@ class ChatView implements vscode.WebviewViewProvider {
     let errors = "";
     let heard: () => void = () => undefined;
     // Verbose mode shows the traffic in the chat and keeps a copy under Output > Dev Chat.
-    const raw = this.verbose
-      ? (part: RawPart, text: string) => {
-          if (this.abort !== abort) return;
-          this.log(`[${part}] ${text}`);
-          this.emit({ type: "raw", part, text });
-        }
-      : undefined;
+    const traffic = this.verbose ? new Traffic() : undefined;
+    const show = (entries: TrafficEntry[]) => {
+      if (this.abort !== abort) return;
+      for (const entry of entries) {
+        this.log(`[${entry.part}] ${entry.full ?? entry.body}`);
+        this.emit({ type: "raw", entry });
+      }
+    };
+    const raw = traffic ? (part: RawPart, text: string) => show(traffic.push(part, text)) : undefined;
     const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar), raw };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
@@ -481,10 +489,12 @@ class ChatView implements vscode.WebviewViewProvider {
         heard = stopWaiting;
         return run();
       });
+      show(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
       this.history.push(`User: ${text}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
+      show(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
       if (abort.signal.aborted) this.emit({ type: "done", note: "Stopped." });
       else throw err;

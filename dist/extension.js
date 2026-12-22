@@ -5988,7 +5988,7 @@ function findJsonErrorOffset(text4) {
       i++;
     }
   };
-  const string = () => {
+  const string2 = () => {
     i++;
     while (i < n) {
       const c = text4[i];
@@ -6044,7 +6044,7 @@ function findJsonErrorOffset(text4) {
       for (; ; ) {
         ws();
         if (text4[i] !== '"') fail3();
-        string();
+        string2();
         ws();
         if (text4[i] !== ":") fail3();
         i++;
@@ -6080,7 +6080,7 @@ function findJsonErrorOffset(text4) {
         }
         fail3();
       }
-    } else if (c === '"') string();
+    } else if (c === '"') string2();
     else if (c === "t") literal("true");
     else if (c === "f") literal("false");
     else if (c === "n") literal("null");
@@ -7656,6 +7656,12 @@ function buildChatHtml(nonce2) {
   .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
   .raw { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
   .raw summary { cursor:pointer; }
+  .raw > button { margin:4px 0; }
+  .raw.errors-only .entry:not(.failed) { display:none; }
+  .entry { padding:1px 0 1px 6px; border-left:2px solid transparent; font-size:.88em; }
+  .entry > summary { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .entry.failed { border-left-color:var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .entry .time { opacity:.7; }
   .raw pre { margin:4px 0 0; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.85em;
     padding:6px 8px; border-radius:6px; background:var(--vscode-textCodeBlock-background); color:var(--vscode-foreground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
@@ -7711,7 +7717,7 @@ function buildChatHtml(nonce2) {
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
-  <button id="verbose" class="chip" aria-pressed="false" title="Show the exact command sent and the raw response">Verbose</button>
+  <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
@@ -7834,19 +7840,37 @@ ${MARKDOWN_SCRIPT}
     scroll();
   }
 
-  // Verbose mode: what was sent and what came back, one block each, as plain text.
-  function onRaw(part, text) {
-    const sent = part === "command" || part === "stdin";
-    const key = sent ? "sent" : "received";
-    if (!turn[key]) {
+  // Verbose mode: one collapsed entry per event, everything drawn as plain text.
+  const MAX_ENTRIES = 500;
+  function onRaw(item) {
+    if (!turn.traffic) {
       const box = make("details", "raw");
       box.open = true;
-      turn[key] = make("pre");
-      box.append(make("summary", "", sent ? "Sent" : "Received"), turn[key]);
+      const title = make("summary", "", "Verbose");
+      const only = make("button", "chip", "Errors only");
+      only.setAttribute("aria-pressed", "false");
+      only.onclick = () => {
+        const on = only.getAttribute("aria-pressed") !== "true";
+        only.setAttribute("aria-pressed", String(on));
+        box.className = on ? "raw errors-only" : "raw";
+      };
+      const list = make("div", "entries");
+      box.append(title, only, list);
       add(box);
+      turn.traffic = { title, list, events: 0, errors: 0 };
     }
-    const label = part === "command" ? "" : part === "stdout" ? "" : "\\n[" + part + "] ";
-    turn[key].textContent = (turn[key].textContent + label + text).slice(-200000);
+    const traffic = turn.traffic;
+    const row = make("details", item.error ? "entry failed" : "entry");
+    const head = make("summary");
+    head.append(make("span", "time", item.time + " "), make("b", "", item.kind + " "), make("span", "", item.summary));
+    const copy = make("button", "copy", "Copy");
+    copy.onclick = () => navigator.clipboard.writeText(item.full || item.body);
+    row.append(head, copy, make("pre", "", item.body));
+    traffic.list.appendChild(row);
+    if (traffic.list.children.length > MAX_ENTRIES) traffic.list.children[0].remove();
+    traffic.events++;
+    if (item.error) traffic.errors++;
+    traffic.title.textContent = "Verbose \xB7 " + traffic.events + " events" + (traffic.errors ? " \xB7 " + traffic.errors + " errors" : "");
     log.appendChild(turn.wait);
     scroll();
   }
@@ -7919,7 +7943,7 @@ ${MARKDOWN_SCRIPT}
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
-    if (data.type === "raw" && turn) onRaw(data.part, data.text);
+    if (data.type === "raw" && turn) onRaw(data.entry);
     if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
     if (data.type === "notice" && turn) {
       turn.notice = add(make("div", "msg notice", data.message));
@@ -8330,7 +8354,7 @@ function buildCommitMessage({ key, summary, coAuthor }) {
   if (!isJiraKey(key)) throw new Error(`"${key}" is not a Jira key such as SVDEV-12.`);
   const s = summary.replace(/\s+/g, " ").trim();
   if (!s) throw new Error("The commit summary is empty.");
-  if (s.length > MAX_SUMMARY) throw new Error(`Keep the summary under ${MAX_SUMMARY + 1} characters.`);
+  if (s.length > MAX_SUMMARY2) throw new Error(`Keep the summary under ${MAX_SUMMARY2 + 1} characters.`);
   const subject = `${key} #comment ${s}`;
   const author = (coAuthor ?? "").trim();
   if (!author) return subject;
@@ -8356,7 +8380,7 @@ function buildPrBody({ key, commits, tested, jiraUrl, footer }) {
   if (footer?.trim()) lines3.push("", footer.trim());
   return lines3.join("\n");
 }
-var PROTECTED_BRANCHES, PROMOTION_CHAIN, BASE_BRANCH, COAUTHOR_TRAILER, KEY_RE, BRANCH_RE, MAX_SUMMARY;
+var PROTECTED_BRANCHES, PROMOTION_CHAIN, BASE_BRANCH, COAUTHOR_TRAILER, KEY_RE, BRANCH_RE, MAX_SUMMARY2;
 var init_rules = __esm({
   "src/flow/rules.ts"() {
     "use strict";
@@ -8366,7 +8390,7 @@ var init_rules = __esm({
     COAUTHOR_TRAILER = "Co-Authored-By";
     KEY_RE = /^[A-Z][A-Z0-9]{1,9}-\d+$/;
     BRANCH_RE = /^(?:(?:feature|bugfix|hotfix|fix|chore)[-/])?([A-Z][A-Z0-9]{1,9})-(\d+)(?=$|[-/_])/;
-    MAX_SUMMARY = 100;
+    MAX_SUMMARY2 = 100;
   }
 });
 
@@ -10113,8 +10137,8 @@ async function run5() {
     { placeHolder: "Choose a pattern (engine: JavaScript; check notes for other engines)", matchOnDescription: true }
   );
   if (!pick2) return;
-  const entry = LIBRARY2.find((p) => p.id === pick2.id);
-  if (entry) await usePattern(entry.pattern, entry.flags);
+  const entry2 = LIBRARY2.find((p) => p.id === pick2.id);
+  if (entry2) await usePattern(entry2.pattern, entry2.flags);
 }
 var vscode19, tool4;
 var init_libraryTool = __esm({
@@ -11612,8 +11636,8 @@ function toHistoryEntry(id, at, spec, outcome, env14) {
     request: request2
   };
 }
-function pushHistory(list, entry) {
-  return [entry, ...list].slice(0, HISTORY_LIMIT);
+function pushHistory(list, entry2) {
+  return [entry2, ...list].slice(0, HISTORY_LIMIT);
 }
 var MASK, SENSITIVE_EXACT, SENSITIVE_PATTERN, SENSITIVE_PARAM, VARIABLE_ONLY, isVariableReference, HISTORY_LIMIT;
 var init_redact2 = __esm({
@@ -11838,10 +11862,10 @@ function exportCollection(name, data, includeEnvironments) {
   ) + "\n";
 }
 function addRequest(items, name, request2, folderId) {
-  const entry = { type: "request", id: (0, import_node_crypto2.randomUUID)(), name, request: request2 };
-  if (!folderId) return [...items, entry];
+  const entry2 = { type: "request", id: (0, import_node_crypto2.randomUUID)(), name, request: request2 };
+  if (!folderId) return [...items, entry2];
   return items.map(
-    (it) => it.type === "folder" ? it.id === folderId ? { ...it, items: [...it.items, entry] } : { ...it, items: addRequest(it.items, name, request2, folderId) } : it
+    (it) => it.type === "folder" ? it.id === folderId ? { ...it, items: [...it.items, entry2] } : { ...it, items: addRequest(it.items, name, request2, folderId) } : it
   );
 }
 function addFolder(items, name) {
@@ -16396,7 +16420,7 @@ function detect(text4) {
   const add = (toolId, confidence, reason, more = {}) => {
     out.push({ toolId, confidence: round(confidence), reason, ...more });
   };
-  const oneLine = !/\r?\n/.test(s);
+  const oneLine2 = !/\r?\n/.test(s);
   const first = s[0];
   if (first === "{" || first === "[") {
     const v = tryJson(s);
@@ -16421,7 +16445,7 @@ function detect(text4) {
       ok2 ? "JSON Web Token (header decodes)" : "Three dotted parts that start like a JWT"
     );
   }
-  if (oneLine) {
+  if (oneLine2) {
     const compact = s.replace(/\s+/g, "");
     const query = s.replace(/^\?/, "");
     if (/^[^\s=&?#]+=[^\s&=]*(?:&[^\s=&]+(?:=[^\s&=]*)?)*$/.test(query) && !/^[A-Za-z0-9+/]+={1,2}$/.test(s)) {
@@ -16524,7 +16548,7 @@ function detect(text4) {
     if (body.length >= 2 && hits >= body.length * 0.7 && hits >= 2 && !d) {
       add("yaml-to-json", /^---\s*$/m.test(s) ? 0.78 : 0.68, "YAML-style key: value lines");
     }
-  } else if (oneLine && /^[\w.-]+:\s+\S/.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !SQL_START.test(s) && !jwt) {
+  } else if (oneLine2 && /^[\w.-]+:\s+\S/.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !SQL_START.test(s) && !jwt) {
     add("yaml-to-json", 0.35, "A single YAML-style key: value line");
   }
   if (s.length <= 2e4 && out.some(
@@ -16903,8 +16927,8 @@ async function doSend(id, spec, envName) {
   let started = Date.now();
   const record = async (outcome) => {
     if (!ctx) return;
-    const entry = toHistoryEntry((0, import_node_crypto4.randomUUID)(), started, spec, outcome, envName || void 0);
-    await ctx.globalState.update(HISTORY_KEY, pushHistory(getHistory(), entry));
+    const entry2 = toHistoryEntry((0, import_node_crypto4.randomUUID)(), started, spec, outcome, envName || void 0);
+    await ctx.globalState.update(HISTORY_KEY, pushHistory(getHistory(), entry2));
     await postStore("store");
   };
   try {
@@ -17054,12 +17078,12 @@ async function onMessage2(msg2) {
       return;
     }
     case "openHistory": {
-      const entry = getHistory().find((h) => h.id === msg2.id);
-      if (entry) {
+      const entry2 = getHistory().find((h) => h.id === msg2.id);
+      if (entry2) {
         fileVars = {};
         await post({
           type: "loadRequest",
-          request: entry.request,
+          request: entry2.request,
           message: "Loaded from history. Credentials are not kept in history."
         });
       }
@@ -18578,6 +18602,121 @@ function createParser(cli) {
     }
   };
 }
+
+// src/ai/traffic.ts
+init_redact();
+var MAX_BODY = 1e5;
+var MAX_SUMMARY = 140;
+var LONG_LIST = 5;
+var object = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+var string = (v) => typeof v === "string" ? v : "";
+var oneLine = (text4) => text4.replace(/\s+/g, " ").trim().slice(0, MAX_SUMMARY);
+var pretty2 = (v) => JSON.stringify(v, void 0, 2);
+function describeContent(content) {
+  if (typeof content === "string") return { summary: content, error: false };
+  const blocks = (Array.isArray(content) ? content : []).map(object).filter((b) => !!b);
+  const summary = blocks.map((b) => {
+    if (b.type === "tool_use") return `tool ${string(b.name)}`;
+    if (b.type === "tool_result") {
+      const said = typeof b.content === "string" ? b.content : describeContent(b.content).summary;
+      return `${b.is_error ? "tool failed" : "tool result"}: ${said}`;
+    }
+    return string(b.text) || string(b.thinking) || string(b.type);
+  });
+  return { summary: summary.join(" \xB7 "), error: blocks.some((b) => b.is_error === true) };
+}
+function describe2(event) {
+  const type = string(event.type) || "json";
+  const subtype = string(event.subtype);
+  const kind = subtype && type === "system" ? subtype : type;
+  const item = object(event.item);
+  const nested = object(event.error);
+  const message = string(event.message) || string(nested?.message) || string(event.error) || string(item?.message);
+  const error = event.is_error === true || !!event.error || /error|failed|api_retry/.test(`${type} ${subtype} ${string(item?.type)}`) || typeof event.exit_code === "number" && event.exit_code !== 0;
+  if (type === "system" && subtype === "init") {
+    const counts = [];
+    const body = {};
+    for (const [key, value] of Object.entries(event)) {
+      if (Array.isArray(value) && value.length > LONG_LIST) {
+        counts.push(`${value.length} ${key.replace(/_/g, " ")}`);
+        body[key] = `${value.length} items (Copy has them all)`;
+      } else body[key] = value;
+    }
+    return { kind, summary: [string(event.model), ...counts].filter(Boolean).join(" \xB7 "), error, body };
+  }
+  if (subtype === "api_retry") {
+    const attempt = `attempt ${String(event.attempt ?? "?")} of ${String(event.max_retries ?? "?")}`;
+    return { kind, summary: [attempt, message, String(event.error_status ?? "")].filter(Boolean).join(" \xB7 "), error };
+  }
+  if (subtype.startsWith("hook")) {
+    const code = typeof event.exit_code === "number" ? `exit code ${event.exit_code}` : "";
+    return { kind, summary: [string(event.hook_name), code].filter(Boolean).join(" \xB7 "), error };
+  }
+  const inner = object(event.message);
+  if (inner) {
+    const said = describeContent(inner.content);
+    return { kind, summary: said.summary, error: error || said.error };
+  }
+  const summary = message || string(event.result) || string(item?.text) || string(item?.command) || string(item?.type) || string(object(event.delta)?.text) || string(object(event.event)?.type) || subtype;
+  return { kind, summary, error };
+}
+function entry(part, text4, time) {
+  const json = text4.replace(/^data:\s*/, "");
+  let event;
+  if (json.startsWith("{")) {
+    try {
+      event = object(JSON.parse(json));
+    } catch {
+    }
+  }
+  const cap2 = (s) => s.length > MAX_BODY ? `${s.slice(0, MAX_BODY)}
+\u2026 cut at ${MAX_BODY} characters` : s;
+  if (event) {
+    const found = describe2(event);
+    const full = cap2(redact(pretty2(event)));
+    const body2 = found.body ? cap2(redact(pretty2(found.body))) : full;
+    return {
+      time,
+      part,
+      kind: found.kind,
+      summary: oneLine(redact(found.summary)),
+      body: body2,
+      ...body2 !== full ? { full } : {},
+      error: found.error || part === "stderr"
+    };
+  }
+  const body = cap2(redact(text4));
+  const failedExit = part === "exit" && !/^(exit code 0|HTTP 2\d\d)$/.test(text4);
+  return { time, part, kind: part, summary: oneLine(body), body, error: part === "stderr" || failedExit };
+}
+var Traffic = class {
+  constructor(clock = () => (/* @__PURE__ */ new Date()).toTimeString().slice(0, 8)) {
+    this.clock = clock;
+  }
+  clock;
+  pending = {};
+  push(part, text4) {
+    if (part !== "stdout" && part !== "stderr") {
+      const before = part === "exit" ? this.flush() : [];
+      return [...before, entry(part, text4, this.clock())];
+    }
+    const lines3 = ((this.pending[part] ?? "") + text4).split("\n");
+    let rest = lines3.pop() ?? "";
+    if (rest.length > MAX_BODY) {
+      lines3.push(rest);
+      rest = "";
+    }
+    this.pending[part] = rest;
+    return lines3.filter((l) => l.trim()).map((l) => entry(part, l.replace(/\r$/, ""), this.clock()));
+  }
+  flush() {
+    return ["stdout", "stderr"].flatMap((part) => {
+      const rest = this.pending[part];
+      this.pending[part] = "";
+      return rest?.trim() ? [entry(part, rest, this.clock())] : [];
+    });
+  }
+};
 
 // src/ui/harness.ts
 var path5 = __toESM(require("path"));
@@ -20512,7 +20651,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.4" }
+        serverInfo: { name: "devtool", version: "1.0.5" }
       });
     case "ping":
       return reply({});
@@ -20768,7 +20907,7 @@ async function addCustom() {
     { title: "Add a chat agent (5 of 5)", placeHolder: "What does the program print?", ignoreFocusOut: true }
   );
   if (!output2) return;
-  const entry = {
+  const entry2 = {
     id,
     label: label.trim(),
     command,
@@ -20776,11 +20915,11 @@ async function addCustom() {
     prompt: prompt.id,
     output: output2.id
   };
-  const next = [...config2().get("ai.customAgents", []) ?? [], entry];
+  const next = [...config2().get("ai.customAgents", []) ?? [], entry2];
   const check = parseCustomAgents(next);
   if (check.problems.length) throw new Error(check.problems[check.problems.length - 1]);
   await save("ai.customAgents", next);
-  void vscode12.window.showInformationMessage(`${entry.label} is in the agent list.`);
+  void vscode12.window.showInformationMessage(`${entry2.label} is in the agent list.`);
 }
 async function editCustom(agent) {
   const choice2 = await vscode12.window.showQuickPick(
@@ -21118,7 +21257,7 @@ function buildIssuesHtml(nonce2) {
 }
 
 // src/ui/terminalIssues.ts
-function describe2(issue, a) {
+function describe3(issue, a) {
   const { run: run21, session } = issue;
   return [
     `${a.severity === "error" ? "Error" : "Warning"}: ${a.title}`,
@@ -21184,7 +21323,7 @@ var IssuesPanel = class {
     const issue = m.type === "fix" ? this.monitor.find(m.session ?? -1, m.run ?? -1, m.line ?? "") : this.current();
     if (m.type === "fix" && issue) return this.fix(issue);
     if (m.type === "copy" && issue) {
-      await vscode13.env.clipboard.writeText(describe2(issue, analyse(issue.run.output, issue.finding)));
+      await vscode13.env.clipboard.writeText(describe3(issue, analyse(issue.run.output, issue.finding)));
       void vscode13.window.setStatusBarMessage("Dev Tool: error details copied.", 2500);
       return;
     }
@@ -21464,7 +21603,7 @@ var ChatView = class {
     const analysis = analyse(issue.run.output, issue.finding);
     const agent = this.context.globalState.get("devtool.ai.agent", "claude");
     const mode = fixMode(config3().get("terminal.fixMode"));
-    const request2 = fixRequest(mode, describe2(issue, analysis));
+    const request2 = fixRequest(mode, describe3(issue, analysis));
     const output2 = {
       title: `Output of "${issue.run.command}" in ${issue.session.name}`,
       body: `$ ${issue.run.command}
@@ -21475,6 +21614,10 @@ ${issue.run.output}`
   }
   emit(message) {
     this.transcript.push(message);
+    const isRaw = (m) => m.type === "raw";
+    if (isRaw(message) && this.transcript.filter(isRaw).length > 500) {
+      this.transcript.splice(this.transcript.findIndex(isRaw), 1);
+    }
     if (this.transcript.length > 2e3) this.transcript.splice(0, 500);
     for (const surface of this.surfaces) void surface.postMessage(message);
   }
@@ -21565,11 +21708,15 @@ ${issue.run.output}`
     let answer = "";
     let errors = "";
     let heard = () => void 0;
-    const raw = this.verbose ? (part, text5) => {
+    const traffic = this.verbose ? new Traffic() : void 0;
+    const show4 = (entries) => {
       if (this.abort !== abort) return;
-      this.log(`[${part}] ${text5}`);
-      this.emit({ type: "raw", part, text: text5 });
-    } : void 0;
+      for (const entry2 of entries) {
+        this.log(`[${entry2.part}] ${entry2.full ?? entry2.body}`);
+        this.emit({ type: "raw", entry: entry2 });
+      }
+    };
+    const raw = traffic ? (part, text5) => show4(traffic.push(part, text5)) : void 0;
     const watch = { log: (line) => this.log(line), stderr: (soFar) => void (errors = soFar), raw };
     const handle = (event) => {
       if (this.abort !== abort) return;
@@ -21637,10 +21784,12 @@ ${prompt}`);
         heard = stopWaiting;
         return run21();
       });
+      show4(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
       this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
+      show4(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
       if (abort.signal.aborted) this.emit({ type: "done", note: "Stopped." });
       else throw err;

@@ -159,17 +159,37 @@ test("a notice about silence goes away when the agent answers or the run ends", 
   assert.equal(notices(), 0);
 });
 
-test("verbose mode shows what was sent and received, as plain text", () => {
+const entry = (kind: string, error = false) => ({
+  time: "10:00:00",
+  part: "stdout",
+  kind,
+  summary: "**hi** <img>",
+  body: "{}",
+  error
+});
+
+test("verbose mode lists one entry per event, as plain text, and marks errors", () => {
   const p = page();
-  p.send({ type: "raw", part: "command", text: '"claude" "-p"\n' });
-  p.send({ type: "raw", part: "stdin", text: "**hi** <img>" });
-  p.send({ type: "raw", part: "stdout", text: '{"type":' });
-  p.send({ type: "raw", part: "stdout", text: '"system"}' });
-  p.send({ type: "raw", part: "exit", text: "exit code 0" });
-  const [sent, received] = p.log.all("pre").map((n) => n.textContent);
-  assert.equal(sent, '"claude" "-p"\n\n[stdin] **hi** <img>');
-  assert.equal(received, '{"type":"system"}\n[exit] exit code 0');
+  p.send({ type: "raw", entry: entry("init") });
+  p.send({ type: "raw", entry: entry("api_retry", true) });
+  const rows = p.log.all("details").filter((n) => n.className.startsWith("entry"));
+  assert.deepEqual(
+    rows.map((r) => r.className),
+    ["entry", "entry failed"]
+  );
+  assert.match(rows[0].textContent, /10:00:00 init \*\*hi\*\* <img>/);
+  assert.match(p.log.textContent, /Verbose · 2 events · 1 errors/);
   assert.equal(p.log.all("img").length, 0);
+  const only = p.log.all("button").find((b) => b.textContent === "Errors only")!;
+  only.onclick!();
+  assert.equal(p.log.all("details")[0].className, "raw errors-only");
+});
+
+test("a very long run keeps only the newest entries on screen", () => {
+  const p = page();
+  for (let i = 0; i < 520; i++) p.send({ type: "raw", entry: entry("event") });
+  assert.equal(p.log.all("details").filter((n) => n.className === "entry").length, 500);
+  assert.match(p.log.textContent, /520 events/);
 });
 
 test("the verbose button reflects the saved choice", () => {
