@@ -77,6 +77,15 @@ export function fixRequest(mode: Mode, details: string): string {
   return [task, "", details].join("\n");
 }
 
+/**
+ * What an interactive Claude Code needs to work on one session with the same rights as the chat. A session that has
+ * nothing saved yet is started under the given id.
+ */
+export function sessionArgs(session: { id: string; isNew: boolean }, referenceFolders: string[], mode: Mode): string[] {
+  const chat = chatArgs("claude", referenceFolders, mode);
+  return [session.isNew ? "--session-id" : "--resume", session.id, ...chat.slice(chat.indexOf("--permission-mode"))];
+}
+
 /** A program and its arguments as one command line. */
 export const shellCommand = (executable: string, args: string[]) => [executable, ...args].map(quoteArg).join(" ");
 

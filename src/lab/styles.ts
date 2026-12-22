@@ -22,6 +22,7 @@ export const LAB_CSS = String.raw`
   .pk-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px 2px; }
   .pk-body > * { flex: none; }
   .pk-tabs { align-self: flex-start; }
+  .pk-theme { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .pk-area { position: relative; width: 100%; max-width: 240px; align-self: center; }
   .pk-area canvas, .pk-square { display: block; width: 100%; aspect-ratio: 1; cursor: crosshair; touch-action: none; forced-color-adjust: none; }
   .pk-wheel canvas { border-radius: 50%; }

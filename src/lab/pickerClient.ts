@@ -99,6 +99,23 @@ export function pickerClientSource(): string {
     paintPicker();
   }
 
+  // ---- Try the colour as a VS Code theme ----
+  var themeKind = 'dark';
+  function setThemeKind(kind) {
+    themeKind = kind;
+    $('pk-theme-dark').setAttribute('aria-pressed', String(kind === 'dark'));
+    $('pk-theme-light').setAttribute('aria-pressed', String(kind === 'light'));
+  }
+  function initTheme() {
+    $('pk-theme-dark').addEventListener('click', function () { setThemeKind('dark'); });
+    $('pk-theme-light').addEventListener('click', function () { setThemeKind('light'); });
+    $('pk-theme-try').addEventListener('click', function () {
+      vscode.postMessage({ type: 'themeTry', input: input.value.trim() || PICKER_DEFAULT, mode: themeKind });
+    });
+    $('pk-theme-reset').addEventListener('click', function () { vscode.postMessage({ type: 'themeReset' }); });
+    setThemeKind(document.body.classList.contains('vscode-light') ? 'light' : 'dark');
+  }
+
   // Calls move(x, y, width, height) while the pointer is held down on the element.
   function dragOn(node, move) {
     function at(e) {
@@ -252,6 +269,7 @@ export function pickerClientSource(): string {
       e.preventDefault();
       setPicked(pixelHsva(pick.at));
     });
+    initTheme();
     setPickerMode('wheel');
     paintPicker();
   }
