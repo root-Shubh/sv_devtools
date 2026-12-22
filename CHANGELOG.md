@@ -12,6 +12,7 @@ All notable changes to Dev Tool are listed here. This project follows [Semantic 
 
 ### Changed
 
+- **Dev Chat** formats replies instead of showing raw Markdown, and shows tool steps inline, between the text, as they happen.
 - **Clear** in Terminal Issues now clears the issues, not the terminals. A command that is still running keeps its place and only new output is analysed. There is also a Clear button on each terminal.
 - A key file path such as `~/.ssh/id_ed25519` in a saved server is now expanded before use.
 
