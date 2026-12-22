@@ -24,12 +24,13 @@ import {
   buildPrBody,
   buildPrTitle,
   buildPushArgs,
-  BASE_BRANCH,
+  baseBranch,
   commitSubjectText,
   featureBranchName,
   isProtectedBranch,
   parseBranch
 } from "./rules";
+import { limit } from "../limits";
 import { Allowlist, Finding, hasHigh, parseAllowlist, scanDiff, scanText, summarize } from "./secretScan";
 import { gatherState, GitRun } from "./state";
 import type { FlowViewModel } from "./types";
@@ -52,8 +53,17 @@ function gitIn(cwd: string): GitRun {
       execFile(
         "git",
         args,
-        { cwd, timeout: 120_000, maxBuffer: 32_000_000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } },
-        (err, out, errOut) => (err ? reject(new Error((errOut || err.message).trim().split("\n")[0])) : resolve(out))
+        {
+          cwd,
+          timeout: limit("flow.gitTimeoutSeconds") * 1000,
+          maxBuffer: 32_000_000,
+          env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
+        },
+        (err, out, errOut) => {
+          if (!err) return resolve(out);
+          const late = `git ${args[0]} took longer than ${limit("flow.gitTimeoutSeconds")} seconds (devtool.flow.gitTimeoutSeconds).`;
+          reject(new Error(err.killed ? late : (errOut || err.message).trim().split("\n")[0]));
+        }
       );
     });
 }
@@ -424,7 +434,7 @@ class Flow {
     const words = WORDS[provider];
     const key =
       parseBranch(branch)?.key ?? (await this.ask(`Jira key for this ${words.request}`, "", "Example: SVDEV-12"));
-    const commits = (await git(["log", `origin/${BASE_BRANCH}..HEAD`, "--format=%s"]).catch(() => ""))
+    const commits = (await git(["log", `origin/${baseBranch()}..HEAD`, "--format=%s"]).catch(() => ""))
       .split("\n")
       .filter(Boolean);
     const summary = await this.ask(
@@ -449,10 +459,10 @@ class Flow {
     const pushArgs = buildPushArgs(branch);
     await this.gate(`the ${words.request} text`, scanText(`${title}\n${body}`, { file: "" }), "Open anyway");
     await this.confirm(
-      `Open ${words.request} into ${BASE_BRANCH}?`,
+      `Open ${words.request} into ${baseBranch()}?`,
       [
         `1. git ${pushArgs.join(" ")}`,
-        `2. Open a ${words.request} ${branch} -> ${BASE_BRANCH} on ${words.name}: ${repo.owner}/${repo.name}`,
+        `2. Open a ${words.request} ${branch} -> ${baseBranch()} on ${words.name}: ${repo.owner}/${repo.name}`,
         "",
         `Title: ${title}`,
         "",
@@ -534,8 +544,8 @@ class Flow {
       `Create ${type} in ${project} and start a branch?`,
       [
         `1. Create Jira ${type} in ${project}: "${summary}"`,
-        `2. git fetch origin ${BASE_BRANCH}`,
-        `3. git switch -c feature-${project}-<new number> --no-track origin/${BASE_BRANCH}`,
+        `2. git fetch origin ${baseBranch()}`,
+        `3. git switch -c ${featureBranchName(`${project}-1`).replace(/1$/, "<new number>")} --no-track origin/${baseBranch()}`,
         dirty ? "" : "",
         dirty ? "Warning: you have uncommitted changes; they will come along to the new branch." : ""
       ].filter(Boolean),
@@ -544,8 +554,8 @@ class Flow {
     const key = await jira.createIssue(project, type, summary);
     const branch = featureBranchName(key);
     try {
-      await git(["fetch", "origin", BASE_BRANCH]);
-      await git(["switch", "-c", branch, "--no-track", `origin/${BASE_BRANCH}`]);
+      await git(["fetch", "origin", baseBranch()]);
+      await git(["switch", "-c", branch, "--no-track", `origin/${baseBranch()}`]);
     } catch (e) {
       throw new Error(
         `${key} was created in Jira, but the branch failed: ${e instanceof Error ? e.message : String(e)}`

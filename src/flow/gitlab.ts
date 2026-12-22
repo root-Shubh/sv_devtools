@@ -2,7 +2,7 @@
 // The token is only ever placed in a request header.
 import { ApiError, FetchLike, request } from "./clients";
 import { mapCompareCommits, mapMergeRequest, mapPipeline, mapPipelineJobs } from "./gitlabMapping";
-import { BASE_BRANCH, isProtectedBranch } from "./rules";
+import { baseBranch, isProtectedBranch } from "./rules";
 import type { PrInfo, RunInfo } from "./types";
 
 export interface GitLabOptions {
@@ -92,7 +92,7 @@ export class GitLabClient {
       title: p.title,
       description: p.body,
       source_branch: p.head,
-      target_branch: BASE_BRANCH
+      target_branch: baseBranch()
     })) as { iid?: number; web_url?: string };
     if (!raw.iid || !raw.web_url) throw new Error("GitLab did not return a merge request.");
     return { number: raw.iid, url: raw.web_url };

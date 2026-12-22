@@ -104,8 +104,11 @@ test("silence is reported once, and anything shown ends the wait", async () => {
   );
   await wait(40);
   assert.equal(told, 1);
-  assert.match(quietMessage("Claude Code", "ECONNREFUSED"), /Claude Code[\s\S]*devtool\.ai\.env[\s\S]*ECONNREFUSED/);
-  assert.doesNotMatch(quietMessage("Claude Code", ""), /It reported/);
+  assert.match(
+    quietMessage("Claude Code", "ECONNREFUSED", 30),
+    /Claude Code[\s\S]*devtool\.ai\.env[\s\S]*ECONNREFUSED/
+  );
+  assert.doesNotMatch(quietMessage("Claude Code", "", 30), /It reported/);
 });
 
 test("verbose reports the exact command, input, output and exit code, but no environment values", async () => {
