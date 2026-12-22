@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { configureLimits } from "./limits";
 import { ToolTreeProvider } from "./views/toolTree";
 import { searchTools } from "./views/searchTools";
 import { TOOLS } from "./tools/registry";
@@ -27,6 +28,10 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTool("generators", async () => (await import("./tools/generators/generatorsTool")).tool);
   registerTool("api-client", async () => (await import("./http/commands")).tool);
   registerContextActions(context);
+  configureLimits(
+    (key) => vscode.workspace.getConfiguration("devtool").get(key),
+    (message) => void vscode.window.showWarningMessage(`Dev Tool: ${message}`)
+  );
   registerFileActions(context);
   registerHarness(context);
   registerFlow(context);

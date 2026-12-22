@@ -11,7 +11,7 @@ import { Readable } from "node:stream";
 import { encodeBody, FileReader, getHeader, hasHeader } from "./prepare";
 import { isSensitiveHeader } from "./redact";
 import { checkTarget, isBlockedAddress } from "./safety";
-import { MAX_RESPONSE_BYTES, PreparedRequest } from "./types";
+import { maxResponseBytes, PreparedRequest } from "./types";
 
 export type SendErrorCode = "timeout" | "aborted" | "blocked" | "network" | "tls" | "invalid" | "redirects";
 
@@ -196,7 +196,12 @@ function sendOnce(
     );
 
     const timer = setTimeout(() => {
-      fail(new SendError(`Timed out after ${Math.round(remaining / 100) / 10} s`, "timeout"));
+      fail(
+        new SendError(
+          `Timed out after ${Math.round(remaining / 100) / 10} s. Change it under Options (new requests: devtool.http.timeoutSeconds).`,
+          "timeout"
+        )
+      );
     }, remaining);
     const onAbort = (): void => fail(new SendError("Cancelled", "aborted"));
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -239,7 +244,7 @@ function sendOnce(
 }
 
 export async function sendRequest(req: PreparedRequest, settings: SendSettings = {}): Promise<HttpResult> {
-  const maxBodyBytes = settings.maxBodyBytes ?? MAX_RESPONSE_BYTES;
+  const maxBodyBytes = settings.maxBodyBytes ?? maxResponseBytes();
   const allowMetadata = settings.allowMetadata ?? false;
   const maxRedirects = settings.maxRedirects ?? 10;
   const t0 = performance.now();

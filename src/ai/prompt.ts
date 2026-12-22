@@ -1,12 +1,11 @@
 // Builds the text given to an agent. Everything captured from the workspace is marked as data.
+import { limit } from "../limits";
 import { redact } from "./redact";
 
 export interface Attachment {
   title: string;
   body: string;
 }
-
-const MAX_ATTACHMENT = 20000;
 
 export function buildPrompt(request: string, attachments: Attachment[], referenceFolders: string[] = []): string {
   const parts = [request.trim()];
@@ -20,7 +19,7 @@ export function buildPrompt(request: string, attachments: Attachment[], referenc
     );
     for (const a of usable) {
       // Keep the end: the failure is usually last. Fence is longer than any fence inside the body.
-      const body = redact(a.body).slice(-MAX_ATTACHMENT);
+      const body = redact(a.body).slice(-limit("ai.maxAttachmentCharacters"));
       const longest = Math.max(2, ...(body.match(/`+/g) ?? []).map((m) => m.length));
       const fence = "`".repeat(longest + 1);
       parts.push(`## ${a.title}\n${fence}\n${body}\n${fence}`);
