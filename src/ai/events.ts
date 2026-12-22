@@ -53,7 +53,9 @@ function fromClaude(e: any): AgentEvent[] {
       .filter((b) => b.type === "tool_result")
       .map((b): AgentEvent => ({ kind: "stepDone", id: String(b.tool_use_id), ok: !b.is_error }));
   }
-  if (e.type === "result" && e.is_error) return [{ kind: "error", message: short(e.result ?? e.subtype) }];
+  if (e.type === "result" && e.is_error) {
+    return [{ kind: "error", message: short(e.result ?? e.errors?.[0] ?? e.subtype) }];
+  }
   return [];
 }
 

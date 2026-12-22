@@ -16,7 +16,8 @@ import {
   terminalCommand
 } from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
-import type { RawPart } from "../ai/runCli";
+import type { RawPart, RunWatch } from "../ai/runCli";
+import { ClaudeSession, Launch, SessionNotFound } from "../ai/session";
 import { limit } from "../limits";
 import { Traffic, TrafficEntry } from "../ai/traffic";
 import * as path from "path";
@@ -128,8 +129,10 @@ class AgentHost implements vscode.Disposable {
     const file = this.storage(`mcp-${cli}.json`);
     await fs.mkdir(this.storage(), { recursive: true });
     const extra = config().get<Record<string, object>>("mcp.servers", {});
-    await fs.writeFile(file, mcpConfigJson(cli, url, token, extra), { encoding: "utf8", mode: 0o600 });
-    return { args: mcpArgs(cli, url, file, mode), env: { DEVTOOL_MCP_TOKEN: token } };
+    const json = mcpConfigJson(cli, url, token, extra);
+    await fs.writeFile(file, json, { encoding: "utf8", mode: 0o600 });
+    // The server and its token last until the extension is closed, which also ends the chat's CLI process.
+    return { args: mcpArgs(cli, url, file, mode), env: { DEVTOOL_MCP_TOKEN: token }, config: json };
   }
 
   // Shows the agent's own terminal. A request is handed to a new one in a file, or typed into an open one.
@@ -189,10 +192,21 @@ interface ChatMessage {
   on?: boolean;
 }
 
+const SESSION = "devtool.ai.claudeSession";
+
+interface SavedSession {
+  id?: string;
+  /** The reference folders that session has already been told about. */
+  folders?: string;
+}
+
 // One conversation shown in any number of places: the sidebar and a popped-out window.
 class ChatView implements vscode.WebviewViewProvider {
   private abort: AbortController | undefined;
   private history: string[] = [];
+  /** How many entries of `history` the Claude session already has. */
+  private seen = 0;
+  private readonly session: ClaudeSession;
   private transcript: object[] = []; // replayed when another surface opens
   private readonly surfaces = new Set<vscode.Webview>();
   private panel: vscode.WebviewPanel | undefined;
@@ -204,11 +218,19 @@ class ChatView implements vscode.WebviewViewProvider {
     private readonly monitor: TerminalMonitor,
     private readonly host: AgentHost
   ) {
+    this.session = new ClaudeSession({
+      sessionId: this.saved.id,
+      onSessionId: (id) => void context.workspaceState.update(SESSION, id ? { ...this.saved, id } : undefined)
+    });
     // Changing a path or adding an agent in Settings updates the list in every open chat.
     this.settingsWatcher = vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration("devtool.ai")) return;
       for (const surface of this.surfaces) void surface.postMessage({ type: "agents", agents: this.agentList() });
     });
+  }
+
+  private get saved(): SavedSession {
+    return this.context.workspaceState.get<SavedSession>(SESSION, {});
   }
 
   private agentList() {
@@ -266,8 +288,9 @@ class ChatView implements vscode.WebviewViewProvider {
 
   dispose(): void {
     this.settingsWatcher.dispose();
-    this.output?.dispose();
+    this.session.dispose(); // first, and before returning: no CLI is left running when the extension closes
     this.abort?.abort();
+    this.output?.dispose();
     this.panel?.dispose();
   }
 
@@ -342,6 +365,8 @@ class ChatView implements vscode.WebviewViewProvider {
         this.abort?.abort();
         this.abort = undefined;
         this.history = [];
+        this.seen = 0;
+        this.session.reset();
         this.transcript = [];
         for (const surface of this.surfaces) void surface.postMessage({ type: "cleared" });
       } else if (m.type === "open" && m.file) {
@@ -397,6 +422,40 @@ class ChatView implements vscode.WebviewViewProvider {
     if (inside) await vscode.window.showTextDocument(vscode.Uri.file(full), { preview: true });
   }
 
+  // One message to the running Claude session: the new text, what is attached to it, and only what that
+  // session has not seen yet.
+  private async ask(
+    launch: Launch,
+    text: string,
+    attachments: Attachment[],
+    signal: AbortSignal,
+    parser: ReturnType<typeof createParser>,
+    handle: (event: AgentEvent) => void,
+    watch: RunWatch
+  ): Promise<void> {
+    const fresh = !this.session.sessionId;
+    const folders = JSON.stringify(referenceFolders());
+    const tellFolders = fresh || this.saved.folders !== folders;
+    const missed = this.history.slice(fresh ? 0 : this.seen);
+    // A slash command such as /usage only works as the whole message.
+    const command = text.trim().startsWith("/") && !attachments.some((a) => a.body.trim());
+    const request = missed.length
+      ? ["Earlier in this chat:", ...missed, `User: ${text}`].join("\n\n").slice(-30000)
+      : text;
+    const message = command ? text.trim() : buildPrompt(request, attachments, tellFolders ? referenceFolders() : []);
+    await this.session.send(launch, {
+      text: message,
+      signal,
+      watch,
+      onLine: (line) => parser.push(`${line}\n`).forEach(handle),
+      onSent: () => {
+        if (command) return;
+        this.seen = this.history.length;
+        void this.context.workspaceState.update(SESSION, { id: this.session.sessionId, folders });
+      }
+    });
+  }
+
   private async send(
     agentId: AgentId,
     mode: Mode,
@@ -422,7 +481,9 @@ class ChatView implements vscode.WebviewViewProvider {
         this.emit({ type: "raw", entry });
       }
     };
-    const raw = traffic ? (part: RawPart, text: string) => show(traffic.push(part, text)) : undefined;
+    const raw = traffic
+      ? (part: RawPart, text: string, repeatInit?: boolean) => show(traffic.push(part, text, repeatInit))
+      : undefined;
     const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar), raw };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
@@ -437,7 +498,10 @@ class ChatView implements vscode.WebviewViewProvider {
       this.emit({ type: "notice", message: quietMessage(agent.label, errors, quietSeconds) });
     };
     const run = async () => {
-      const prompt = buildPrompt(request, [...(await collect(kinds, this.monitor)), ...extra], referenceFolders());
+      const attachments = [...(await collect(kinds, this.monitor)), ...extra];
+      // Claude Code keeps the conversation itself. Everything else is given the chat so far each time.
+      const keepsContext = agent.kind === "cli" && agent.cli === "claude";
+      const prompt = keepsContext ? "" : buildPrompt(request, attachments, referenceFolders());
       if (agent.kind === "api") {
         const { streamApi } = await import("../ai/api");
         const provider = config().get<"anthropic" | "openai">("ai.api.provider", "anthropic");
@@ -473,6 +537,24 @@ class ChatView implements vscode.WebviewViewProvider {
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
           await runCli(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env, watch);
           parser.end().forEach(handle);
+        } else if (keepsContext) {
+          const tools = await this.host.tools("claude", mode);
+          const launch = {
+            executable: command,
+            args: [...chatArgs("claude", referenceFolders(), mode), ...tools.args, ...extraArgs(agent)],
+            cwd,
+            env: { ...env, ...tools.env },
+            extra: tools.config
+          };
+          const parser = createParser("claude");
+          const ask = () => this.ask(launch, text, attachments, abort.signal, parser, handle, watch);
+          try {
+            await ask();
+          } catch (err) {
+            if (!(err instanceof SessionNotFound)) throw err;
+            handle({ kind: "error", message: `${err.message} Starting a new one.` });
+            await ask();
+          }
         } else {
           const cli = agent.cli as CliId;
           const parser = createParser(cli);
@@ -501,7 +583,10 @@ class ChatView implements vscode.WebviewViewProvider {
       });
       show(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
+      // The Claude session has this exchange. It is still behind if a slash command went without the chat so far.
+      const upToDate = agent.kind === "cli" && agent.cli === "claude" && this.seen === this.history.length;
       this.history.push(`User: ${text}`, `Assistant: ${answer}`);
+      if (upToDate) this.seen = this.history.length;
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
       show(traffic?.flush() ?? []);
