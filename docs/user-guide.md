@@ -333,7 +333,9 @@ To check the signature, choose _Verify with a secret (HMAC)_ and type the secret
 
 ## Dev Flow and Secret Guard
 
-Open **Dev Flow** in the Dev Tool side bar (command _Dev Tool: Open Dev Flow_). It needs a GitHub repository with an `origin` remote, a GitHub token and, for tickets, the Jira settings. Save tokens with _Dev Tool: Set Service Token_; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+Open **Dev Flow** in the Dev Tool side bar (command _Dev Tool: Open Dev Flow_). It needs a GitHub or GitLab repository with an `origin` remote, a token for that server and, for tickets, the Jira settings. Save tokens with _Dev Tool: Set Service Token_; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+
+**GitHub or GitLab.** The switch at the top of the view (`devtool.flow.provider`) is **Auto** by default: it reads `origin`, and recognises github.com and the GitLab server in `devtool.gitlab.url` (empty means `https://gitlab.com`), including nested groups. The GitLab token is only sent to that server, so for your own GitLab set the address first, and use the same host name in `origin` (an SSH alias is not recognised). Choosing GitHub or GitLab saves the setting in the workspace (`.vscode/settings.json`). On GitLab, read pull request as merge request and CI as pipeline below.
 
 The view shows, for the current branch: the Jira ticket parsed from the branch name (`feature-SVDEV-63` gives SVDEV-63), the pull request with each CI job, its mergeable and review state, commits ahead of and behind `origin/develop`, the last CI run, and the promotion chain `develop > qa > staging > release > master` with how many commits each step still has to promote. State is always shown as an icon plus a word.
 
@@ -344,7 +346,7 @@ Actions (each shows what it will do and asks first):
 - **Open PR** pushes the feature branch and opens a pull request into `develop` titled `<KEY>: <summary>`, with the commits, a how-tested line and the Jira link. Pushing a protected branch is refused.
 - **Comment PR link on Jira** and **Transition ticket** (the transitions are read from Jira, because their ids differ per project).
 
-There are no merge or promotion buttons: merge and promote on GitHub.
+There are no merge or promotion buttons: merge and promote on GitHub or GitLab.
 
 **Status bar:** off by default. Enable `devtool.flow.statusBar` (or open the view) to see the ticket key and PR/CI state, refreshed every `devtool.flow.pollSeconds` (default 60), paused while the window is unfocused, with backoff after errors.
 

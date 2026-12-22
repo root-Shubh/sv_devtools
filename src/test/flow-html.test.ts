@@ -5,6 +5,8 @@ import { computePromotion } from "../flow/promotion";
 import type { FlowViewModel } from "../flow/types";
 
 const base = (over: Partial<FlowViewModel> = {}): FlowViewModel => ({
+  provider: "github",
+  providerSetting: "auto",
   repo: { owner: "o", name: "r" },
   branch: "feature-SVDEV-63",
   protectedBranch: false,
