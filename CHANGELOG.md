@@ -2,13 +2,13 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-22
 
 ### Added
 
 - **Chat agents are configurable.** Locate each agent's program, add extra arguments, set the working folder and environment, and add your own agent (any command that reads a request and prints an answer). Run **Set Up Chat Agents** or press **Set up** in the chat. When an agent is missing the chat says so before you send anything. Dev Tool also searches the usual install folders, not only the PATH.
 - **Connections no longer assume `ssh`.** The page has a Requirements section that shows which programs (ssh, psql, mysql, sqlite3) are found and which your saved connections need, with install steps and **Locate...**. The form warns before you save, and you are reminded once when VS Code starts. New settings: `devtool.ssh.path`, `devtool.ssh.command` (connect with PuTTY or another client) and one path setting for each database client. Install steps are in the README.
-- **Terminal Issues page.** Each open terminal is a section. Selecting an error shows what it is, where it happened, the call chain, where in the output it sits, likely causes and things to try. **Fix with Dev Chat** opens the chat and sends the error with its analysis; It explains and changes nothing unless you set `devtool.terminal.fixMode` to `auto`.
+- **Terminal Issues page.** Each open terminal is a section. Selecting an error shows what it is, where it happened, the call chain, where in the output it sits, likely causes and things to try. **Fix with Dev Chat** opens the chat and sends the error with its analysis. It explains and changes nothing unless you set `devtool.terminal.fixMode` to `auto`.
 
 ### Changed
 
