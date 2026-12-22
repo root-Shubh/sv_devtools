@@ -7,6 +7,8 @@ export interface Markdown {
   name?: string;
   description: string;
   error?: string;
+  /** False when the frontmatter says user-invocable: false. */
+  invocable?: boolean;
 }
 
 // A frontmatter check, not a YAML parser: it reports only what YAML certainly rejects, so that a valid file
@@ -90,7 +92,8 @@ export function checkMarkdown(kind: Kind, text: string): Markdown {
     else if (name.length > 256 || name.includes(":") || name.startsWith("-"))
       error = 'an agent name cannot contain ":", start with "-" or exceed 256 characters';
   }
-  return { name, description: description.slice(0, 400), error };
+  const invocable = !/^false(\s|$)/i.test(fields.get("user-invocable") ?? "");
+  return { name, description: description.slice(0, 400), error, ...(invocable ? {} : { invocable }) };
 }
 
 // Where strict JSON first goes wrong. JSON.parse messages quote the file, which may quote a secret.

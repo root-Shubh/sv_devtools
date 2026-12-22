@@ -1,11 +1,10 @@
 // The Claude folder page: skills, agents, commands and settings of the project and the user. File work is in
 // ../claude; this file is the panel, the confirmations and the trash.
 import * as vscode from "vscode";
-import * as os from "node:os";
 import { randomBytes } from "node:crypto";
-import { expandPath } from "../ai/locate";
 import { redact } from "../ai/redact";
 import * as store from "../claude/store";
+import { claudeUserFolders } from "./agentConfig";
 import { buildClaudeManagerHtml } from "./claudeManagerHtml";
 
 interface Message {
@@ -17,17 +16,6 @@ interface Message {
   description?: string;
   text?: string;
   version?: string;
-}
-
-// The same folders the chat agents use: CLAUDE_CONFIG_DIR may come from devtool.ai.env.
-function folders(): store.Folders {
-  const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const extra = vscode.workspace.getConfiguration("devtool").get<Record<string, string>>("ai.env", {});
-  const env = { ...process.env, ...extra };
-  if (env.CLAUDE_CONFIG_DIR) {
-    env.CLAUDE_CONFIG_DIR = expandPath(env.CLAUDE_CONFIG_DIR, { env: process.env, home: os.homedir() }, workspace);
-  }
-  return store.claudeFolders(os.homedir(), env, workspace);
 }
 
 const openFile = async (file: string) => {
@@ -55,7 +43,7 @@ export function openClaudeManager(context: vscode.ExtensionContext): void {
   // Only what was listed can be acted on: the page sends an id, never a path.
   let items: store.Item[] = [];
   const post = async () => {
-    const f = folders();
+    const f = claudeUserFolders();
     items = store.scanItems(f);
     await page.webview.postMessage({
       type: "state",
@@ -71,7 +59,7 @@ export function openClaudeManager(context: vscode.ExtensionContext): void {
   };
 
   const handle = async (msg: Message): Promise<void> => {
-    const f = folders();
+    const f = claudeUserFolders();
     const id = msg.id ?? "";
     const item = items.find((i) => i.id === id);
     const settings = item ? undefined : store.scanSettings(f).find((s) => s.id === id);

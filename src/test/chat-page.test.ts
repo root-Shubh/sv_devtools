@@ -316,3 +316,84 @@ test("the Chat and Terminal switch shows which side is live, and only that side 
   assert.equal(p.button("side-chat").hidden, true);
   assert.equal(note.hidden, true);
 });
+
+test("Send becomes Stop while a reply is running", () => {
+  const p = page();
+  const send = p.button("send");
+  assert.equal(send.textContent, "Stop");
+  assert.equal(send.disabled, false);
+  send.onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "stop" });
+  p.send({ type: "done" });
+  assert.equal(send.textContent, "Send");
+  p.button("input").value = "hello";
+  send.onclick!();
+  assert.equal(p.posted.at(-1)!.type, "send");
+  assert.equal(p.posted.at(-1)!.text, "hello");
+});
+
+test("a tool call is a card with its status, its change as text, and its output", () => {
+  const p = page();
+  p.event({ kind: "step", id: "1", action: "edit", label: "Edit a.ts", file: "a.ts", diff: ["-<img>", "+b"] });
+  const card = p.log.all("details")[0];
+  assert.equal(card.className, "step running");
+  assert.match(card.textContent, /Edit.*a\.ts.*running/);
+  p.event({ kind: "stepDone", id: "1", ok: false, output: "no <b> match" });
+  assert.equal(card.className, "step failed");
+  assert.match(card.textContent, /failed/);
+  assert.match(card.textContent, /-<img>\+bno <b> match/);
+  assert.equal(p.log.all("img").length, 0);
+});
+
+test("the status line shows only what the agent reported", () => {
+  const p = page();
+  const status = p.button("status");
+  p.button("agent").value = "claude";
+  p.send({ type: "done" });
+  assert.equal(status.hidden, true);
+  p.send({ type: "user", text: "hi", agent: "claude" });
+  p.event({ kind: "meta", model: "m-1", session: "12345678-abcd" });
+  assert.equal(status.textContent, "m-1session 12345678");
+  p.event({ kind: "meta", tokens: { input: 1500, output: 20 } });
+  assert.match(status.textContent, /1\.5k in · 20 out/);
+  p.send({ type: "done" });
+  p.send({ type: "cleared" });
+  assert.equal(status.hidden, true);
+});
+
+test('"/" offers the commands and skills by name, and completes the one chosen', () => {
+  const p = page();
+  p.send({ type: "done" });
+  p.button("agent").value = "claude";
+  const input = p.button("input");
+  const list = p.button("suggest");
+  input.value = "/re";
+  input.oninput!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "commands" });
+  p.send({
+    type: "commands",
+    items: [
+      { name: "review", kind: "command", scope: "project" },
+      { name: "other", kind: "skill", scope: "user" }
+    ]
+  });
+  assert.equal(list.hidden, false);
+  assert.equal(list.children.length, 1);
+  assert.match(list.textContent, /\/review.*project command/);
+  list.children[0].onclick!();
+  assert.equal(input.value, "/review ");
+  assert.equal(list.hidden, true);
+});
+
+test("the menu holds Set up, Pop out, Verbose and the Claude folder", () => {
+  const p = page();
+  for (const [id, type] of [
+    ["setup", "configure"],
+    ["popout", "popout"],
+    ["verbose", "verbose"],
+    ["claude-folder", "claudeFolder"]
+  ]) {
+    p.button(id).onclick!();
+    assert.equal(p.posted.at(-1)!.type, type);
+  }
+});

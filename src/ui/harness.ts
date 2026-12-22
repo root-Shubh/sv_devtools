@@ -17,6 +17,7 @@ import {
   terminalCommand
 } from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
+import { slashNames } from "../claude/store";
 import type { RawPart, RunWatch } from "../ai/runCli";
 import { ClaudeSession, Launch, SessionNotFound } from "../ai/session";
 import { continuedIn, HistoryItem, isDirectory, loadTranscript, SessionFile, Transcript } from "../ai/history";
@@ -40,6 +41,7 @@ import {
   agentCwd,
   agentEnv,
   agents,
+  claudeUserFolders,
   extraArgs,
   findAgent
 } from "./agentConfig";
@@ -232,6 +234,8 @@ interface Shown {
   from: number;
   /** Why nothing can be sent to it. */
   readOnly?: string;
+  /** Claude Code's id for it. */
+  session: string;
 }
 
 const historyMessage = (shown: Shown) => ({
@@ -240,7 +244,8 @@ const historyMessage = (shown: Shown) => ({
   cwd: shown.cwd,
   items: shown.items.slice(shown.from),
   earlier: shown.from,
-  readOnly: shown.readOnly
+  readOnly: shown.readOnly,
+  session: shown.session
 });
 
 // One conversation shown in any number of places: the sidebar and a popped-out window.
@@ -554,7 +559,7 @@ class ChatView implements vscode.WebviewViewProvider {
       this.session.reset();
     }
     const from = Math.max(0, transcript.items.length - PAGE);
-    this.shown = { title: transcript.title, cwd, items: transcript.items, from, readOnly };
+    this.shown = { title: transcript.title, cwd, items: transcript.items, from, readOnly, session: file.id };
     this.transcript = [historyMessage(this.shown)];
     this.replay();
   }
@@ -664,6 +669,12 @@ class ChatView implements vscode.WebviewViewProvider {
         await this.past.chooseFolder();
       } else if (m.type === "open" && m.file) {
         await this.openFile(m.file);
+      } else if (m.type === "claudeFolder") {
+        await vscode.commands.executeCommand("devtool.claude.manage");
+      } else if (m.type === "commands") {
+        // Project commands are those of the folder Claude Code runs in. Only names are sent to the page.
+        const cwd = this.saved.cwd ?? agentCwd(agentById("claude"));
+        await webview.postMessage({ type: "commands", items: slashNames(claudeUserFolders(cwd)) });
       } else if (m.type === "review") {
         await vscode.commands.executeCommand("workbench.view.scm");
       } else if (m.type === "fix") {
@@ -770,7 +781,7 @@ class ChatView implements vscode.WebviewViewProvider {
     this.abort?.abort();
     const abort = (this.abort = new AbortController());
     this.busy = true;
-    this.emit({ type: "user", text });
+    this.emit({ type: "user", text, agent: agent.id });
     const request = [...this.history, `User: ${text}`].join("\n\n").slice(-30000);
     let answer = "";
     let errors = "";
@@ -790,7 +801,8 @@ class ChatView implements vscode.WebviewViewProvider {
     const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar), raw };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
-      heard();
+      // The start-up event says nothing about an answer being on its way.
+      if (event.kind !== "meta") heard();
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
