@@ -387,7 +387,7 @@ function csvToJson(csv) {
   const objects2 = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   return { ok: true, text: JSON.stringify(objects2, null, 2) };
 }
-function jsonPath(json, path7) {
+function jsonPath(json, path8) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
   let root;
   try {
@@ -395,10 +395,10 @@ function jsonPath(json, path7) {
   } catch (err) {
     return { ok: false, message: `Invalid JSON: ${err instanceof Error ? err.message : ""}` };
   }
-  if (!path7.startsWith("$")) return { ok: false, message: "Path must start with $." };
+  if (!path8.startsWith("$")) return { ok: false, message: "Path must start with $." };
   const tokens = [];
   const re = /\.([A-Za-z_$][\w$]*)|\["((?:[^"\\]|\\.)*)"\]|\[(\d+|\*)\]/y;
-  const rest = path7.slice(1);
+  const rest = path8.slice(1);
   let pos = 0;
   while (pos < rest.length) {
     re.lastIndex = pos;
@@ -940,12 +940,12 @@ function isPlainObject(v) {
 function childPath(base, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
 }
-function compareJson(a, b, options = {}, path7 = "$") {
+function compareJson(a, b, options = {}, path8 = "$") {
   const changes = [];
   if (Array.isArray(a) && Array.isArray(b)) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
-      const p = `${path7}[${i}]`;
+      const p = `${path8}[${i}]`;
       if (i >= a.length) changes.push({ kind: "added", path: p, to: b[i] });
       else if (i >= b.length) changes.push({ kind: "removed", path: p, from: a[i] });
       else changes.push(...compareJson(a[i], b[i], options, p));
@@ -956,11 +956,11 @@ function compareJson(a, b, options = {}, path7 = "$") {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     if (options.orderSensitive && aKeys.join("\0") !== bKeys.join("\0")) {
-      changes.push({ kind: "changed", path: `${path7} (key order)`, from: aKeys, to: bKeys });
+      changes.push({ kind: "changed", path: `${path8} (key order)`, from: aKeys, to: bKeys });
     }
     const keys = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
     for (const key of keys) {
-      const p = childPath(path7, key);
+      const p = childPath(path8, key);
       const inA = Object.prototype.hasOwnProperty.call(a, key);
       const inB = Object.prototype.hasOwnProperty.call(b, key);
       if (!inA) changes.push({ kind: "added", path: p, to: b[key] });
@@ -970,7 +970,7 @@ function compareJson(a, b, options = {}, path7 = "$") {
     return changes;
   }
   if (!Object.is(a, b)) {
-    changes.push({ kind: "changed", path: path7, from: a, to: b });
+    changes.push({ kind: "changed", path: path8, from: a, to: b });
   }
   return changes;
 }
@@ -2450,23 +2450,23 @@ var init_yaml = __esm({
 function parseToml(text4) {
   return new Reader(text4.replace(/^\uFEFF/, "")).parse();
 }
-function scalar(v, path7) {
-  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path7}" is null. Remove it or use a string.`);
+function scalar(v, path8) {
+  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path8}" is null. Remove it or use a string.`);
   if (typeof v === "string") return JSON.stringify(v);
   if (typeof v === "number") return String(v);
   if (typeof v === "boolean") return String(v);
-  throw new Error(`Cannot write "${path7}" as TOML.`);
+  throw new Error(`Cannot write "${path8}" as TOML.`);
 }
-function inlineValue(v, path7, depth) {
+function inlineValue(v, path8, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
-  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path7}[${i}]`, depth + 1)).join(", ") + "]";
+  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path8}[${i}]`, depth + 1)).join(", ") + "]";
   if (isObj(v)) {
-    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path7 + "." + k, depth + 1)}`);
+    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path8 + "." + k, depth + 1)}`);
     return parts.length ? "{ " + parts.join(", ") + " }" : "{}";
   }
-  return scalar(v, path7);
+  return scalar(v, path8);
 }
-function emitTable(obj2, path7, out, depth) {
+function emitTable(obj2, path8, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
@@ -2476,15 +2476,15 @@ function emitTable(obj2, path7, out, depth) {
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
   }
-  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path7, k].join("."), 0)}`);
+  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path8, k].join("."), 0)}`);
   for (const [k, v] of tables) {
-    const p = [...path7, k];
+    const p = [...path8, k];
     if (out.length) out.push("");
     out.push(`[${p.map(keyText3).join(".")}]`);
     emitTable(v, p, out, depth + 1);
   }
   for (const [k, list] of arrays) {
-    const p = [...path7, k];
+    const p = [...path8, k];
     for (const item of list) {
       if (out.length) out.push("");
       out.push(`[[${p.map(keyText3).join(".")}]]`);
@@ -2561,7 +2561,7 @@ var init_toml = __esm({
           if (this.peek() === "[") {
             const isArray = this.s[this.i + 1] === "[";
             this.i += isArray ? 2 : 1;
-            const path7 = this.keyPath();
+            const path8 = this.keyPath();
             this.skipSpace();
             if (isArray) {
               if (this.peek() !== "]" || this.s[this.i + 1] !== "]")
@@ -2571,15 +2571,15 @@ var init_toml = __esm({
               if (this.peek() !== "]") this.err("expected ] to close the table header");
               this.i++;
             }
-            table = this.openTable(root, path7, isArray, defined, inline);
+            table = this.openTable(root, path8, isArray, defined, inline);
           } else {
-            const path7 = this.keyPath();
+            const path8 = this.keyPath();
             this.skipSpace();
             if (this.peek() !== "=") this.err("expected = after the key");
             this.i++;
             this.skipSpace();
             const value = this.value(0);
-            this.assign(table, path7, value, inline);
+            this.assign(table, path8, value, inline);
           }
           this.skipSpace();
           this.skipComment();
@@ -2587,33 +2587,33 @@ var init_toml = __esm({
         }
       }
       keyPath() {
-        const path7 = [];
+        const path8 = [];
         for (; ; ) {
           this.skipSpace();
           const c = this.peek();
-          if (c === '"') path7.push(this.basicString());
-          else if (c === "'") path7.push(this.literalString());
+          if (c === '"') path8.push(this.basicString());
+          else if (c === "'") path8.push(this.literalString());
           else {
             const m = /^[A-Za-z0-9_-]+/.exec(this.s.slice(this.i, this.i + 200));
             if (!m) this.err(c === "" ? "expected a key" : `unexpected "${c}" where a key should be`);
-            path7.push(m[0]);
+            path8.push(m[0]);
             this.i += m[0].length;
           }
           this.skipSpace();
           if (this.peek() === ".") this.i++;
-          else return path7;
+          else return path8;
         }
       }
-      openTable(root, path7, isArray, defined, inline) {
+      openTable(root, path8, isArray, defined, inline) {
         let cur = root;
-        for (let k = 0; k < path7.length; k++) {
-          const key = path7[k];
-          const last2 = k === path7.length - 1;
+        for (let k = 0; k < path8.length; k++) {
+          const key = path8[k];
+          const last2 = k === path8.length - 1;
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
             const arr2 = cur[key];
-            if (!Array.isArray(arr2)) this.err(`"${path7.join(".")}" is already defined and is not an array of tables`);
+            if (!Array.isArray(arr2)) this.err(`"${path8.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
             arr2.push(fresh);
             return fresh;
@@ -2624,28 +2624,28 @@ var init_toml = __esm({
           } else if (Array.isArray(existing) && existing.length && isObj(existing[existing.length - 1]) && !last2) {
             cur = existing[existing.length - 1];
           } else if (isObj(existing)) {
-            if (inline.has(existing)) this.err(`"${path7.join(".")}" is an inline table and cannot be extended`);
+            if (inline.has(existing)) this.err(`"${path8.join(".")}" is an inline table and cannot be extended`);
             cur = existing;
-          } else this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
+          } else this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
           if (last2) {
-            const id = path7.join("\0");
-            if (defined.has(id)) this.err(`table [${path7.join(".")}] is defined twice`);
+            const id = path8.join("\0");
+            if (defined.has(id)) this.err(`table [${path8.join(".")}] is defined twice`);
             defined.add(id);
           }
         }
         return cur;
       }
-      assign(table, path7, value, inline) {
+      assign(table, path8, value, inline) {
         let cur = table;
-        for (let k = 0; k < path7.length - 1; k++) {
-          const existing = cur[path7[k]];
-          if (existing === void 0) cur[path7[k]] = {};
+        for (let k = 0; k < path8.length - 1; k++) {
+          const existing = cur[path8[k]];
+          if (existing === void 0) cur[path8[k]] = {};
           else if (!isObj(existing) || inline.has(existing))
-            this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
-          cur = cur[path7[k]];
+            this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
+          cur = cur[path8[k]];
         }
-        const key = path7[path7.length - 1];
-        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path7.join(".")}"`);
+        const key = path8[path8.length - 1];
+        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path8.join(".")}"`);
         cur[key] = value;
         if (isObj(value) && this.lastInline === value) inline.add(value);
       }
@@ -2805,13 +2805,13 @@ var init_toml = __esm({
         }
         for (; ; ) {
           this.skipSpace();
-          const path7 = this.keyPath();
+          const path8 = this.keyPath();
           this.skipSpace();
           if (this.peek() !== "=") this.err("expected = in the inline table");
           this.i++;
           this.skipSpace();
           const v = this.value(depth + 1);
-          this.assign(out, path7, v, inl);
+          this.assign(out, path8, v, inl);
           this.skipSpace();
           if (this.peek() === ",") this.i++;
           else if (this.peek() === "}") {
@@ -7065,8 +7065,8 @@ var init_dataUri = __esm({
 });
 
 // src/ai/agents.ts
-function isSafePath(path7) {
-  return path7.length > 0 && !/["`$%!^&|<>\r\n]/.test(path7) && !path7.endsWith("\\");
+function isSafePath(path8) {
+  return path8.length > 0 && !/["`$%!^&|<>\r\n]/.test(path8) && !path8.endsWith("\\");
 }
 function chatArgs(cli, referenceFolders2, mode = "read") {
   const dirs = mode === "read" ? referenceFolders2.filter(isSafePath) : [];
@@ -7323,43 +7323,86 @@ var runCli_exports = {};
 __export(runCli_exports, {
   runCli: () => runCli
 });
-function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}) {
+function safeErrors(errors, prompt) {
+  const lines3 = errors.split(/\r?\n/).filter((l) => l.trim().length < 12 || !prompt.includes(l.trim()));
+  return redact(lines3.join("\n")).trim();
+}
+function killTree(child) {
+  if (!child.pid) return;
+  if (process.platform === "win32") {
+    const taskkill = path3.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    (0, import_child_process2.execFile)(taskkill, ["/pid", String(child.pid), "/t", "/f"], (error) => {
+      if (error) child.kill();
+    });
+    return;
+  }
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    child.kill();
+  }
+}
+function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}, watch = {}) {
   return new Promise((resolve4, reject) => {
     const windows = process.platform === "win32";
     if (windows && !isSafePath(executable)) {
       reject(new Error("The CLI path has characters that are not safe on a command line."));
       return;
     }
+    const aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+    if (signal.aborted) {
+      reject(aborted());
+      return;
+    }
     const quote2 = (a) => windows ? `"${a}"` : a;
+    watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
     const child = (0, import_child_process2.spawn)(quote2(executable), args.map(quote2), {
       cwd,
       shell: windows,
-      signal,
+      detached: !windows,
+      // its own process group, so that Stop can end all of it
       env: { ...process.env, ...env14 }
     });
+    const stop = () => {
+      killTree(child);
+      watch.log?.("Stopped before it finished.");
+      reject(aborted());
+    };
+    signal.addEventListener("abort", stop, { once: true });
     let errors = "";
     child.stdout.setEncoding("utf8").on("data", onText);
-    child.stderr.setEncoding("utf8").on("data", (d) => errors = (errors + d).slice(-2e3));
-    child.on(
-      "error",
-      (e) => reject(
+    child.stderr.setEncoding("utf8").on("data", (d) => {
+      errors = (errors + d).slice(-2e3);
+      watch.stderr?.(safeErrors(errors, prompt));
+    });
+    child.on("error", (e) => {
+      signal.removeEventListener("abort", stop);
+      watch.log?.(`Could not start: ${e.code ?? e.message}`);
+      reject(
         e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
-      )
-    );
-    child.on(
-      "close",
-      (code) => code === 0 ? resolve4() : reject(new Error(errors.trim() || `${executable} exited with code ${code}`))
-    );
+      );
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", stop);
+      if (signal.aborted) return;
+      const said = safeErrors(errors, prompt);
+      watch.log?.(`Exited with code ${code}.${said ? `
+${said}` : ""}`);
+      if (code === 0) resolve4();
+      else reject(new Error(errors.trim() || `${executable} exited with code ${code}`));
+    });
     child.stdin.on("error", () => void 0);
     child.stdin.end(prompt);
   });
 }
-var import_child_process2;
+var import_child_process2, path3;
 var init_runCli = __esm({
   "src/ai/runCli.ts"() {
     "use strict";
     import_child_process2 = require("child_process");
+    path3 = __toESM(require("path"));
     init_agents();
+    init_redact();
   }
 });
 
@@ -7593,6 +7636,7 @@ function buildChatHtml(nonce2) {
     border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
   .md th { background:var(--vscode-editorWidget-background); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   #notice[hidden] { display:none; }
@@ -7734,8 +7778,14 @@ ${MARKDOWN_SCRIPT}
     draw("circle", { cx: 16, cy: middle, r: 8 }, turn.map);
   }
 
+  function clearNotice() {
+    turn?.notice?.remove();
+    if (turn) turn.notice = undefined;
+  }
+
   function onEvent(e) {
     if (!turn) return;
+    clearNotice();
     if (e.kind === "text") {
       if (!turn.text) turn.text = { el: add(make("div", "msg agent md")), raw: "" };
       turn.text.raw += e.text;
@@ -7764,6 +7814,7 @@ ${MARKDOWN_SCRIPT}
 
   function finish(note, review) {
     if (!turn) return;
+    clearNotice();
     turn.wait.remove();
     turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
     if (turn.card) add(turn.card);
@@ -7828,8 +7879,13 @@ ${MARKDOWN_SCRIPT}
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
+    if (data.type === "notice" && turn) {
+      turn.notice = add(make("div", "msg notice", data.message));
+      log.appendChild(turn.wait);
+      scroll();
+    }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
-    if (data.type === "error") { turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
+    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
     if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });
@@ -8334,8 +8390,8 @@ var init_clients = __esm({
           "content-type": "application/json"
         };
       }
-      call(method, path7, body) {
-        return request(this.f, `${this.base}/rest/api/3${path7}`, {
+      call(method, path8, body) {
+        return request(this.f, `${this.base}/rest/api/3${path8}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8381,8 +8437,8 @@ var init_clients = __esm({
           "user-agent": "sv-devtools"
         };
       }
-      call(method, path7, body) {
-        return request(this.f, `${this.base}${path7}`, {
+      call(method, path8, body) {
+        return request(this.f, `${this.base}${path8}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -9058,14 +9114,14 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto11, fs6, path5, vscode16, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs6, path6, vscode16, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
     import_crypto11 = require("crypto");
     fs6 = __toESM(require("fs"));
-    path5 = __toESM(require("path"));
+    path6 = __toESM(require("path"));
     vscode16 = __toESM(require("vscode"));
     init_validate();
     init_clients();
@@ -9255,7 +9311,7 @@ var init_controller = __esm({
         return v.trim();
       }
       allowlist(root) {
-        const file = path5.join(root, ".devtool", "secret-allow.json");
+        const file = path6.join(root, ".devtool", "secret-allow.json");
         try {
           return parseAllowlist(fs6.readFileSync(file, "utf8"));
         } catch (e) {
@@ -9278,7 +9334,7 @@ var init_controller = __esm({
           d.code = f.rule;
           byFile.set(f.file, [...byFile.get(f.file) ?? [], d]);
         }
-        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path5.join(root, file)), list);
+        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path6.join(root, file)), list);
       }
       /** Blocks on high-severity findings unless the user explicitly overrides. */
       async gate(what, findings, override) {
@@ -9319,7 +9375,7 @@ var init_controller = __esm({
             const out = [];
             for (const rel of files) {
               try {
-                const full = path5.join(root, rel);
+                const full = path6.join(root, rel);
                 if (fs6.statSync(full).size > 1e6) continue;
                 const text4 = fs6.readFileSync(full, "utf8");
                 if (text4.includes("\0")) continue;
@@ -10324,7 +10380,7 @@ function encodeBody(body, read = defaultReader) {
       for (const f of body.fields) {
         const name = f.name.replace(/[\r\n"]/g, "_");
         if (f.isFile) {
-          const file = path6.basename(f.value).replace(/[\r\n"]/g, "_");
+          const file = path7.basename(f.value).replace(/[\r\n"]/g, "_");
           parts.push(
             Buffer.from(
               `--${boundary}\r
@@ -10352,13 +10408,13 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto, fs7, path6, enc3, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto, fs7, path7, enc3, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
     import_node_crypto = require("node:crypto");
     fs7 = __toESM(require("node:fs"));
-    path6 = __toESM(require("node:path"));
+    path7 = __toESM(require("node:path"));
     enc3 = encodeURIComponent;
     defaultReader = (p) => fs7.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -17441,9 +17497,9 @@ async function run20() {
     {
       label: "JSONPath extract",
       run: async () => {
-        const path7 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
-        if (!path7) return;
-        await runTransform2("JSONPath", (x) => jsonPath(x, path7), "json");
+        const path8 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
+        if (!path8) return;
+        await runTransform2("JSONPath", (x) => jsonPath(x, path8), "json");
       }
     },
     {
@@ -18200,7 +18256,7 @@ function createParser(cli) {
 }
 
 // src/ui/harness.ts
-var path4 = __toESM(require("path"));
+var path5 = __toESM(require("path"));
 
 // src/ai/prompt.ts
 init_redact();
@@ -18227,6 +18283,26 @@ ${fence}`);
     }
   }
   return parts.join("\n\n");
+}
+
+// src/ai/quiet.ts
+var QUIET_MS = 3e4;
+async function watchQuiet(ms2, onQuiet, work) {
+  const timer = setTimeout(onQuiet, ms2);
+  const heard = () => clearTimeout(timer);
+  try {
+    return await work(heard);
+  } finally {
+    heard();
+  }
+}
+function quietMessage(agent, errors) {
+  const seconds = QUIET_MS / 1e3;
+  const reported = errors ? `
+
+It reported:
+${errors.slice(-600)}` : "";
+  return `No response from ${agent} after ${seconds} seconds. It may not be able to reach its model. You can keep waiting, press Stop, or press Terminal to run it interactively. If it needs environment variables (a gateway or proxy), set devtool.ai.env. The command is logged under Output > Dev Chat.${reported}`;
 }
 
 // src/terminal/monitor.ts
@@ -18939,8 +19015,8 @@ function pathDirs(e) {
   return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
 }
 function knownDirs(e) {
-  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
-  const home = (...p) => join3(e.home, ...p);
+  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const home = (...p) => join4(e.home, ...p);
   const shared = [
     home(".local", "bin"),
     home(".claude", "local"),
@@ -18966,20 +19042,20 @@ function knownDirs(e) {
       e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
     ];
     return [
-      e.env.APPDATA ? join3(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
-      e.env.LOCALAPPDATA ? join3(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
+      e.env.APPDATA ? join4(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
+      e.env.LOCALAPPDATA ? join4(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
       ...shared,
-      join3(system, "System32", "OpenSSH"),
+      join4(system, "System32", "OpenSSH"),
       ...programs.flatMap((p) => [
-        join3(p, "Git", "usr", "bin"),
-        join3(p, "Git", "bin"),
-        join3(p, "PuTTY"),
-        ...["17", "16", "15", "14", "13"].map((v) => join3(p, "PostgreSQL", v, "bin")),
-        join3(p, "MySQL", "MySQL Server 8.4", "bin"),
-        join3(p, "MySQL", "MySQL Server 8.0", "bin"),
-        join3(p, "MySQL", "MySQL Shell 8.0", "bin"),
-        join3(p, "sqlite"),
-        join3(p, "sqlite-tools")
+        join4(p, "Git", "usr", "bin"),
+        join4(p, "Git", "bin"),
+        join4(p, "PuTTY"),
+        ...["17", "16", "15", "14", "13"].map((v) => join4(p, "PostgreSQL", v, "bin")),
+        join4(p, "MySQL", "MySQL Server 8.4", "bin"),
+        join4(p, "MySQL", "MySQL Server 8.0", "bin"),
+        join4(p, "MySQL", "MySQL Shell 8.0", "bin"),
+        join4(p, "sqlite"),
+        join4(p, "sqlite-tools")
       ])
     ].filter(Boolean);
   }
@@ -18992,11 +19068,11 @@ function locate(program, e, configured = "", workspace29) {
     return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
   }
   const name = wanted || program;
-  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
   const search = (dirs, source2) => {
     for (const dir of dirs) {
       for (const candidate of names(name, e)) {
-        const full = join3(dir, candidate);
+        const full = join4(dir, candidate);
         if (e.exists(full)) return { path: full, source: source2 };
       }
     }
@@ -19942,17 +20018,17 @@ async function need(deps, key) {
   if (!value) throw new Error(`No ${key} token saved. Run "Dev Tool: Set Service Token" in VS Code.`);
   return value;
 }
-var github = async (deps, path7, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path7}`, {
+var github = async (deps, path8, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path8}`, {
   authorization: `Bearer ${await need(deps, "github")}`,
   accept,
   "user-agent": "sv-devtools"
 });
-var gitlab = async (deps, path7) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path7}`, {
+var gitlab = async (deps, path8) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path8}`, {
   "private-token": await need(deps, "gitlab")
 });
-async function jira(deps, path7) {
+async function jira(deps, path8) {
   const auth = Buffer.from(`${deps.setting("jira.email")}:${await need(deps, "jira")}`).toString("base64");
-  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path7}`, {
+  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path8}`, {
     authorization: `Basic ${auth}`,
     accept: "application/json"
   });
@@ -19968,9 +20044,9 @@ var repoPath = (repo) => {
     throw new Error("repo must be owner/name.");
   return repo;
 };
-var filePath = (path7) => {
-  if (path7.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
-  return path7.split("/").map(enc).join("/");
+var filePath = (path8) => {
+  if (path8.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
+  return path8.split("/").map(enc).join("/");
 };
 var TOOLS2 = [
   {
@@ -20441,7 +20517,7 @@ async function configureAgents() {
 
 // src/ui/terminalIssues.ts
 var vscode13 = __toESM(require("vscode"));
-var path3 = __toESM(require("path"));
+var path4 = __toESM(require("path"));
 var import_fs2 = require("fs");
 var import_crypto7 = require("crypto");
 
@@ -20831,11 +20907,11 @@ var IssuesPanel = class {
 async function openLocation(file, line, col) {
   const roots = (vscode13.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
   const cleaned = file.replace(/^file:\/\//, "");
-  const candidates = path3.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path3.resolve(r, cleaned));
+  const candidates = path4.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path4.resolve(r, cleaned));
   for (const full of candidates) {
     const inside = roots.some((r) => {
-      const rel = path3.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path3.isAbsolute(rel);
+      const rel = path4.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
     });
     if (!inside) continue;
     if (!await import_fs2.promises.stat(full).then(
@@ -21000,6 +21076,11 @@ var ChatView = class {
     }));
   }
   fullConfirmed = false;
+  output;
+  log(line) {
+    this.output ??= vscode15.window.createOutputChannel("Dev Chat", { log: true });
+    this.output.info(line);
+  }
   async resolveWebviewView(view) {
     await this.attach(view.webview);
     view.onDidDispose(() => this.surfaces.delete(view.webview));
@@ -21031,6 +21112,7 @@ var ChatView = class {
   }
   dispose() {
     this.settingsWatcher.dispose();
+    this.output?.dispose();
     this.abort?.abort();
     this.panel?.dispose();
   }
@@ -21135,10 +21217,10 @@ ${issue.run.output}`
       ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
       ...referenceFolders().filter(isSafePath)
     ];
-    const full = path4.resolve(roots[0] ?? "", file);
+    const full = path5.resolve(roots[0] ?? "", file);
     const inside = roots.some((r) => {
-      const rel = path4.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
+      const rel = path5.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path5.isAbsolute(rel);
     });
     if (inside) await vscode15.window.showTextDocument(vscode15.Uri.file(full), { preview: true });
   }
@@ -21150,12 +21232,21 @@ ${issue.run.output}`
     this.emit({ type: "user", text: text4 });
     const request2 = [...this.history, `User: ${text4}`].join("\n\n").slice(-3e4);
     let answer = "";
+    let errors = "";
+    let heard = () => void 0;
+    const watch = { log: (line) => this.log(line), stderr: (soFar) => void (errors = soFar) };
     const handle = (event) => {
       if (this.abort !== abort) return;
+      heard();
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
-    try {
+    const quiet = () => {
+      if (this.abort !== abort || abort.signal.aborted) return;
+      this.log(`Nothing from ${agent.label} after ${QUIET_MS / 1e3} seconds.`);
+      this.emit({ type: "notice", message: quietMessage(agent.label, errors) });
+    };
+    const run21 = async () => {
       const prompt = buildPrompt(request2, [...await collect(kinds, this.monitor), ...extra], referenceFolders());
       if (agent.kind === "api") {
         const { streamApi: streamApi2 } = await Promise.resolve().then(() => (init_api(), api_exports));
@@ -21188,7 +21279,7 @@ ${issue.run.output}`
           const parser = createParser(def.output);
           const onData = (chunk) => parser.push(chunk).forEach(handle);
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
-          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14);
+          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14, watch);
           parser.end().forEach(handle);
         } else {
           const cli = agent.cli;
@@ -21197,10 +21288,16 @@ ${issue.run.output}`
           const tools = await this.host.tools(cli, mode);
           const args = [...chatArgs(cli, referenceFolders(), mode)];
           args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
-          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env });
+          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env }, watch);
           parser.end().forEach(handle);
         }
       }
+    };
+    try {
+      await watchQuiet(QUIET_MS, quiet, (stopWaiting) => {
+        heard = stopWaiting;
+        return run21();
+      });
       if (this.abort !== abort) return;
       this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });

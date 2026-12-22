@@ -123,3 +123,16 @@ test("tool steps sit between the text before and after them", () => {
     ["msg you", "msg agent md", "step ok", "msg agent md", "files"]
   );
 });
+
+test("a notice about silence goes away when the agent answers or the run ends", () => {
+  const p = page();
+  const notices = () => p.log.children.filter((c) => c.className === "msg notice").length;
+  p.send({ type: "notice", message: "No response yet" });
+  assert.equal(notices(), 1);
+  assert.equal(p.log.children.at(-1)!.textContent, "Working...");
+  p.say("Here.\n");
+  assert.equal(notices(), 0);
+  p.send({ type: "notice", message: "No response yet" });
+  p.send({ type: "done", note: "Stopped." });
+  assert.equal(notices(), 0);
+});

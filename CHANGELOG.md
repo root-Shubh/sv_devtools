@@ -2,6 +2,13 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Dev Chat no longer just sits on "Working...".** After 30 seconds with nothing to show it says so, with what to try and anything the agent reported. The command, exit code and errors are logged under **Output > Dev Chat** (not the request).
+- **Stop** ends everything the agent started. On Windows the program doing the work could be left running.
+
 ## [1.0.2] - 2026-12-22
 
 ### Added

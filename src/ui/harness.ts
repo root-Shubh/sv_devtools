@@ -18,6 +18,7 @@ import {
 import { AgentEvent, createParser } from "../ai/events";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
+import { QUIET_MS, quietMessage, watchQuiet } from "../ai/quiet";
 import { Issue, TerminalMonitor, Run, Session } from "../terminal/monitor";
 import { analyse } from "../terminal/analyse";
 import { Connections } from "./connections";
@@ -216,6 +217,12 @@ class ChatView implements vscode.WebviewViewProvider {
   }
 
   private fullConfirmed = false;
+  private output: vscode.LogOutputChannel | undefined;
+
+  private log(line: string): void {
+    this.output ??= vscode.window.createOutputChannel("Dev Chat", { log: true });
+    this.output.info(line);
+  }
 
   async resolveWebviewView(view: vscode.WebviewView): Promise<void> {
     await this.attach(view.webview);
@@ -252,6 +259,7 @@ class ChatView implements vscode.WebviewViewProvider {
 
   dispose(): void {
     this.settingsWatcher.dispose();
+    this.output?.dispose();
     this.abort?.abort();
     this.panel?.dispose();
   }
@@ -387,12 +395,21 @@ class ChatView implements vscode.WebviewViewProvider {
     this.emit({ type: "user", text });
     const request = [...this.history, `User: ${text}`].join("\n\n").slice(-30000);
     let answer = "";
+    let errors = "";
+    let heard: () => void = () => undefined;
+    const watch = { log: (line: string) => this.log(line), stderr: (soFar: string) => void (errors = soFar) };
     const handle = (event: AgentEvent) => {
       if (this.abort !== abort) return;
+      heard();
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
-    try {
+    const quiet = () => {
+      if (this.abort !== abort || abort.signal.aborted) return;
+      this.log(`Nothing from ${agent.label} after ${QUIET_MS / 1000} seconds.`);
+      this.emit({ type: "notice", message: quietMessage(agent.label, errors) });
+    };
+    const run = async () => {
       const prompt = buildPrompt(request, [...(await collect(kinds, this.monitor)), ...extra], referenceFolders());
       if (agent.kind === "api") {
         const { streamApi } = await import("../ai/api");
@@ -425,7 +442,7 @@ class ChatView implements vscode.WebviewViewProvider {
           const parser = createParser(def.output);
           const onData = (chunk: string) => parser.push(chunk).forEach(handle);
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
-          await runCli(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env);
+          await runCli(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env, watch);
           parser.end().forEach(handle);
         } else {
           const cli = agent.cli as CliId;
@@ -435,10 +452,16 @@ class ChatView implements vscode.WebviewViewProvider {
           const args = [...chatArgs(cli, referenceFolders(), mode)];
           // Codex reads the prompt from "-", which has to stay last.
           args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
-          await runCli(command, args, cwd, prompt, onData, abort.signal, { ...env, ...tools.env });
+          await runCli(command, args, cwd, prompt, onData, abort.signal, { ...env, ...tools.env }, watch);
           parser.end().forEach(handle);
         }
       }
+    };
+    try {
+      await watchQuiet(QUIET_MS, quiet, (stopWaiting) => {
+        heard = stopWaiting;
+        return run();
+      });
       if (this.abort !== abort) return;
       this.history.push(`User: ${text}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
