@@ -25,7 +25,8 @@ Smart detection, Magic decode and recipes run on your machine and make no networ
 
 ## Dev Flow and Secret Guard
 
-- **Network:** Dev Flow talks to GitHub (`api.github.com`) and your Jira site only when you open the Dev Flow view, press a flow action, or have enabled the status bar (`devtool.flow.statusBar`, off by default; it then polls every `devtool.flow.pollSeconds`, paused when the window is unfocused). It uses the GitHub and Jira tokens already in VS Code secret storage and sends them only to those services.
+- **Network:** Dev Flow talks to GitHub (`api.github.com`) or GitLab (`devtool.gitlab.url`, default `https://gitlab.com`), and to your Jira site, only when you open the Dev Flow view, press a flow action, or have enabled the status bar (`devtool.flow.statusBar`, off by default; it then polls every `devtool.flow.pollSeconds`, paused when the window is unfocused). It uses the GitHub, GitLab and Jira tokens already in VS Code secret storage and sends each only to its own service. The GitLab token goes only to the server in `devtool.gitlab.url`, never to another host named by a repository.
+- **Verbose chat:** when you turn **Verbose** on, the request and the agent's raw reply are also written to **Output > Dev Chat**, which VS Code keeps in its log files.
 - **Git:** it runs `git` in your workspace (status, diff, log, fetch). Push happens only when you confirm *Open PR*, and never for protected branches.
 - **Secret Guard** scans locally. It makes no network request, never prints a full secret (findings are masked) and stores nothing except the optional `.devtool/secret-allow.json` that you create.
 ## The API Client
