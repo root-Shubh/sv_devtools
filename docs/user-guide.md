@@ -8,17 +8,17 @@ This guide describes every Dev Tool feature. For installation and development se
 - **Search:** click the search icon in the Tools view title, or press **Ctrl+Alt+D** (Cmd+Alt+D on macOS). Type words from a tool's name, purpose or category.
 - **Favourites:** hover a tool and click the star to pin it. Favourites appear at the top of the view.
 - **Recently used:** the last five tools you opened appear under **Recently Used**.
-- **Command palette:** every feature is also a command starting with *Dev Tool:*.
+- **Command palette:** every feature is also a command starting with _Dev Tool:_.
 
 ### Keyboard shortcuts
 
-| Action | Windows / Linux | macOS |
-|---|---|---|
-| Search tools | Ctrl+Alt+D | Cmd+Alt+D |
-| Regex Playground | Ctrl+Alt+R | Cmd+Alt+R |
-| JSON Formatter | Ctrl+Alt+J | Cmd+Alt+J |
-| Text Diff | Ctrl+Alt+T | Cmd+Alt+T |
-| Smart Paste (detect the clipboard) | Ctrl+Alt+M | Cmd+Alt+M |
+| Action                             | Windows / Linux | macOS     |
+| ---------------------------------- | --------------- | --------- |
+| Search tools                       | Ctrl+Alt+D      | Cmd+Alt+D |
+| Regex Playground                   | Ctrl+Alt+R      | Cmd+Alt+R |
+| JSON Formatter                     | Ctrl+Alt+J      | Cmd+Alt+J |
+| Text Diff                          | Ctrl+Alt+T      | Cmd+Alt+T |
+| Smart Paste (detect the clipboard) | Ctrl+Alt+M      | Cmd+Alt+M |
 
 ### Right-click actions
 
@@ -45,36 +45,80 @@ Results that are also useful as text are copied to the clipboard (generators, UU
 
 Needs VS Code 1.93 or later.
 
-- **Chat:** pick an agent (Claude Code, Codex, Copilot or API model) and a mode: *Read only*, *Auto edit* or *Full access*. Attach terminal output, Problems, your selection or the Git diff. **Pop out** opens it in its own window.
+- **Chat:** pick an agent (Claude Code, Codex, Copilot, API model, or one you added) and a mode: _Read only_, _Auto edit_ or _Full access_. Attach terminal output, Problems, your selection or the Git diff. **Pop out** opens it in its own window. The mode applies to the built-in agents; a custom agent runs exactly the command you defined. See [Setting up chat agents](#setting-up-chat-agents).
 - **Terminal:** opens the CLI's own interactive session.
-- **Terminal Issues:** errors and warnings from your commands. **Ctrl+Alt+F** fixes the latest with your agent.
-- **Connections:** saved SSH hosts and databases, plus **Set Service Token** for GitHub, GitLab and Jira. CLI agents use them through a local tool server.
+- **Terminal Issues:** errors and warnings from your commands, in one section for each open terminal. See [Terminal Issues](#terminal-issues). **Ctrl+Alt+F** fixes the latest with your agent in its terminal.
+- **Connections:** saved SSH hosts and databases, plus **Set Service Token** for GitHub, GitLab and Jira. CLI agents use them through a local tool server. See [Connections](#connections).
 - **Code Map:** **Dev Tool: Open Code Map** shows what each file imports and what imports it.
 - **Toolbox:** **Ctrl+Alt+W** opens the searchable panel that holds most of the tools below. See [Toolbox](#toolbox).
 
+### Setting up chat agents
+
+Not everyone installs their tools the same way, so nothing about them is assumed. Dev Tool finds an agent from the location in Settings, then your PATH, then the usual install folders (such as `~/.local/bin`, Homebrew and npm global folders). If the chat says an agent was **not found**, press **Set up** in the chat, or run **Dev Tool: Set Up Chat Agents**. For each agent you can locate the program, add extra arguments, and test it.
+
+| Setting                                             | What it does                                                                                                      |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `devtool.ai.claudePath`, `codexPath`, `copilotPath` | Where the program is. Empty searches for it.                                                                      |
+| `devtool.ai.claudeArgs`, `codexArgs`, `copilotArgs` | Extra arguments added to every run, one entry each (for example `["--model", "sonnet"]`).                         |
+| `devtool.ai.cwd`                                    | The folder agents run in. Empty uses the first open folder. Supports `~`, `${workspaceFolder}` and `${env:NAME}`. |
+| `devtool.ai.env`                                    | Environment variables for every agent (a config folder, a proxy).                                                 |
+| `devtool.ai.customAgents`                           | Your own agents, below.                                                                                           |
+
+**Your own agent** is any command that reads a request and prints an answer. Add one with **Set Up Chat Agents > Add your own agent**, or in settings:
+
+```json
+"devtool.ai.customAgents": [
+  {
+    "id": "aider",
+    "label": "Aider",
+    "command": "aider",
+    "args": ["--message-file", "{promptFile}"],
+    "prompt": "file",
+    "output": "text"
+  }
+]
+```
+
+- `prompt`: `"stdin"` (default) sends the request on standard input. `"file"` saves it to a file and replaces `{promptFile}` in `args` with its path. The request is never put on the command line itself.
+- `output`: `"text"` (default) shows what the program prints. `"claude"` and `"codex"` read those tools' JSON streams, so steps and touched files show up.
+- `terminalArgs` (optional) are the arguments of the **Terminal** button. `cwd` and `env` (optional) apply to this agent only. `{workspace}` in `args` is the working folder.
+- Custom agents do not get the shared tool server (code search, connections, GitHub and so on).
+
+These settings can only be set in your user settings, not in a workspace, because they decide which programs run.
+
+## Terminal Issues
+
+Terminal Issues records errors and warnings from commands run in your terminals. This needs shell integration, which VS Code turns on by default. Each open terminal is a section of its own (agent terminals are left out), with the commands that had problems and their errors under it. Closing a terminal removes its section.
+
+- **Clear** (the button on the view, or on a terminal) removes the _issues_. The terminal stays listed, and a command that is still running keeps its place and shows only what it prints next.
+- **Select an error** to open the **Terminal Issues** page. It shows what kind of error it is and its code, the message, the file and line (click to open it), the call chain from where the program started to where it failed (your own code highlighted, library frames folded), where in the command's output the problems are, the lines around it, and likely causes and things to try. The hints are patterns on your computer; nothing is sent anywhere.
+- **Fix with Dev Chat** opens the chat with your default agent and sends the error, its analysis and the command output. By default the agent explains the cause and the fix and changes nothing (_Read only_). Set `devtool.terminal.fixMode` to `auto` to let it edit project files (_Auto edit_); **Review changes** then appears afterwards. It never uses _Full access_. A custom agent runs your own command, so this setting does not limit it.
+- **Copy details** puts the analysis on the clipboard. Secrets in the output are masked.
+
 ## Toolbox
 
-The Toolbox is one panel for the text tools: a tool list on the left, your input in the middle, and a result view made for each kind of tool. It follows your VS Code theme (dark, light and high contrast) and respects the *reduce motion* setting.
+The Toolbox is one panel for the text tools: a tool list on the left, your input in the middle, and a result view made for each kind of tool. It follows your VS Code theme (dark, light and high contrast) and respects the _reduce motion_ setting.
 
-- **Find a tool:** press **Ctrl+K** (or **/** when you are not typing in a box) to open the command bar. Type a few letters in any order, such as `b64` or `jf`. **Up** and **Down** move, **Enter** opens, **Ctrl+Enter** adds or removes a favourite, **Esc** closes. With nothing typed it lists your favourites, then your recent tools, then everything. If another shortcut takes **Ctrl+K** first, use **/** or the *Find a tool* button.
-- **Favourites and recent tools:** the star next to the tool name adds a favourite. Favourites sit at the top of the tool list. Both lists are remembered between sessions. *Dev Tool: Clear Favourites and Recently Used* resets them.
-- **JSON format and JSON validate:** a tree you can fold and unfold, with a *Raw* switch for the plain text. Choose 2 spaces, 4 spaces or tabs. When the JSON is invalid, the result shows the line and column with the lines around it. Arrays with many items show 100 at a time.
-- **JWT decode:** header and payload in separate cards, an expiry chip (*Not expired*, *Expired*, *Not yet valid* or *No expiry claim*) and the issue, not-before and expiry times with how long ago or ahead they are. The Toolbox never verifies the signature, so it always says *Signature not verified* (or *Unsigned token* for `alg: none`). To check an HS256, HS384 or HS512 signature, use the JWT Decoder command and choose *Verify with a secret (HMAC)*. *Not expired* only means the clock check passed.
-- **Text diff:** the two texts side by side with changed lines paired, line numbers, and long unchanged stretches folded. *Ignore whitespace* and *Ignore case* are switches above the inputs. For large files use the diff editor.
+- **Find a tool:** press **Ctrl+K** (or **/** when you are not typing in a box) to open the command bar. Type a few letters in any order, such as `b64` or `jf`. **Up** and **Down** move, **Enter** opens, **Ctrl+Enter** adds or removes a favourite, **Esc** closes. With nothing typed it lists your favourites, then your recent tools, then everything. If another shortcut takes **Ctrl+K** first, use **/** or the _Find a tool_ button.
+- **Favourites and recent tools:** the star next to the tool name adds a favourite. Favourites sit at the top of the tool list. Both lists are remembered between sessions. _Dev Tool: Clear Favourites and Recently Used_ resets them.
+- **JSON format and JSON validate:** a tree you can fold and unfold, with a _Raw_ switch for the plain text. Choose 2 spaces, 4 spaces or tabs. When the JSON is invalid, the result shows the line and column with the lines around it. Arrays with many items show 100 at a time.
+- **JWT decode:** header and payload in separate cards, an expiry chip (_Not expired_, _Expired_, _Not yet valid_ or _No expiry claim_) and the issue, not-before and expiry times with how long ago or ahead they are. The Toolbox never verifies the signature, so it always says _Signature not verified_ (or _Unsigned token_ for `alg: none`). To check an HS256, HS384 or HS512 signature, use the JWT Decoder command and choose _Verify with a secret (HMAC)_. _Not expired_ only means the clock check passed.
+- **Text diff:** the two texts side by side with changed lines paired, line numbers, and long unchanged stretches folded. _Ignore whitespace_ and _Ignore case_ are switches above the inputs. For large files use the diff editor.
 - **JSON compare:** a table of every change with its path, the value before and the value after.
 - **Timestamp converter:** seconds and milliseconds, ISO 8601, the weekday, how long ago or ahead it is, and the time in this machine's zone, UTC, New York, London, Kolkata and Tokyo. Each value has a copy button.
 - **SHA-256, SHA-512, MD5, Base64 and URL tools:** the result as copy chips: hex, upper case and Base64 for hashes; standard and URL-safe for Base64; component and whole-URL for URL encoding.
-- **Every other tool** uses the same two panes: input on the left, result on the right, with *Copy*, *Replace* and *Use result as input*.
+- **Every other tool** uses the same two panes: input on the left, result on the right, with _Copy_, _Replace_ and _Use result as input_.
 - **Status bar:** the bottom of the panel shows whether the last run worked, how long it took, and the input and output sizes.
 
 ### Magic: smart detection and recipes
 
-- **Detected rows:** paste or type more than a few characters into the command bar (**Ctrl+K**) and the top rows read *Detected: ...* with the tool that fits and how sure the guess is. It recognises JSON, JWT, Base64 (also double encoded) and base64url, URL and percent encoding, query strings, hex, Unix time, ISO dates, UUID and ULID, cron, CSS colours, SQL, XML and HTML, CSV, simple YAML, cURL commands, semantic versions, IPv4, IPv6 and CIDR, email lists and regex literals. **Enter** opens the best match with your text already in the input. Pasted lines are kept whole. Pasting into the input box shows a *Looks like ...* strip with a button when the text fits another tool.
-- **Magic decode:** peels layers of encoding one step at a time (Base64, URL, hex, HTML entities, Unicode escapes, JSON strings and JWT payloads), up to 5 steps. Every step is shown with the transform used, such as *Base64 decode > URL decode > JSON*, and an *Open in* button hands that step to the matching tool. It stops when the next step would give binary data, when a result repeats, or when nothing is left to decode.
-- **Smart Paste:** *Dev Tool: Smart Paste (Detect Clipboard)* (**Ctrl+Alt+M**) reads the clipboard once, detects it and opens the Toolbox on the best tool with the text filled in. The clipboard is read only when you run this command. The setting `devtool.magic.watchClipboard` (off by default) makes the open Toolbox check the clipboard whenever you switch to it and offer a *Use clipboard* button. Nothing leaves your machine.
-- **Recipes:** open *Recipe builder* in the Toolbox. A recipe is a list of tools run top to bottom, each feeding the next. Add steps, move them up and down, switch a step off, and open a step's *Output* to see what it produced. If a step fails the chain stops, that step is marked *Failed* with the message and the later steps show *Not run*. *Save*, *Rename* and *Delete* manage your recipes (up to 50, 20 steps each). *Export* copies a recipe as JSON text and *Import* reads it back; recipes that name an unknown tool are refused. Five recipes come built in: *Decode JWT payload*, *URL-decoded JSON pretty*, *Base64 JSON to TypeScript types*, *Epoch to ISO* and *Query string to JSON*.
-- **Run Recipe:** *Dev Tool: Run Recipe on Selection or Clipboard* lets you pick a recipe and runs it on the editor selection, or on the clipboard when nothing is selected. The result opens in a new document, is copied, or replaces the selection after you confirm. The status bar of the Toolbox shows the steps and the time of the whole chain.
+- **Detected rows:** paste or type more than a few characters into the command bar (**Ctrl+K**) and the top rows read _Detected: ..._ with the tool that fits and how sure the guess is. It recognises JSON, JWT, Base64 (also double encoded) and base64url, URL and percent encoding, query strings, hex, Unix time, ISO dates, UUID and ULID, cron, CSS colours, SQL, XML and HTML, CSV, simple YAML, cURL commands, semantic versions, IPv4, IPv6 and CIDR, email lists and regex literals. **Enter** opens the best match with your text already in the input. Pasted lines are kept whole. Pasting into the input box shows a _Looks like ..._ strip with a button when the text fits another tool.
+- **Magic decode:** peels layers of encoding one step at a time (Base64, URL, hex, HTML entities, Unicode escapes, JSON strings and JWT payloads), up to 5 steps. Every step is shown with the transform used, such as _Base64 decode > URL decode > JSON_, and an _Open in_ button hands that step to the matching tool. It stops when the next step would give binary data, when a result repeats, or when nothing is left to decode.
+- **Smart Paste:** _Dev Tool: Smart Paste (Detect Clipboard)_ (**Ctrl+Alt+M**) reads the clipboard once, detects it and opens the Toolbox on the best tool with the text filled in. The clipboard is read only when you run this command. The setting `devtool.magic.watchClipboard` (off by default) makes the open Toolbox check the clipboard whenever you switch to it and offer a _Use clipboard_ button. Nothing leaves your machine.
+- **Recipes:** open _Recipe builder_ in the Toolbox. A recipe is a list of tools run top to bottom, each feeding the next. Add steps, move them up and down, switch a step off, and open a step's _Output_ to see what it produced. If a step fails the chain stops, that step is marked _Failed_ with the message and the later steps show _Not run_. _Save_, _Rename_ and _Delete_ manage your recipes (up to 50, 20 steps each). _Export_ copies a recipe as JSON text and _Import_ reads it back; recipes that name an unknown tool are refused. Five recipes come built in: _Decode JWT payload_, _URL-decoded JSON pretty_, _Base64 JSON to TypeScript types_, _Epoch to ISO_ and _Query string to JSON_.
+- **Run Recipe:** _Dev Tool: Run Recipe on Selection or Clipboard_ lets you pick a recipe and runs it on the editor selection, or on the clipboard when nothing is selected. The result opens in a new document, is copied, or replaces the selection after you confirm. The status bar of the Toolbox shows the steps and the time of the whole chain.
 - **New small tools:** JWT payload, Query string to JSON, Epoch to ISO date, UUID and ULID inspector, Colour converter, YAML to JSON (maps, lists and plain values only), cURL command reader, Semantic version, IP address and CIDR, and Email list cleaner.
+
 ## Decoding images and files
 
 **Base64 decode** shows text as before. When the bytes are a file (PNG, JPEG, GIF, WebP, BMP, ICO, PDF, ZIP, gzip, WAV, MP3, MP4) or are not text at all, it shows the type, the size and a hex dump, previews images, and offers **Save as file** and, for images, **Pick colours from it**. Data URIs such as `data:image/png;base64,...` work too. Nothing is opened or run.
@@ -83,13 +127,27 @@ The Toolbox is one panel for the text tools: a tool list on the left, your input
 
 Run **Dev Tool: Manage Connections** (the plug button on the Connections view). The page lists SSH servers, databases and the GitHub, GitLab and Jira tokens as cards. **Add connection** opens one form with every field; **Edit** reuses it. Leave a password or token empty to keep the saved one. **Delete** and **Remove token** ask first. Saved secrets are never shown again and are never sent to the page.
 
+### Requirements
+
+Connections start programs that are already on your computer: an SSH client (`ssh`) and, for databases, `psql`, `mysql` or `sqlite3`. The **Requirements** section at the top of the page shows which are found and which your saved connections need. If one is missing the page says how to install it, the form warns you before you save, and Dev Tool reminds you once when VS Code starts. Install steps for each system are in the [README](../README.md#connection-requirements).
+
+If a program is somewhere Dev Tool does not look, press **Locate...** on its card, or set it:
+
+| Setting                                                                 | What it does                                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `devtool.ssh.path`                                                      | The `ssh` program. Empty searches the PATH and places such as the Windows OpenSSH folder and Git for Windows. |
+| `devtool.db.psqlPath`, `devtool.db.mysqlPath`, `devtool.db.sqlite3Path` | The database clients.                                                                                         |
+| `devtool.ssh.command`                                                   | Connect with another SSH client, such as PuTTY.                                                               |
+
+`devtool.ssh.command` is a template with the placeholders `{target}` (`user@host`), `{host}`, `{user}`, `{port}` and `{key}`. Text in square brackets is left out when a value inside it is empty. For example `plink -ssh [-P {port}] [-i {key}] {target}`. The agents' `ssh_run` tool still uses OpenSSH, so it needs `ssh` even when you connect with another client.
+
 ## Cron
 
 Open **Cron** in the Toolbox. Choose a common schedule or set each field (**Every**, **Every N**, **From a range**, **Chosen**), or paste an expression into the box at the top to fill the controls. The result explains it and lists the next five run times in local time. Rules the controls cannot show, such as `1-10/2`, stay as typed.
 
 ## Color and Data Lab
 
-Open these from the Toolbox tool list (groups *Color*, *Data* and *Convert*) or with **Ctrl+K**. Everything runs inside the extension: nothing is sent anywhere and no extra package is installed.
+Open these from the Toolbox tool list (groups _Color_, _Data_ and _Convert_) or with **Ctrl+K**. Everything runs inside the extension: nothing is sent anywhere and no extra package is installed.
 
 ### Color tool
 
@@ -99,7 +157,7 @@ Pick the colour instead of typing it:
 - **Gradient:** saturation and brightness in a square, with a hue slider.
 - **Image:** choose an image, paste a screenshot with **Ctrl+V** or hold **Shift** and drop a file, then click a pixel. A magnifier shows the pixels under the dropper.
 
-The wheel and the gradient work from the keyboard with the arrow keys (**Shift** for bigger steps). The opacity slider adds alpha. The **Colour** and **Background** buttons choose which of the two you are picking. To enter an exact value, paste it into the field next to the swatch: hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own. Each verdict shows an icon and words (*AA text: pass*, *AAA text: fail*, *AA large text*, *UI parts*), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
+The wheel and the gradient work from the keyboard with the arrow keys (**Shift** for bigger steps). The opacity slider adds alpha. The **Colour** and **Background** buttons choose which of the two you are picking. To enter an exact value, paste it into the field next to the swatch: hex (`#1f6feb`, `#fff`, `#1f6feb80`), `rgb()`, `hsl()`, `hsv()`, `oklch()`, `oklab()` or a CSS name. The view shows the swatch, the nearest named colour, every conversion as a copy chip, and WCAG 2 contrast against white, a dark editor background and an optional background of your own. Each verdict shows an icon and words (_AA text: pass_, _AAA text: fail_, _AA large text_, _UI parts_), never colour alone. It also shows white and black text on your colour, an 11-step tints and shades ramp (click a step to copy it) and your colour as seen with protanopia, deuteranopia, tritanopia and monochrome vision (Machado, Oliveira and Fernandes 2009, full severity).
 
 ### Palette lab
 
@@ -107,9 +165,9 @@ Paste colours, one per line or comma separated (CSS variables such as `--brand: 
 
 - **Categorical** palettes are checked for: lightness band (OKLCH L 0.43 to 0.78 light, 0.48 to 0.70 dark), chroma floor (C at least 0.10), protan and deutan separation between neighbours (Delta E in OKLab x100, at least 8; 6 to 8 only with labels), tritan separation (reported), a normal-vision floor (neighbours at least 15) and contrast against the surface (3:1; a warning means the marks need labels or a table).
 - **Sequential** ramps need monotone lightness, visible steps (at least 0.06 apart) and one hue. **Diverging** palettes need an odd number of colours, a neutral middle, arms that step evenly toward it and two distinct end hues.
-- The table shows *Pass*, *Warn*, *Fail* or *Info* with an icon for each check and names the worst pair.
+- The table shows _Pass_, _Warn_, _Fail_ or _Info_ with an icon for each check and names the worst pair.
 - **Pairwise Delta E** is a heat table for normal, protan, deutan and tritan vision. Cells under the limit are marked with `!` and a dashed outline; neighbours are outlined.
-- **Suggest fix** moves lightness and chroma (hue is kept; greys are given a hue) until the checks pass, or says it could not. *Use suggested colours* puts the result in the input.
+- **Suggest fix** moves lightness and chroma (hue is kept; greys are given a hue) until the checks pass, or says it could not. _Use suggested colours_ puts the result in the input.
 - **Export** as CSS variables, JSON, TypeScript, Android `colors.xml` or a Swift `Color` extension.
 
 ### Token contrast pairs
@@ -118,7 +176,7 @@ Paste design tokens, one per line (`--text: #111111`). Tokens whose names say te
 
 ### Data converter
 
-*Data converter* converts between JSON, YAML, TOML, XML, CSV and NDJSON (choose *From* and *To*, or leave *From* on Auto). There are also one-click tools such as *JSON to YAML* and *XML to JSON*.
+_Data converter_ converts between JSON, YAML, TOML, XML, CSV and NDJSON (choose _From_ and _To_, or leave _From_ on Auto). There are also one-click tools such as _JSON to YAML_ and _XML to JSON_.
 
 - **YAML** support is a documented subset: comments, block maps and sequences, plain, single and double quoted scalars, null, booleans and numbers, flow lists and maps, literal (`|`) and folded (`>`) block scalars with `-` and `+`, and one document. Anchors, aliases, tags, `?` keys, several documents and multi-line quoted strings give a clear error with the line number.
 - **TOML** reads tables, arrays of tables, inline tables, multi-line strings and dates (kept as text). TOML has no null, and it writes plain values before tables, so a JSON object's keys may be reordered on the way out.
@@ -128,11 +186,11 @@ Paste design tokens, one per line (`--text: #111111`). Tokens whose names say te
 
 ### JSON to types
 
-*JSON to types* writes TypeScript, Go structs, Rust (serde), Python dataclasses and TypedDicts, C#, Kotlin data classes, Swift Codable, Zod schemas and JSON Schema (draft 2020-12). Array items are merged: a key missing from some items becomes optional, `null` makes a type nullable, a mix of whole numbers and decimals becomes a decimal. Date, date-time and UUID strings get matching types, and a small repeated set of words (such as `open` and `done`) becomes an enum.
+_JSON to types_ writes TypeScript, Go structs, Rust (serde), Python dataclasses and TypedDicts, C#, Kotlin data classes, Swift Codable, Zod schemas and JSON Schema (draft 2020-12). Array items are merged: a key missing from some items becomes optional, `null` makes a type nullable, a mix of whole numbers and decimals becomes a decimal. Date, date-time and UUID strings get matching types, and a small repeated set of words (such as `open` and `done`) becomes an enum.
 
 ### Table viewer
 
-Paste a JSON array of objects (or an object holding one), NDJSON, CSV or a YAML list. The table sorts when you click a column heading, filters across all columns or one, and has column widths you can drag (or change with the left and right arrow keys on the handle). Each column has a type badge. *Column statistics* lists distinct values, nulls, min and max, and a small ten-bar histogram for numbers with the extremes labelled. *Copy CSV*, *Copy JSON* and *Copy Markdown* copy the rows as currently sorted and filtered. At most 5,000 rows are shown; a note says when the input had more (statistics still use every row).
+Paste a JSON array of objects (or an object holding one), NDJSON, CSV or a YAML list. The table sorts when you click a column heading, filters across all columns or one, and has column widths you can drag (or change with the left and right arrow keys on the handle). Each column has a type badge. _Column statistics_ lists distinct values, nulls, min and max, and a small ten-bar histogram for numbers with the extremes labelled. _Copy CSV_, _Copy JSON_ and _Copy Markdown_ copy the rows as currently sorted and filtered. At most 5,000 rows are shown; a note says when the input had more (statistics still use every row).
 
 ## Text & Diff
 
@@ -140,7 +198,7 @@ Paste a JSON array of objects (or an object holding one), NDJSON, CSV or a YAML 
 
 Opens two empty editors side by side in VS Code's diff view. Paste or type into either side.
 
-- **Diff summary** (command palette): counts added, removed and unchanged lines. You can choose *ignore whitespace* and/or *ignore case* first.
+- **Diff summary** (command palette): counts added, removed and unchanged lines. You can choose _ignore whitespace_ and/or _ignore case_ first.
 - **Copy Differences**: copies only the changed lines, prefixed with `+` (added) and `-` (removed).
 - **Swap Diff Sides** and **Clear Diff Inputs**: swap the two sides or empty both.
 
@@ -196,7 +254,7 @@ Run **JSON Format / Minify / Validate** (or Ctrl+Alt+J) and pick an action:
 
 - **Format:** pretty-prints with two-space indentation.
 - **Minify:** removes all whitespace.
-- **Validate:** reports *Valid JSON*, or the line and column of the first syntax error.
+- **Validate:** reports _Valid JSON_, or the line and column of the first syntax error.
 
 ### JSON to TypeScript
 
@@ -239,11 +297,11 @@ The result lists each change with its path, for example `+ $.user.roles[1]`, `- 
 - **UUID v4:** 1 to 100 UUIDs, lowercase or uppercase, with or without dashes. Copied to the clipboard.
 - **Hashes:** MD5, SHA-1, SHA-256 or SHA-512 of the selection, or all four at once. Output is hex over UTF-8 text.
 - **Generators** (one menu):
-  - *Random string*: length and character set (letters and digits, letters, digits, or hex).
-  - *Password*: length and character types. At least one character of each chosen type is guaranteed.
-  - *Lorem Ipsum*: a number of words.
-  - *Sample JSON*: field spec such as `id:int, name:string, active:bool, created:date`. Types: `int`, `float`, `string`, `bool`, `date`, `uuid`.
-  - *SQL INSERT from JSON*: uses the selected JSON array (or asks for one) and a table name. Strings are quoted and escaped, `null` becomes `NULL`, booleans become `TRUE`/`FALSE`.
+  - _Random string_: length and character set (letters and digits, letters, digits, or hex).
+  - _Password_: length and character types. At least one character of each chosen type is guaranteed.
+  - _Lorem Ipsum_: a number of words.
+  - _Sample JSON_: field spec such as `id:int, name:string, active:bool, created:date`. Types: `int`, `float`, `string`, `bool`, `date`, `uuid`.
+  - _SQL INSERT from JSON_: uses the selected JSON array (or asks for one) and a table name. Strings are quoted and escaped, `null` becomes `NULL`, booleans become `TRUE`/`FALSE`.
 
 ## Developer Utilities
 
@@ -255,7 +313,7 @@ Decodes a token from the selection or an input box. The output shows notes, head
 
 Notes flag expired tokens, tokens not yet valid, and tokens with `alg: none`.
 
-To check the signature, choose *Verify with a secret (HMAC)* and type the secret. It works for HS256, HS384 and HS512 only. The secret is used for that one check and is not saved. RSA and ECDSA tokens need their public key, which this tool does not support.
+To check the signature, choose _Verify with a secret (HMAC)_ and type the secret. It works for HS256, HS384 and HS512 only. The secret is used for that one check and is not saved. RSA and ECDSA tokens need their public key, which this tool does not support.
 
 ### Developer Utilities (menu)
 
@@ -273,7 +331,7 @@ To check the signature, choose *Verify with a secret (HMAC)* and type the secret
 
 ## Dev Flow and Secret Guard
 
-Open **Dev Flow** in the Dev Tool side bar (command *Dev Tool: Open Dev Flow*). It needs a GitHub repository with an `origin` remote, a GitHub token and, for tickets, the Jira settings. Save tokens with *Dev Tool: Set Service Token*; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
+Open **Dev Flow** in the Dev Tool side bar (command _Dev Tool: Open Dev Flow_). It needs a GitHub repository with an `origin` remote, a GitHub token and, for tickets, the Jira settings. Save tokens with _Dev Tool: Set Service Token_; the same tokens and `devtool.jira.url` / `devtool.jira.email` are used by the chat tools.
 
 The view shows, for the current branch: the Jira ticket parsed from the branch name (`feature-SVDEV-63` gives SVDEV-63), the pull request with each CI job, its mergeable and review state, commits ahead of and behind `origin/develop`, the last CI run, and the promotion chain `develop > qa > staging > release > master` with how many commits each step still has to promote. State is always shown as an icon plus a word.
 
@@ -288,31 +346,32 @@ There are no merge or promotion buttons: merge and promote on GitHub.
 
 **Status bar:** off by default. Enable `devtool.flow.statusBar` (or open the view) to see the ticket key and PR/CI state, refreshed every `devtool.flow.pollSeconds` (default 60), paused while the window is unfocused, with backoff after errors.
 
-**Secret Guard:** *Dev Tool: Scan Staged Changes for Secrets* and *Scan Working Tree for Secrets* put findings in the Problems panel with the secret masked. Commit and Open PR scan their text and block on high-severity findings; you can override explicitly. To allow a line add `devtool:allow-secret` on it or the line above. To allow more, create `.devtool/secret-allow.json`:
+**Secret Guard:** _Dev Tool: Scan Staged Changes for Secrets_ and _Scan Working Tree for Secrets_ put findings in the Problems panel with the secret masked. Commit and Open PR scan their text and block on high-severity findings; you can override explicitly. To allow a line add `devtool:allow-secret` on it or the line above. To allow more, create `.devtool/secret-allow.json`:
 
 ```json
 { "paths": ["docs/**"], "rules": ["pii-email"], "fingerprints": ["1a2b3c4d"] }
 ```
 
 The fingerprint is shown in each finding. Lines over 20,000 characters and files over 1 MB are skipped.
+
 ## API Client
 
 An HTTP client that runs entirely on your machine. Open it from **Dev Tool: API Client - New Request**, from **API Client** in the Tools view (Developer Utilities), or by running **Import cURL from Clipboard**.
 
-- **Request:** choose the method, type the URL and fill the tabs. *Params* are added to the URL and percent-encoded. *Body* can be raw text, JSON (checked as you type), form-urlencoded, multipart (text fields and files) or a file. *Auth* offers Bearer, Basic and API key (header or query). Ctrl+Enter sends.
+- **Request:** choose the method, type the URL and fill the tabs. _Params_ are added to the URL and percent-encoded. _Body_ can be raw text, JSON (checked as you type), form-urlencoded, multipart (text fields and files) or a file. _Auth_ offers Bearer, Basic and API key (header or query). Ctrl+Enter sends.
 - **Environments and variables:** use `{{name}}` anywhere. Pick an environment (for example dev or staging) at the top of the side list and press **Edit** to manage variables. Mark a variable **Secret** to keep its value in VS Code secret storage, never in settings, history or the collection file. Values can refer to other variables. Write `\{{name}}` for a literal `{{name}}`. Built-ins: `{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`. A missing variable stops the send with a message that lists every missing name.
 - **Before it is sent:** the line under the URL shows the final address with secret values hidden. A warning appears when a secret variable would go over plain http. Nothing is sent until you press Send (or run **Send Request** from a `.http` file).
 - **Settings tab:** timeout, follow redirects (up to 10, and credentials are dropped when a redirect leaves the original site) and **Verify TLS certificates**. Turning verification off is per request, shows a warning banner, and is carried into generated code.
-- **Response:** a status chip with an icon and a word (never colour alone), time and size. Bodies over 5 MB are cut off and marked *Truncated*. Views: JSON tree, formatted or raw JSON, pretty or raw HTML and XML, image preview, hex preview for binary. Tabs show headers, cookies and a timing breakdown (DNS, connect, TLS, wait, download, where available). **Save response** writes the bytes to a file. **Open in Toolbox** opens JSON in the Toolbox JSON view. HTML is always shown as text and never run.
+- **Response:** a status chip with an icon and a word (never colour alone), time and size. Bodies over 5 MB are cut off and marked _Truncated_. Views: JSON tree, formatted or raw JSON, pretty or raw HTML and XML, image preview, hex preview for binary. Tabs show headers, cookies and a timing breakdown (DNS, connect, TLS, wait, download, where available). **Save response** writes the bytes to a file. **Open in Toolbox** opens JSON in the Toolbox JSON view. HTML is always shown as text and never run.
 - **Import and copy:** **Import cURL** reads `-X -H -d --data-raw --data-binary --data-urlencode --json -F -u -k -L -G -I -A -e -b -m`, quotes, `
-Dev Tool stores only your favourites and recently used tools, in VS Code's global state on your machine. It has no settings to configure.
+  Dev Tool stores only your favourites and recently used tools, in VS Code's global state on your machine. It has no settings to configure.
 
 ## Troubleshooting
 
-- **Nothing happens when I click a tool:** open **View → Output** and choose *Dev Tool* or *Extension Host* in the list. Errors appear there.
+- **Nothing happens when I click a tool:** open **View → Output** and choose _Dev Tool_ or _Extension Host_ in the list. Errors appear there.
 - **A shortcut does nothing:** check that another extension does not use the same key (Keyboard Shortcuts editor, search for the key).
 - **Markdown preview is missing:** Dev Tool uses VS Code's built-in Markdown extension. Check that it is enabled.
-...'` strings and line continuations. **Copy code** generates cURL, JavaScript fetch, axios, Python requests, PowerShell Invoke-RestMethod or C# HttpClient. The code contains your resolved values, including secrets, so do not share it.
+  ...'` strings and line continuations. **Copy code** generates cURL, JavaScript fetch, axios, Python requests, PowerShell Invoke-RestMethod or C# HttpClient. The code contains your resolved values, including secrets, so do not share it.
 - **Collections and history:** **Save** stores a request in the side list, in folders. **Export** and **Import** use a JSON file (up to 5 MB, validated). History keeps the last 50 sent requests with status and time but without credentials or response bodies. Literal credentials in a request are not saved; use a secret variable.
 - **.http and .rest files:** requests are separated by `###`. Each has `METHOD url`, header lines, a blank line and a body. `@name = value` defines a file variable, `# comment` lines are ignored, `< ./file` sends a file as the body, and a line starting with `?` or `&` continues the URL. A **Send Request** CodeLens appears above each request, or run **Dev Tool: API Client - Send Request in This File**. If the request uses variables you confirm the resolved address first.
 - **Settings:** `devtool.http.storage` chooses global storage (default) or `.devtool/http/collections.json` in the workspace as readable JSON. `devtool.http.allowMetadataAddresses` (off by default, machine scope) lets requests reach link-local and cloud metadata addresses such as 169.254.169.254.
@@ -323,6 +382,6 @@ Settings are under **Settings → Extensions → Dev Tool** (all start with `dev
 
 ## Troubleshooting
 
-- **Nothing happens when I click a tool:** open **View → Output** and choose *Dev Tool* or *Extension Host* in the list. Errors appear there.
+- **Nothing happens when I click a tool:** open **View → Output** and choose _Dev Tool_ or _Extension Host_ in the list. Errors appear there.
 - **A shortcut does nothing:** check that another extension does not use the same key (Keyboard Shortcuts editor, search for the key).
 - **Markdown preview is missing:** Dev Tool uses VS Code's built-in Markdown extension. Check that it is enabled.
