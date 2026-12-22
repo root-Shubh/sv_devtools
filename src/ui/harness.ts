@@ -3,18 +3,43 @@
 import * as vscode from "vscode";
 import { randomBytes } from "crypto";
 import { promises as fs } from "fs";
-import { AgentId, AGENT_LABELS, CliId, Mode, chatArgs, isSafePath, terminalCommand } from "../ai/agents";
+import {
+  AgentId,
+  CliId,
+  Mode,
+  chatArgs,
+  fillArgs,
+  fixMode,
+  fixRequest,
+  isSafePath,
+  shellCommand,
+  terminalCommand
+} from "../ai/agents";
 import { AgentEvent, createParser } from "../ai/events";
 import * as path from "path";
 import { Attachment, buildPrompt } from "../ai/prompt";
-import { TerminalMonitor, Run } from "../terminal/monitor";
+import { Issue, TerminalMonitor, Run, Session } from "../terminal/monitor";
+import { analyse } from "../terminal/analyse";
 import { Connections } from "./connections";
 import { cachedIndex } from "../index/indexer";
 import { Running, startServer } from "../mcp/server";
 import { mcpArgs, mcpConfigJson } from "../mcp/client";
+import {
+  AgentNotFound,
+  agentById,
+  agentCommand,
+  agentCwd,
+  agentEnv,
+  agents,
+  extraArgs,
+  findAgent
+} from "./agentConfig";
+import { configureAgents } from "./chatSetup";
+import { describe, IssuesPanel } from "./terminalIssues";
+import { toolProgram } from "./programs";
+import { ToolId } from "../mcp/requirements";
 
 const config = () => vscode.workspace.getConfiguration("devtool");
-const executable = (cli: CliId) => config().get<string>(`ai.${cli}Path`, "") || cli;
 const referenceFolders = () => config().get<string[]>("ai.referenceFolders", []);
 const codeIndex = cachedIndex(() => [
   ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
@@ -69,7 +94,7 @@ async function collect(kinds: string[], monitor: TerminalMonitor, editor = vscod
 // Owns the shared tool server and the agents' integrated terminals.
 class AgentHost implements vscode.Disposable {
   private server: Promise<Running> | undefined;
-  private readonly terminals = new Map<CliId, vscode.Terminal>();
+  private readonly terminals = new Map<string, vscode.Terminal>();
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -77,6 +102,10 @@ class AgentHost implements vscode.Disposable {
   ) {}
 
   private storage(...parts: string[]): string {
+    return this.storagePath(...parts);
+  }
+
+  storagePath(...parts: string[]): string {
     return vscode.Uri.joinPath(this.context.globalStorageUri, ...parts).fsPath;
   }
 
@@ -87,7 +116,9 @@ class AgentHost implements vscode.Disposable {
       db: this.connections.db,
       secret: (k) => this.context.secrets.get(k),
       setting: (k) => config().get<string>(k, ""),
-      index: codeIndex
+      index: codeIndex,
+      // A program that is missing throws an error that says how to install it, and the agent relays it.
+      program: (name: ToolId) => toolProgram(name).command
     });
     const { url, token } = await this.server;
     const file = this.storage(`mcp-${cli}.json`);
@@ -98,19 +129,23 @@ class AgentHost implements vscode.Disposable {
   }
 
   // Shows the agent's own terminal. A request is handed to a new one in a file, or typed into an open one.
-  async terminal(agent: AgentId, request?: { typed: string; prompt: string }, fresh = false): Promise<void> {
-    if (agent === "api") {
-      void vscode.window.showInformationMessage("Terminals need a CLI agent: pick Claude Code, Codex or Copilot.");
+  async terminal(agentId: AgentId, request?: { typed: string; prompt: string }, fresh = false): Promise<void> {
+    const agent = agentById(agentId);
+    if (agent.kind === "api") {
+      void vscode.window.showInformationMessage(
+        "Terminals need a CLI agent: pick Claude Code, Codex, Copilot or your own."
+      );
       return;
     }
-    const open = this.terminals.get(agent);
+    const open = this.terminals.get(agent.id);
     if (open && open.exitStatus === undefined && !fresh) {
       open.show();
       // Not submitted: you press Enter after reading it.
       if (request?.typed) open.sendText(request.typed.replace(/\s+/g, " "), false);
       return;
     }
-    const tools = await this.tools(agent, "terminal");
+    const exe = agentCommand(agent);
+    const tools = agent.cli ? await this.tools(agent.cli, "terminal") : { args: [], env: {} };
     let file: { file: string; dir: string } | undefined;
     if (request) {
       const dir = this.storage("context");
@@ -119,11 +154,20 @@ class AgentHost implements vscode.Disposable {
       file = { file: this.storage("context", `request-${Date.now()}.md`), dir };
       await fs.writeFile(file.file, request.prompt, { encoding: "utf8", mode: 0o600 });
     }
-    const command = terminalCommand(agent, executable(agent), tools.args, file);
-    const terminal = vscode.window.createTerminal({ name: `Agent: ${AGENT_LABELS[agent]}`, env: tools.env });
-    this.terminals.set(agent, terminal);
+    const cwd = agentCwd(agent);
+    const command = agent.custom
+      ? shellCommand(exe, fillArgs(agent.custom.terminalArgs ?? [], { promptFile: file?.file, workspace: cwd }))
+      : terminalCommand(agent.cli as CliId, exe, [...tools.args, ...extraArgs(agent)], file);
+    const terminal = vscode.window.createTerminal({
+      name: `Agent: ${agent.label}`,
+      cwd,
+      env: { ...agentEnv(agent), ...tools.env }
+    });
+    this.terminals.set(agent.id, terminal);
     terminal.show();
-    terminal.sendText(command);
+    // PowerShell needs "&" to run a quoted program path.
+    const call = /pwsh|powershell/i.test(vscode.env.shell) && command.startsWith('"') ? `& ${command}` : command;
+    terminal.sendText(call);
   }
 
   dispose(): void {
@@ -147,12 +191,29 @@ class ChatView implements vscode.WebviewViewProvider {
   private transcript: object[] = []; // replayed when another surface opens
   private readonly surfaces = new Set<vscode.Webview>();
   private panel: vscode.WebviewPanel | undefined;
+  private busy = false;
+  private readonly settingsWatcher: vscode.Disposable;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly monitor: TerminalMonitor,
     private readonly host: AgentHost
-  ) {}
+  ) {
+    // Changing a path or adding an agent in Settings updates the list in every open chat.
+    this.settingsWatcher = vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration("devtool.ai")) return;
+      for (const surface of this.surfaces) void surface.postMessage({ type: "agents", agents: this.agentList() });
+    });
+  }
+
+  private agentList() {
+    return agents().map((a) => ({
+      id: a.id,
+      label: a.label,
+      custom: !!a.custom,
+      missing: a.kind !== "api" && !findAgent(a)
+    }));
+  }
 
   private fullConfirmed = false;
 
@@ -190,8 +251,42 @@ class ChatView implements vscode.WebviewViewProvider {
   }
 
   dispose(): void {
+    this.settingsWatcher.dispose();
     this.abort?.abort();
     this.panel?.dispose();
+  }
+
+  // Shows an error in the chat, and offers the set-up when the agent's program is missing.
+  private fail(err: unknown): void {
+    this.emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
+    if (err instanceof AgentNotFound) {
+      void vscode.window
+        .showErrorMessage(`Dev Tool: ${err.message}`, "Set up chat agents")
+        .then((choice) => (choice ? configureAgents() : undefined));
+    }
+  }
+
+  // "Fix with Dev Chat": opens the chat, sends the error with its analysis, and lets the agent work on it.
+  async fixIssue(issue: Issue): Promise<void> {
+    if (this.busy) {
+      const stop = "Stop and fix";
+      const choice = await vscode.window.showWarningMessage(
+        "Dev Chat is still answering. Stop it and fix this error instead?",
+        { modal: true },
+        stop
+      );
+      if (choice !== stop) return;
+    }
+    const analysis = analyse(issue.run.output, issue.finding);
+    const agent = this.context.globalState.get<AgentId>("devtool.ai.agent", "claude");
+    const mode = fixMode(config().get("terminal.fixMode"));
+    const request = fixRequest(mode, describe(issue, analysis));
+    const output: Attachment = {
+      title: `Output of "${issue.run.command}" in ${issue.session.name}`,
+      body: `$ ${issue.run.command}\n${issue.run.output}`
+    };
+    await vscode.commands.executeCommand("devtool.chat.focus");
+    void this.send(agent, mode, request, [], [output]).catch((err) => this.fail(err));
   }
 
   private emit(message: object): void {
@@ -201,14 +296,20 @@ class ChatView implements vscode.WebviewViewProvider {
   }
 
   private async onMessage(webview: vscode.Webview, m: ChatMessage): Promise<void> {
-    const agent = m.agent && m.agent in AGENT_LABELS ? m.agent : "claude";
+    const agent = agentById(m.agent ?? undefined).id;
     try {
       if (m.type === "ready") {
-        await webview.postMessage({ type: "init", agent: this.context.globalState.get("devtool.ai.agent", "claude") });
+        await webview.postMessage({
+          type: "init",
+          agent: agentById(this.context.globalState.get<string>("devtool.ai.agent", "claude")).id,
+          agents: this.agentList()
+        });
         for (const message of this.transcript) await webview.postMessage(message);
         this.surfaces.add(webview);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
+      } else if (m.type === "configure") {
+        await configureAgents();
       } else if (m.type === "popout") {
         await this.popOut();
       } else if (m.type === "stop") {
@@ -233,13 +334,14 @@ class ChatView implements vscode.WebviewViewProvider {
         const prompt = text ? buildPrompt(text, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
         await this.host.terminal(agent, text ? { typed: text, prompt } : undefined);
       } else if (m.type === "send" && m.text) {
-        const mode = m.mode === "full" || m.mode === "auto" ? m.mode : "read";
+        // A custom agent runs the command the person defined, so the mode does not apply to it.
+        const mode = agentById(agent).custom ? "read" : m.mode === "full" || m.mode === "auto" ? m.mode : "read";
         if (mode === "full" && !(await this.confirmFull())) {
           this.emit({ type: "error", message: "Full access was not confirmed. Nothing was sent." });
         } else await this.send(agent, mode, m.text, m.context ?? []);
       }
     } catch (err) {
-      this.emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
+      this.fail(err);
     }
   }
 
@@ -271,9 +373,17 @@ class ChatView implements vscode.WebviewViewProvider {
     if (inside) await vscode.window.showTextDocument(vscode.Uri.file(full), { preview: true });
   }
 
-  private async send(agent: AgentId, mode: Mode, text: string, kinds: string[]): Promise<void> {
+  private async send(
+    agentId: AgentId,
+    mode: Mode,
+    text: string,
+    kinds: string[],
+    extra: Attachment[] = []
+  ): Promise<void> {
+    const agent = agentById(agentId);
     this.abort?.abort();
     const abort = (this.abort = new AbortController());
+    this.busy = true;
     this.emit({ type: "user", text });
     const request = [...this.history, `User: ${text}`].join("\n\n").slice(-30000);
     let answer = "";
@@ -283,8 +393,8 @@ class ChatView implements vscode.WebviewViewProvider {
       this.emit({ type: "event", event });
     };
     try {
-      const prompt = buildPrompt(request, await collect(kinds, this.monitor), referenceFolders());
-      if (agent === "api") {
+      const prompt = buildPrompt(request, [...(await collect(kinds, this.monitor)), ...extra], referenceFolders());
+      if (agent.kind === "api") {
         const { streamApi } = await import("../ai/api");
         const provider = config().get<"anthropic" | "openai">("ai.api.provider", "anthropic");
         const model = config().get<string>("ai.api.model", "");
@@ -298,24 +408,46 @@ class ChatView implements vscode.WebviewViewProvider {
         );
       } else {
         const { runCli } = await import("../ai/runCli");
-        const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        const command = agentCommand(agent);
+        const cwd = agentCwd(agent);
         if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
-        const parser = createParser(agent);
-        const onData = (chunk: string) => parser.push(chunk).forEach(handle);
-        const tools = await this.host.tools(agent, mode);
-        const args = [...chatArgs(agent, referenceFolders(), mode)];
-        // Codex reads the prompt from "-", which has to stay last.
-        args.splice(agent === "codex" ? args.length - 1 : args.length, 0, ...tools.args);
-        await runCli(executable(agent), args, cwd, prompt, onData, abort.signal, tools.env);
-        parser.end().forEach(handle);
+        const env = agentEnv(agent);
+        if (agent.custom) {
+          const def = agent.custom;
+          let promptFile: string | undefined;
+          if (def.prompt === "file") {
+            const dir = this.host.storagePath("context");
+            await fs.rm(dir, { recursive: true, force: true });
+            await fs.mkdir(dir, { recursive: true });
+            promptFile = this.host.storagePath("context", `prompt-${Date.now()}.md`);
+            await fs.writeFile(promptFile, prompt, { encoding: "utf8", mode: 0o600 });
+          }
+          const parser = createParser(def.output);
+          const onData = (chunk: string) => parser.push(chunk).forEach(handle);
+          const args = fillArgs(def.args, { promptFile, workspace: cwd });
+          await runCli(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env);
+          parser.end().forEach(handle);
+        } else {
+          const cli = agent.cli as CliId;
+          const parser = createParser(cli);
+          const onData = (chunk: string) => parser.push(chunk).forEach(handle);
+          const tools = await this.host.tools(cli, mode);
+          const args = [...chatArgs(cli, referenceFolders(), mode)];
+          // Codex reads the prompt from "-", which has to stay last.
+          args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
+          await runCli(command, args, cwd, prompt, onData, abort.signal, { ...env, ...tools.env });
+          parser.end().forEach(handle);
+        }
       }
       if (this.abort !== abort) return;
       this.history.push(`User: ${text}`, `Assistant: ${answer}`);
-      this.emit({ type: "done", review: mode !== "read" && agent !== "api" });
+      this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
       if (this.abort !== abort) return;
       if (abort.signal.aborted) this.emit({ type: "done", note: "Stopped." });
       else throw err;
+    } finally {
+      if (this.abort === abort) this.busy = false;
     }
   }
 }
@@ -325,6 +457,16 @@ export function registerHarness(context: vscode.ExtensionContext): void {
   const connections = new Connections(context);
   const host = new AgentHost(context, connections);
   const chat = new ChatView(context, monitor, host);
+  const issues = new IssuesPanel(context, monitor, (issue) => chat.fixIssue(issue));
+
+  // A tree row, a run or nothing: the issue to act on is the node itself, or the first error of the latest run.
+  const issueFrom = (node?: Issue | Run | Session): Issue | undefined => {
+    if (node && "finding" in node) return node;
+    const run = node && "findings" in node ? node : monitor.latestProblem();
+    const session = run && monitor.all().find((s) => s.runs.includes(run));
+    const finding = run?.findings.find((f) => f.severity === "error") ?? run?.findings[0];
+    return run && session && finding ? { session, run, finding } : undefined;
+  };
 
   const fix = async (run?: Run) => {
     const target = run && "command" in run ? run : monitor.latestProblem();
@@ -347,6 +489,7 @@ export function registerHarness(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     monitor,
     chat,
+    issues,
     host,
     ...connections.register(),
     vscode.commands.registerCommand("devtool.codeMap", async () => (await import("./codeMap")).openCodeMap(codeIndex)),
@@ -364,6 +507,20 @@ export function registerHarness(context: vscode.ExtensionContext): void {
       fix(run).catch((e) => void vscode.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
     ),
     vscode.commands.registerCommand("devtool.terminal.clear", () => monitor.clear()),
+    vscode.commands.registerCommand("devtool.terminal.clearTerminal", (session?: Session) => monitor.clear(session)),
+    vscode.commands.registerCommand("devtool.terminal.open", () => issues.show()),
+    vscode.commands.registerCommand("devtool.terminal.analyse", (issue?: Issue) => issues.show(issueFrom(issue))),
+    vscode.commands.registerCommand("devtool.terminal.fixWithChat", (node?: Issue | Run) => {
+      const issue = issueFrom(node);
+      if (!issue) {
+        void vscode.window.showInformationMessage("No terminal error captured yet.");
+        return;
+      }
+      return chat
+        .fixIssue(issue)
+        .catch((e) => void vscode.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`));
+    }),
+    vscode.commands.registerCommand("devtool.ai.configure", () => configureAgents()),
     vscode.commands.registerCommand("devtool.ai.setApiKey", async () => {
       const provider = await vscode.window.showQuickPick(["anthropic", "openai"], { title: "API provider" });
       if (!provider) return;

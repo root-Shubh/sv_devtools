@@ -26,6 +26,9 @@ export function buildChatHtml(nonce: string): string {
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
   .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
+    border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
+  #notice[hidden] { display:none; }
   .empty { margin:16px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
   .empty h2 { margin:0 0 6px; font-size:1.25em; font-weight:600; color:var(--vscode-foreground); }
   header { border-bottom:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
@@ -76,10 +79,12 @@ export function buildChatHtml(nonce: string): string {
     <option value="auto">Auto edit</option>
     <option value="full">Full access</option>
   </select>
+  <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
+<div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-setup">Set up</button></div>
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
@@ -208,19 +213,42 @@ export function buildChatHtml(nonce: string): string {
   $("send").onclick = send;
   $("stop").onclick = () => vscode.postMessage({ type: "stop" });
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
+  $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
   $("popout").onclick = () => vscode.postMessage({ type: "popout" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
     input.value = "";
   };
-  agent.onchange = () => vscode.postMessage({ type: "agent", agent: agent.value });
+  // The list comes from the extension: the built-in agents plus any the person defined in Settings.
+  let agentList = [];
+  function showAgents(list, selected) {
+    agentList = list;
+    const current = selected || agent.value;
+    agent.textContent = "";
+    list.forEach((a) => {
+      const o = make("option", "", a.label + (a.missing ? " (not found)" : ""));
+      o.value = a.id;
+      agent.appendChild(o);
+    });
+    if (list.some((a) => a.id === current)) agent.value = current;
+    updateAgent();
+  }
+  function updateAgent() {
+    const a = agentList.find((x) => x.id === agent.value);
+    $("notice").hidden = !(a && a.missing);
+    if (a && a.missing) $("notice-text").textContent = a.label + " was not found on this computer.";
+    mode.disabled = !!(a && a.custom);
+    mode.title = mode.disabled ? "A custom agent runs the command you defined. The mode does not apply." : "";
+  }
+  agent.onchange = () => { updateAgent(); vscode.postMessage({ type: "agent", agent: agent.value }); };
   chips.forEach((c) => (c.onclick = () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
   window.addEventListener("message", ({ data }) => {
-    if (data.type === "init") agent.value = data.agent;
+    if (data.type === "init") showAgents(data.agents, data.agent);
+    if (data.type === "agents") showAgents(data.agents);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       turn = { steps: new Map(), files: new Map() };

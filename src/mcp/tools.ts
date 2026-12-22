@@ -10,6 +10,8 @@ export interface ToolDeps {
   secret(key: string): PromiseLike<string | undefined>;
   setting(key: string): string;
   index(): Promise<IndexedFile[]>;
+  /** The full path of a client program, or an error that says how to install it. Defaults to the bare name. */
+  program?(name: "ssh" | "psql" | "mysql" | "sqlite3"): string;
 }
 
 export interface Tool {
@@ -134,7 +136,7 @@ export const TOOLS: Tool[] = [
     readOnly: false,
     inputSchema: schema("connection", "command"),
     run: (a, d) =>
-      exec("ssh", [
+      exec(d.program?.("ssh") ?? "ssh", [
         "-o",
         "BatchMode=yes",
         "-o",
@@ -152,7 +154,7 @@ export const TOOLS: Tool[] = [
       const c = find(d.db(), a.connection);
       const cmd = dbCommand(c, assertReadOnlySql(a.sql));
       const password = (await d.secret(`devtool.db.${c.name}`)) ?? "";
-      return exec(cmd.file, cmd.args, {
+      return exec(d.program?.(cmd.file as "psql" | "mysql" | "sqlite3") ?? cmd.file, cmd.args, {
         PGPASSWORD: password,
         MYSQL_PWD: password,
         PGOPTIONS: "-c default_transaction_read_only=on"

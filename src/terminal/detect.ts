@@ -4,6 +4,8 @@ export type Severity = "error" | "warning";
 export interface Finding {
   severity: Severity;
   line: string;
+  /** Position of the line in the cleaned output, so the analyser can show what surrounds it. */
+  lineNo: number;
 }
 
 // OSC (including shell integration 633/133), CSI and two-byte escape sequences.
@@ -36,13 +38,13 @@ export function classify(line: string): Severity | undefined {
 export function findIssues(output: string, limit = 50): Finding[] {
   const found: Finding[] = [];
   const seen = new Set<string>();
-  for (const raw of output.split("\n")) {
+  output.split("\n").forEach((raw, lineNo) => {
     const line = raw.trim().slice(0, 500);
     const severity = line ? classify(line) : undefined;
     if (severity && !seen.has(line)) {
       seen.add(line);
-      found.push({ severity, line });
+      found.push({ severity, line, lineNo });
     }
-  }
+  });
   return found.slice(-limit);
 }
