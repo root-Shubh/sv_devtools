@@ -40,7 +40,8 @@ function claudeStep(block: any): AgentEvent {
   };
 }
 
-function fromClaude(e: any): AgentEvent[] {
+/** The events in one record of Claude Code, from its output or from a session file. */
+export function claudeEvents(e: any): AgentEvent[] {
   const content: any[] = Array.isArray(e.message?.content) ? e.message.content : [];
   if (e.type === "assistant") {
     return content.flatMap((b): AgentEvent[] => {
@@ -98,7 +99,7 @@ export function createParser(cli: CliId | "text"): { push(chunk: string): AgentE
     if (!line.trim()) return [];
     try {
       const event = JSON.parse(line);
-      return cli === "claude" ? fromClaude(event) : fromCodex(event);
+      return cli === "claude" ? claudeEvents(event) : fromCodex(event);
     } catch {
       return [{ kind: "text", text: `${line}\n` }]; // not JSON: show it rather than lose it
     }

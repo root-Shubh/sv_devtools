@@ -22,6 +22,8 @@ fs.writeFileSync(other, "process.stdout.write('from the other agent')");
 const settings: Record<string, unknown> = {
   "ai.claudePath": program,
   "ai.quietSeconds": 0,
+  // Never the real ~/.claude.
+  "claude.folder": path.join(dir, ".claude"),
   "ai.customAgents": [{ id: "other", label: "Other", command: process.execPath, args: [other] }]
 };
 const problems: unknown[] = [];

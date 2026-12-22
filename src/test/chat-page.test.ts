@@ -9,6 +9,10 @@ class Node {
   className = "";
   text = "";
   value = "";
+  title = "";
+  hidden = false;
+  oninput?: () => void;
+  focus() {}
   href = "";
   disabled = false;
   scrollTop = 0;
@@ -48,8 +52,8 @@ class Node {
   }
   addEventListener() {}
   onkeydown?: () => void;
-  querySelector() {
-    return undefined;
+  querySelector(selector: string): Node | undefined {
+    return this.children.find((c) => `.${c.className}`.startsWith(selector));
   }
   all(tag: string): Node[] {
     return this.children.flatMap((c) => [...(c.tag === tag ? [c] : []), ...c.all(tag)]);
@@ -58,7 +62,7 @@ class Node {
 
 function page() {
   const byId: Record<string, Node> = {};
-  const posted: { type: string; file?: string }[] = [];
+  const posted: Record<string, unknown>[] = [];
   const html = buildChatHtml("abc");
   // The buttons written into the page, so that a selector finds the same ones a browser would.
   const buttons = [...html.matchAll(/<button ([^>]*)>/g)].map((m) => {
@@ -84,13 +88,16 @@ function page() {
       createElementNS: (_: string, tag: string) => new Node(tag),
       querySelectorAll: select
     },
-    window: { addEventListener: (_: string, f: (e: object) => void) => (receive = f) }
+    window: { addEventListener: (_: string, f: (e: object) => void) => (receive = f) },
+    setTimeout,
+    clearTimeout
   });
   const send = (data: object) => receive({ data });
   send({ type: "user", text: "What is this?" });
   const event = (e: object) => send({ type: "event", event: e });
   const say = (text: string) => event({ kind: "text", text });
-  return { log: byId.log, button: (id: string) => byId[id], posted, send, event, say, script };
+  const byIdOrMake = (id: string) => (byId[id] ??= new Node("div"));
+  return { log: byId.log, button: byIdOrMake, posted, send, event, say, script };
 }
 
 test("a reply is formatted: headings, tables, lists, bold and code", () => {
@@ -197,4 +204,77 @@ test("the verbose button reflects the saved choice", () => {
   p.send({ type: "init", agents: [], verbose: true });
   p.button("verbose").onclick!();
   assert.deepEqual({ ...p.posted.at(-1) }, { type: "verbose", on: false });
+});
+
+const row = {
+  id: "aaaaaaaa-1",
+  title: "<img> title",
+  modified: 0,
+  count: 2,
+  project: "app",
+  cwd: "/app",
+  snippet: "…found…"
+};
+
+test("History asks for the list, draws it as text and opens a session by its id only", () => {
+  const p = page();
+  const history = p.button("past-button");
+  history.onclick!();
+  assert.equal(history.attributes["aria-pressed"], "true");
+  assert.equal(p.button("past").hidden, false);
+  assert.equal(p.log.hidden, true);
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "history", seq: 1, query: "", all: false });
+  p.send({ type: "sessions", seq: 1, rows: [row], reset: true, done: true, folder: "/c", note: "" });
+  const list = p.button("past-list");
+  assert.match(list.textContent, /<img> title.*2 messages · app…found…/);
+  list.all("button")[0].onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "openSession", id: "aaaaaaaa-1" });
+  assert.equal(p.log.hidden, false);
+});
+
+test("an older search does not overwrite a newer one, and an empty list says where it looked", () => {
+  const p = page();
+  p.button("past-button").onclick!();
+  p.button("past-query").value = "abc";
+  p.button("past-all").onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "history", seq: 2, query: "abc", all: true });
+  p.send({ type: "sessions", seq: 1, rows: [row], reset: true, done: true });
+  assert.equal(p.button("past-list").children.length, 0);
+  p.button("past-query").value = "";
+  p.send({ type: "sessions", seq: 2, rows: [], reset: true, done: true, all: true, folder: "/home/.claude", note: "" });
+  assert.match(p.button("past-status").textContent, /No sessions found in \/home\/\.claude.*Choose folder/);
+  p.button("past-folder").onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "chooseFolder" });
+  p.button("past-button").onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "historyClose" });
+});
+
+test("a past conversation is drawn with its steps, and can ask for earlier messages", () => {
+  const p = page();
+  const items = [
+    { user: "<img> question" },
+    { event: { kind: "step", id: "1", action: "read", label: "Read a.ts", file: "a.ts" } },
+    { event: { kind: "stepDone", id: "1", ok: true } },
+    { event: { kind: "text", text: "**answer**" } },
+    { user: "and this" }
+  ];
+  p.send({ type: "history", title: "Old", cwd: "/app", items, earlier: 3 });
+  assert.deepEqual(
+    p.log.children.map((c) => c.className),
+    ["banner", "earlier", "msg you", "step ok", "msg agent md", "files", "msg you"]
+  );
+  assert.doesNotMatch(p.log.textContent, /No output|Working|What is this/);
+  assert.equal(p.log.all("img").length, 0);
+  p.log.all("button").find((b) => b.className === "earlier")!.onclick!();
+  assert.deepEqual({ ...p.posted.at(-1) }, { type: "earlier" });
+  assert.equal(p.button("send").disabled, false);
+});
+
+test("a read-only conversation cannot be sent to until New", () => {
+  const p = page();
+  p.send({ type: "history", title: "Old", items: [], earlier: 0, readOnly: "Read only: gone." });
+  assert.match(p.log.textContent, /Read only: gone/);
+  assert.equal(p.button("send").disabled, true);
+  p.send({ type: "cleared" });
+  assert.equal(p.button("send").disabled, false);
 });
