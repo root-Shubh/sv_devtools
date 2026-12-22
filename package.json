@@ -390,8 +390,38 @@
         "category": "Dev Tool"
       },
       {
+        "command": "devtool.terminal.clearTerminal",
+        "title": "Clear Issues in This Terminal",
+        "icon": "$(clear-all)",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.terminal.open",
+        "title": "Open Terminal Issues",
+        "icon": "$(open-preview)",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.terminal.analyse",
+        "title": "Analyse Terminal Issue",
+        "icon": "$(graph)",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.terminal.fixWithChat",
+        "title": "Fix Terminal Issue with Dev Chat",
+        "icon": "$(sparkle)",
+        "category": "Dev Tool"
+      },
+      {
         "command": "devtool.ai.setApiKey",
         "title": "Set API Key",
+        "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.ai.configure",
+        "title": "Set Up Chat Agents",
+        "icon": "$(gear)",
         "category": "Dev Tool"
       },
       {
@@ -493,6 +523,11 @@
         "title": "Manage Connections",
         "category": "Dev Tool",
         "icon": "$(plug)"
+      },
+      {
+        "command": "devtool.conn.requirements",
+        "title": "Connection Requirements",
+        "category": "Dev Tool"
       }
     ],
     "menus": {
@@ -503,9 +538,14 @@
           "group": "navigation"
         },
         {
+          "command": "devtool.terminal.open",
+          "when": "view == devtool.terminalIssues",
+          "group": "navigation@1"
+        },
+        {
           "command": "devtool.terminal.clear",
           "when": "view == devtool.terminalIssues",
-          "group": "navigation"
+          "group": "navigation@2"
         },
         {
           "command": "devtool.chat.popOut",
@@ -526,6 +566,11 @@
           "command": "devtool.codeMap",
           "when": "view == devtool.chat",
           "group": "navigation"
+        },
+        {
+          "command": "devtool.ai.configure",
+          "when": "view == devtool.chat",
+          "group": "navigation"
         }
       ],
       "view/item/context": [
@@ -543,6 +588,26 @@
           "command": "devtool.conn.remove",
           "when": "view == devtool.connections && viewItem == devtool.connection",
           "group": "inline"
+        },
+        {
+          "command": "devtool.terminal.clearTerminal",
+          "when": "view == devtool.terminalIssues && viewItem == devtool.terminalSession",
+          "group": "inline"
+        },
+        {
+          "command": "devtool.terminal.fixWithChat",
+          "when": "view == devtool.terminalIssues && viewItem == devtool.issue",
+          "group": "inline"
+        },
+        {
+          "command": "devtool.terminal.fixWithChat",
+          "when": "view == devtool.terminalIssues && viewItem == devtool.run",
+          "group": "1_fix"
+        },
+        {
+          "command": "devtool.terminal.clearTerminal",
+          "when": "view == devtool.terminalIssues && viewItem == devtool.terminalSession",
+          "group": "2_clear"
         }
       ],
       "editor/context": [
@@ -587,6 +652,10 @@
         },
         {
           "command": "devtool.conn.remove",
+          "when": "false"
+        },
+        {
+          "command": "devtool.terminal.clearTerminal",
           "when": "false"
         }
       ],
@@ -830,11 +899,11 @@
       },
       {
         "view": "devtool.terminalIssues",
-        "contents": "Errors and warnings from your terminal commands appear here."
+        "contents": "Errors and warnings from your terminal commands appear here, one section for each open terminal. Select one to see what it means and fix it with Dev Chat.\n[Open Terminal Issues](command:devtool.terminal.open)"
       },
       {
         "view": "devtool.connections",
-        "contents": "Servers, databases and services your agents can use.\n[Open Connections](command:devtool.conn.manage)"
+        "contents": "Servers, databases and services your agents can use. Servers need an SSH client and databases need their command line client on this computer.\n[Open Connections](command:devtool.conn.manage)\n[Check requirements](command:devtool.conn.requirements)"
       }
     ],
     "submenus": [
@@ -860,6 +929,20 @@
           "default": true,
           "description": "Record errors and warnings from terminal commands. Stays on this machine."
         },
+        "devtool.terminal.fixMode": {
+          "type": "string",
+          "enum": [
+            "read",
+            "auto"
+          ],
+          "enumDescriptions": [
+            "Fix with Dev Chat only explains and suggests; it changes nothing (Read only).",
+            "Fix with Dev Chat may edit project files (Auto edit)."
+          ],
+          "default": "read",
+          "scope": "machine",
+          "description": "What the agent may do when you press Fix with Dev Chat on a terminal error. It never uses Full access."
+        },
         "devtool.ai.claudePath": {
           "type": "string",
           "default": "",
@@ -877,6 +960,121 @@
           "default": "",
           "scope": "machine",
           "description": "Path to the Copilot CLI executable. Empty uses 'copilot' from PATH."
+        },
+        "devtool.ai.claudeArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "Extra arguments added to every Claude Code run, for example a model or a config flag. Each entry is one argument."
+        },
+        "devtool.ai.codexArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "Extra arguments added to every Codex CLI run, for example a model or a config flag. Each entry is one argument."
+        },
+        "devtool.ai.copilotArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "Extra arguments added to every Copilot CLI run, for example a model or a config flag. Each entry is one argument."
+        },
+        "devtool.ai.cwd": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Folder the agents run in. Empty uses the first open folder. Supports ~, ${workspaceFolder} and ${env:NAME}."
+        },
+        "devtool.ai.env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "scope": "machine",
+          "description": "Environment variables set for every agent, for example CLAUDE_CONFIG_DIR or a proxy. A custom agent can add its own."
+        },
+        "devtool.ai.customAgents": {
+          "type": "array",
+          "default": [],
+          "scope": "machine",
+          "markdownDescription": "Your own chat agents: any command that reads a request and prints an answer. Run **Dev Tool: Set Up Chat Agents** to add one step by step. Placeholders in `args`: `{promptFile}` (the request saved to a file) and `{workspace}`. Example: `{ \"id\": \"aider\", \"label\": \"Aider\", \"command\": \"aider\", \"args\": [\"--message-file\", \"{promptFile}\"], \"prompt\": \"file\" }`.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "command"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                "description": "Short unique id: lowercase letters, digits, - or _."
+              },
+              "label": {
+                "type": "string",
+                "description": "Name shown in the agent list."
+              },
+              "command": {
+                "type": "string",
+                "description": "Program name or full path."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments for chat runs. {promptFile} and {workspace} are replaced."
+              },
+              "prompt": {
+                "type": "string",
+                "enum": [
+                  "stdin",
+                  "file"
+                ],
+                "default": "stdin",
+                "description": "How the request reaches the program: on standard input, or in a file named by {promptFile}."
+              },
+              "output": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "claude",
+                  "codex"
+                ],
+                "default": "text",
+                "description": "What the program prints: plain text, Claude Code stream-json or Codex JSON."
+              },
+              "terminalArgs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments for the Terminal button. Empty starts the program alone."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Folder to run in. Empty uses devtool.ai.cwd."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Extra environment variables for this agent."
+              }
+            }
+          }
         },
         "devtool.ai.referenceFolders": {
           "type": "array",
@@ -932,6 +1130,36 @@
           "default": {},
           "scope": "machine",
           "description": "Extra MCP servers for Claude Code and Copilot CLI, in mcpServers format. Codex uses its own config.toml."
+        },
+        "devtool.ssh.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to the OpenSSH client (ssh). Empty looks on the PATH and in the usual install folders."
+        },
+        "devtool.ssh.command": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Use another SSH client to connect, such as PuTTY. Placeholders: `{target}` (user@host), `{host}`, `{user}`, `{port}`, `{key}`. Text in `[ ]` is left out when a value in it is empty. Example: `plink -ssh [-P {port}] [-i {key}] {target}`. Agents' `ssh_run` still needs OpenSSH."
+        },
+        "devtool.db.psqlPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to psql (PostgreSQL). Empty looks on the PATH and in the usual install folders."
+        },
+        "devtool.db.mysqlPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to mysql. Empty looks on the PATH and in the usual install folders."
+        },
+        "devtool.db.sqlite3Path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to sqlite3. Empty looks on the PATH and in the usual install folders."
         },
         "devtool.flow.statusBar": {
           "type": "boolean",
