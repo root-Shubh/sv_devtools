@@ -7740,7 +7740,7 @@ ${MARKDOWN_SCRIPT}
   const $ = (id) => document.getElementById(id);
   const log = $("log"), input = $("input"), agent = $("agent"), mode = $("mode");
   const empty = log.innerHTML;
-  const chips = [...document.querySelectorAll(".chip")];
+  const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
   // One "turn" is the current reply: text and tool steps, in the order they arrive.
   let turn, busy = false;
@@ -13888,7 +13888,7 @@ function buildClientScript(data) {
       }
       if (isFav(r.tool.id)) li.appendChild(icon('star', true));
       li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; markSel(false); } });
-      li.addEventListener('click', function () { pick(i); });
+      li.addEventListener('click', function () { openRanked(i); });
       barList.appendChild(li);
     });
     if (!ranked.length) barList.appendChild(el('li', 'none', 'No tool matches "' + barInput.value.slice(0, 60) + '".'));
@@ -13900,7 +13900,7 @@ function buildClientScript(data) {
     var n = $('opt-' + sel);
     if (scroll && n && n.scrollIntoView) n.scrollIntoView({ block: 'nearest' });
   }
-  function pick(i) {
+  function openRanked(i) {
     if (!ranked[i]) return;
     var r = ranked[i];
     var text = barText();
@@ -13941,7 +13941,7 @@ function buildClientScript(data) {
   barInput.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (ranked.length) { sel = (sel + 1) % ranked.length; markSel(true); } }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (ranked.length) { sel = (sel - 1 + ranked.length) % ranked.length; markSel(true); } }
-    else if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) { if (ranked[sel]) { toggleFav(ranked[sel].tool.id); drawBar(); } } else pick(sel); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) { if (ranked[sel]) { toggleFav(ranked[sel].tool.id); drawBar(); } } else openRanked(sel); }
     else if (e.key === 'Escape') { e.preventDefault(); closeBar(true); }
     else if (e.key === 'Tab') { e.preventDefault(); }
   });
@@ -20512,7 +20512,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.3" }
+        serverInfo: { name: "devtool", version: "1.0.4" }
       });
     case "ping":
       return reply({});

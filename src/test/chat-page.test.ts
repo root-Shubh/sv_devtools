@@ -15,6 +15,7 @@ class Node {
   scrollHeight = 0;
   parent?: Node;
   onclick?: () => void;
+  dataset: Record<string, string> = {};
   constructor(readonly tag: string) {}
   set textContent(value: string) {
     this.text = value;
@@ -56,17 +57,32 @@ class Node {
 }
 
 function page() {
-  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(buildChatHtml("abc"))![1];
   const byId: Record<string, Node> = {};
   const posted: { type: string; file?: string }[] = [];
+  const html = buildChatHtml("abc");
+  // The buttons written into the page, so that a selector finds the same ones a browser would.
+  const buttons = [...html.matchAll(/<button ([^>]*)>/g)].map((m) => {
+    const node = new Node("button");
+    for (const [, name, value] of m[1].matchAll(/([\w-]+)="([^"]*)"/g)) node.attributes[name] = value;
+    if (node.attributes.id) byId[node.attributes.id] = node;
+    node.dataset.context = node.attributes["data-context"];
+    return node;
+  });
+  const select = (selector: string) =>
+    buttons.filter(
+      (b) =>
+        (b.attributes.class ?? "").split(" ").includes("chip") &&
+        (!selector.includes("[data-context]") || "data-context" in b.attributes)
+    );
   let receive: (e: object) => void = () => undefined;
+  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(html)![1];
   vm.runInNewContext(script, {
     acquireVsCodeApi: () => ({ postMessage: (m: { type: string }) => posted.push(m) }),
     document: {
       getElementById: (id: string) => (byId[id] ??= new Node("div")),
       createElement: (tag: string) => new Node(tag),
       createElementNS: (_: string, tag: string) => new Node(tag),
-      querySelectorAll: () => []
+      querySelectorAll: select
     },
     window: { addEventListener: (_: string, f: (e: object) => void) => (receive = f) }
   });
