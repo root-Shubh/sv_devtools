@@ -22,6 +22,7 @@ import type { RawPart, RunWatch } from "../ai/runCli";
 import { ClaudeSession, Launch, SessionNotFound } from "../ai/session";
 import { continuedIn, HistoryItem, isDirectory, loadTranscript, SessionFile, Transcript } from "../ai/history";
 import { PastSessions } from "./pastSessions";
+import { loadPty, PanelTerminal } from "./panelTerminal";
 import { LiveTerminal, SessionTerminal, Side, typeCommand } from "./sessionTerminal";
 import { limit } from "../limits";
 import { Traffic, TrafficEntry } from "../ai/traffic";
@@ -200,6 +201,9 @@ class AgentHost implements vscode.Disposable {
 }
 
 interface ChatMessage {
+  data?: unknown;
+  cols?: unknown;
+  rows?: unknown;
   type: string;
   text?: string;
   agent?: AgentId;
@@ -266,7 +270,8 @@ class ChatView implements vscode.WebviewViewProvider {
   private showing = 0;
   private restoring: Promise<void> | undefined;
   private readonly settingsWatcher: vscode.Disposable;
-  private readonly live: SessionTerminal;
+  private readonly live: SessionTerminal | PanelTerminal;
+  private readonly panelTerminal: PanelTerminal | undefined;
   /** Changes of side and of conversation happen one at a time, so that the two sides never overlap. */
   private turns: Promise<unknown> = Promise.resolve();
 
@@ -279,12 +284,24 @@ class ChatView implements vscode.WebviewViewProvider {
       sessionId: this.saved.id,
       onSessionId: (id) => void context.workspaceState.update(SESSION, id ? { ...this.saved, id } : undefined)
     });
-    this.live = new SessionTerminal(context.workspaceState, (was) => {
+    const closed = (was: LiveTerminal) => {
       void this.inTurn(async () => {
         this.postSide();
         if (!this.busy) await this.adopt(was);
       }).catch((err) => this.fail(err));
-    });
+    };
+    // The terminal inside the panel, unless the person prefers VS Code's own or its library cannot be loaded.
+    const inPanel = vscode.workspace.getConfiguration("devtool").get<string>("ai.terminal") !== "window";
+    const library = inPanel ? loadPty(vscode.env?.appRoot) : undefined;
+    this.panelTerminal = library
+      ? new PanelTerminal(library, {
+          output: (data, reset) => {
+            for (const surface of this.surfaces) void surface.postMessage({ type: "pty", data, reset });
+          },
+          closed
+        })
+      : undefined;
+    this.live = this.panelTerminal ?? new SessionTerminal(context.workspaceState, closed);
     // Changing a path or adding an agent in Settings updates the list in every open chat.
     this.settingsWatcher = vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("devtool.claude")) {
@@ -329,9 +346,18 @@ class ChatView implements vscode.WebviewViewProvider {
 
   private async attach(webview: vscode.Webview): Promise<void> {
     const { buildChatHtml } = await import("../ai/chatHtml");
-    webview.options = { enableScripts: true, localResourceRoots: [] };
+    const media = this.panelTerminal ? vscode.Uri.joinPath(this.context.extensionUri, "dist", "media") : undefined;
+    webview.options = { enableScripts: true, localResourceRoots: media ? [media] : [] };
     webview.onDidReceiveMessage((m: ChatMessage) => void this.onMessage(webview, m));
-    webview.html = buildChatHtml(randomBytes(16).toString("base64"));
+    const file = (name: string) => webview.asWebviewUri(vscode.Uri.joinPath(media!, name)).toString();
+    const assets = media
+      ? {
+          scripts: [file("xterm.js"), file("addon-fit.js")],
+          style: file("xterm.css"),
+          cspSource: webview.cspSource
+        }
+      : undefined;
+    webview.html = buildChatHtml(randomBytes(16).toString("base64"), assets);
   }
 
   async popOut(): Promise<void> {
@@ -373,7 +399,8 @@ class ChatView implements vscode.WebviewViewProvider {
 
   private sideMessage() {
     const live = this.live.saved;
-    return { type: "side", side: live?.side ?? ("chat" as Side), open: !!live };
+    const embedded = !!this.panelTerminal;
+    return { type: "side", side: live?.side ?? ("chat" as Side), open: !!live, embedded };
   }
 
   private postSide(): void {
@@ -631,7 +658,14 @@ class ChatView implements vscode.WebviewViewProvider {
         for (const message of this.transcript) await webview.postMessage(message);
         await this.live.find();
         await webview.postMessage(this.sideMessage());
+        // Posted and joined with nothing in between, so that no output is lost or drawn twice.
+        const screen = this.panelTerminal?.screen;
+        if (screen) void webview.postMessage({ type: "pty", data: screen, reset: true });
         this.surfaces.add(webview);
+      } else if (m.type === "ptyInput") {
+        this.panelTerminal?.input(m.data);
+      } else if (m.type === "ptyResize") {
+        this.panelTerminal?.resize(m.cols, m.rows);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
       } else if (m.type === "verbose") {

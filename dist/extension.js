@@ -488,7 +488,7 @@ function csvToJson(csv) {
   const objects2 = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   return { ok: true, text: JSON.stringify(objects2, null, 2) };
 }
-function jsonPath(json, path12) {
+function jsonPath(json, path13) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
   let root;
   try {
@@ -496,10 +496,10 @@ function jsonPath(json, path12) {
   } catch (err) {
     return { ok: false, message: `Invalid JSON: ${err instanceof Error ? err.message : ""}` };
   }
-  if (!path12.startsWith("$")) return { ok: false, message: "Path must start with $." };
+  if (!path13.startsWith("$")) return { ok: false, message: "Path must start with $." };
   const tokens2 = [];
   const re = /\.([A-Za-z_$][\w$]*)|\["((?:[^"\\]|\\.)*)"\]|\[(\d+|\*)\]/y;
-  const rest = path12.slice(1);
+  const rest = path13.slice(1);
   let pos = 0;
   while (pos < rest.length) {
     re.lastIndex = pos;
@@ -1041,12 +1041,12 @@ function isPlainObject(v) {
 function childPath(base, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
 }
-function compareJson(a, b, options = {}, path12 = "$") {
+function compareJson(a, b, options = {}, path13 = "$") {
   const changes = [];
   if (Array.isArray(a) && Array.isArray(b)) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
-      const p = `${path12}[${i}]`;
+      const p = `${path13}[${i}]`;
       if (i >= a.length) changes.push({ kind: "added", path: p, to: b[i] });
       else if (i >= b.length) changes.push({ kind: "removed", path: p, from: a[i] });
       else changes.push(...compareJson(a[i], b[i], options, p));
@@ -1057,11 +1057,11 @@ function compareJson(a, b, options = {}, path12 = "$") {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     if (options.orderSensitive && aKeys.join("\0") !== bKeys.join("\0")) {
-      changes.push({ kind: "changed", path: `${path12} (key order)`, from: aKeys, to: bKeys });
+      changes.push({ kind: "changed", path: `${path13} (key order)`, from: aKeys, to: bKeys });
     }
     const keys2 = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
     for (const key of keys2) {
-      const p = childPath(path12, key);
+      const p = childPath(path13, key);
       const inA = Object.prototype.hasOwnProperty.call(a, key);
       const inB = Object.prototype.hasOwnProperty.call(b, key);
       if (!inA) changes.push({ kind: "added", path: p, to: b[key] });
@@ -1071,7 +1071,7 @@ function compareJson(a, b, options = {}, path12 = "$") {
     return changes;
   }
   if (!Object.is(a, b)) {
-    changes.push({ kind: "changed", path: path12, from: a, to: b });
+    changes.push({ kind: "changed", path: path13, from: a, to: b });
   }
   return changes;
 }
@@ -2551,23 +2551,23 @@ var init_yaml = __esm({
 function parseToml(text5) {
   return new Reader(text5.replace(/^\uFEFF/, "")).parse();
 }
-function scalar(v, path12) {
-  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path12}" is null. Remove it or use a string.`);
+function scalar(v, path13) {
+  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path13}" is null. Remove it or use a string.`);
   if (typeof v === "string") return JSON.stringify(v);
   if (typeof v === "number") return String(v);
   if (typeof v === "boolean") return String(v);
-  throw new Error(`Cannot write "${path12}" as TOML.`);
+  throw new Error(`Cannot write "${path13}" as TOML.`);
 }
-function inlineValue(v, path12, depth) {
+function inlineValue(v, path13, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
-  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path12}[${i}]`, depth + 1)).join(", ") + "]";
+  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path13}[${i}]`, depth + 1)).join(", ") + "]";
   if (isObj(v)) {
-    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path12 + "." + k, depth + 1)}`);
+    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path13 + "." + k, depth + 1)}`);
     return parts.length ? "{ " + parts.join(", ") + " }" : "{}";
   }
-  return scalar(v, path12);
+  return scalar(v, path13);
 }
-function emitTable(obj3, path12, out, depth) {
+function emitTable(obj3, path13, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
@@ -2577,15 +2577,15 @@ function emitTable(obj3, path12, out, depth) {
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
   }
-  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path12, k].join("."), 0)}`);
+  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path13, k].join("."), 0)}`);
   for (const [k, v] of tables) {
-    const p = [...path12, k];
+    const p = [...path13, k];
     if (out.length) out.push("");
     out.push(`[${p.map(keyText3).join(".")}]`);
     emitTable(v, p, out, depth + 1);
   }
   for (const [k, list2] of arrays) {
-    const p = [...path12, k];
+    const p = [...path13, k];
     for (const item2 of list2) {
       if (out.length) out.push("");
       out.push(`[[${p.map(keyText3).join(".")}]]`);
@@ -2662,7 +2662,7 @@ var init_toml = __esm({
           if (this.peek() === "[") {
             const isArray = this.s[this.i + 1] === "[";
             this.i += isArray ? 2 : 1;
-            const path12 = this.keyPath();
+            const path13 = this.keyPath();
             this.skipSpace();
             if (isArray) {
               if (this.peek() !== "]" || this.s[this.i + 1] !== "]")
@@ -2672,15 +2672,15 @@ var init_toml = __esm({
               if (this.peek() !== "]") this.err("expected ] to close the table header");
               this.i++;
             }
-            table = this.openTable(root, path12, isArray, defined, inline);
+            table = this.openTable(root, path13, isArray, defined, inline);
           } else {
-            const path12 = this.keyPath();
+            const path13 = this.keyPath();
             this.skipSpace();
             if (this.peek() !== "=") this.err("expected = after the key");
             this.i++;
             this.skipSpace();
             const value = this.value(0);
-            this.assign(table, path12, value, inline);
+            this.assign(table, path13, value, inline);
           }
           this.skipSpace();
           this.skipComment();
@@ -2688,33 +2688,33 @@ var init_toml = __esm({
         }
       }
       keyPath() {
-        const path12 = [];
+        const path13 = [];
         for (; ; ) {
           this.skipSpace();
           const c = this.peek();
-          if (c === '"') path12.push(this.basicString());
-          else if (c === "'") path12.push(this.literalString());
+          if (c === '"') path13.push(this.basicString());
+          else if (c === "'") path13.push(this.literalString());
           else {
             const m = /^[A-Za-z0-9_-]+/.exec(this.s.slice(this.i, this.i + 200));
             if (!m) this.err(c === "" ? "expected a key" : `unexpected "${c}" where a key should be`);
-            path12.push(m[0]);
+            path13.push(m[0]);
             this.i += m[0].length;
           }
           this.skipSpace();
           if (this.peek() === ".") this.i++;
-          else return path12;
+          else return path13;
         }
       }
-      openTable(root, path12, isArray, defined, inline) {
+      openTable(root, path13, isArray, defined, inline) {
         let cur = root;
-        for (let k = 0; k < path12.length; k++) {
-          const key = path12[k];
-          const last2 = k === path12.length - 1;
+        for (let k = 0; k < path13.length; k++) {
+          const key = path13[k];
+          const last2 = k === path13.length - 1;
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
             const arr3 = cur[key];
-            if (!Array.isArray(arr3)) this.err(`"${path12.join(".")}" is already defined and is not an array of tables`);
+            if (!Array.isArray(arr3)) this.err(`"${path13.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
             arr3.push(fresh);
             return fresh;
@@ -2725,28 +2725,28 @@ var init_toml = __esm({
           } else if (Array.isArray(existing) && existing.length && isObj(existing[existing.length - 1]) && !last2) {
             cur = existing[existing.length - 1];
           } else if (isObj(existing)) {
-            if (inline.has(existing)) this.err(`"${path12.join(".")}" is an inline table and cannot be extended`);
+            if (inline.has(existing)) this.err(`"${path13.join(".")}" is an inline table and cannot be extended`);
             cur = existing;
-          } else this.err(`"${path12.slice(0, k + 1).join(".")}" is already defined as a value`);
+          } else this.err(`"${path13.slice(0, k + 1).join(".")}" is already defined as a value`);
           if (last2) {
-            const id = path12.join("\0");
-            if (defined.has(id)) this.err(`table [${path12.join(".")}] is defined twice`);
+            const id = path13.join("\0");
+            if (defined.has(id)) this.err(`table [${path13.join(".")}] is defined twice`);
             defined.add(id);
           }
         }
         return cur;
       }
-      assign(table, path12, value, inline) {
+      assign(table, path13, value, inline) {
         let cur = table;
-        for (let k = 0; k < path12.length - 1; k++) {
-          const existing = cur[path12[k]];
-          if (existing === void 0) cur[path12[k]] = {};
+        for (let k = 0; k < path13.length - 1; k++) {
+          const existing = cur[path13[k]];
+          if (existing === void 0) cur[path13[k]] = {};
           else if (!isObj(existing) || inline.has(existing))
-            this.err(`"${path12.slice(0, k + 1).join(".")}" is already defined as a value`);
-          cur = cur[path12[k]];
+            this.err(`"${path13.slice(0, k + 1).join(".")}" is already defined as a value`);
+          cur = cur[path13[k]];
         }
-        const key = path12[path12.length - 1];
-        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path12.join(".")}"`);
+        const key = path13[path13.length - 1];
+        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path13.join(".")}"`);
         cur[key] = value;
         if (isObj(value) && this.lastInline === value) inline.add(value);
       }
@@ -2906,13 +2906,13 @@ var init_toml = __esm({
         }
         for (; ; ) {
           this.skipSpace();
-          const path12 = this.keyPath();
+          const path13 = this.keyPath();
           this.skipSpace();
           if (this.peek() !== "=") this.err("expected = in the inline table");
           this.i++;
           this.skipSpace();
           const v = this.value(depth + 1);
-          this.assign(out, path12, v, inl);
+          this.assign(out, path13, v, inl);
           this.skipSpace();
           if (this.peek() === ",") this.i++;
           else if (this.peek() === "}") {
@@ -6022,9 +6022,9 @@ function relativeTime(targetMs, nowMs) {
     ["minute", 6e4],
     ["second", 1e3]
   ];
-  for (const [name, size] of units) {
-    if (abs >= size) {
-      const n2 = Math.floor(abs / size);
+  for (const [name, size2] of units) {
+    if (abs >= size2) {
+      const n2 = Math.floor(abs / size2);
       const label = n2 + " " + name + (n2 === 1 ? "" : "s");
       return diff > 0 ? "in " + label : label + " ago";
     }
@@ -7166,8 +7166,8 @@ var init_dataUri = __esm({
 });
 
 // src/ai/agents.ts
-function isSafePath(path12) {
-  return path12.length > 0 && !/["`$%!^&|<>\r\n]/.test(path12) && !path12.endsWith("\\");
+function isSafePath(path13) {
+  return path13.length > 0 && !/["`$%!^&|<>\r\n]/.test(path13) && !path13.endsWith("\\");
 }
 function chatArgs(cli, referenceFolders2, mode = "read") {
   const dirs = mode === "read" ? referenceFolders2.filter(isSafePath) : [];
@@ -7281,10 +7281,10 @@ function parseCustomAgents(raw) {
       if (output2 !== "text" && output2 !== "claude" && output2 !== "codex") {
         throw new Error('output must be "text", "claude" or "codex".');
       }
-      const env14 = {};
+      const env15 = {};
       for (const [k, v] of Object.entries(item2.env ?? {})) {
         if (!ENV_NAME.test(k) || typeof v !== "string") throw new Error(`env.${k} is not valid.`);
-        env14[k] = v;
+        env15[k] = v;
       }
       agents2.push({
         id,
@@ -7295,7 +7295,7 @@ function parseCustomAgents(raw) {
         output: output2,
         terminalArgs: item2.terminalArgs === void 0 ? void 0 : safeArgs(item2.terminalArgs, "terminalArgs"),
         cwd: typeof item2.cwd === "string" && item2.cwd.trim() ? item2.cwd.trim() : void 0,
-        env: env14
+        env: env15
       });
     } catch (e) {
       problems.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -7358,11 +7358,11 @@ function claudeDiff(name, input) {
   }
   if (!lines3.length) return void 0;
   const out = [];
-  let size = 0;
+  let size2 = 0;
   for (const line of lines3) {
     const cut = line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}\u2026` : line;
-    size += cut.length;
-    if (out.length === MAX_DIFF_LINES || size > MAX_DIFF_CHARS) {
+    size2 += cut.length;
+    if (out.length === MAX_DIFF_LINES || size2 > MAX_DIFF_CHARS) {
       out.push(`@\u2026 ${lines3.length - out.length} more lines not shown`);
       break;
     }
@@ -7686,7 +7686,7 @@ function serversError(servers) {
 function settingsError(value, mcp = false) {
   if (!isObject3(value)) return "the file must hold a JSON object";
   if (mcp) return serversError(value.mcpServers);
-  const { permissions: permissions2, hooks, env: env14 } = value;
+  const { permissions: permissions2, hooks, env: env15 } = value;
   if (permissions2 !== void 0) {
     if (!isObject3(permissions2)) return '"permissions" must be an object';
     for (const key of ["allow", "ask", "deny"]) {
@@ -7695,7 +7695,7 @@ function settingsError(value, mcp = false) {
         return `permissions.${key} must be a list of rules`;
     }
   }
-  if (env14 !== void 0 && !(isObject3(env14) && Object.values(env14).every((v) => typeof v === "string")))
+  if (env15 !== void 0 && !(isObject3(env15) && Object.values(env15).every((v) => typeof v === "string")))
     return '"env" must be an object of text values';
   return hooks === void 0 ? void 0 : hooksError(hooks);
 }
@@ -7833,8 +7833,8 @@ var init_mask = __esm({
 });
 
 // src/claude/store.ts
-function claudeFolders(home, env14, workspace32) {
-  const custom = env14.CLAUDE_CONFIG_DIR?.trim();
+function claudeFolders(home, env15, workspace32) {
+  const custom = env15.CLAUDE_CONFIG_DIR?.trim();
   const userDir = custom ? path.resolve(custom) : path.join(home, ".claude");
   return { workspace: workspace32, userDir, userConfig: path.join(custom ? userDir : home, ".claude.json") };
 }
@@ -8208,14 +8208,14 @@ function killTree(child, wait = false) {
     child.kill();
   }
 }
-function startCli(executable, args, cwd, env14, watch) {
+function startCli(executable, args, cwd, env15, watch) {
   const windows = process.platform === "win32";
   if (windows && !isSafePath(executable))
     throw new Error("The CLI path has characters that are not safe on a command line.");
   const quote2 = (a) => windows ? `"${a}"` : a;
   watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
   const line = [quote2(executable), ...args.map(quote2)].join(" ");
-  const added = Object.keys(env14).join(", ");
+  const added = Object.keys(env15).join(", ");
   watch.raw?.(
     "command",
     `${line}
@@ -8228,16 +8228,16 @@ environment added (values hidden): ${added}` : ""}
     shell: windows,
     detached: !windows,
     // its own process group, so that Stop can end all of it
-    env: { ...process.env, ...env14 }
+    env: { ...process.env, ...env15 }
   });
 }
-function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}, watch = {}) {
+function runCli(executable, args, cwd, prompt, onText, signal, env15 = {}, watch = {}) {
   return new Promise((resolve6, reject) => {
     if (signal.aborted) {
       reject(aborted());
       return;
     }
-    const child = startCli(executable, args, cwd, env14, watch);
+    const child = startCli(executable, args, cwd, env15, watch);
     const stop = () => {
       killTree(child);
       watch.log?.("Stopped before it finished.");
@@ -8570,8 +8570,8 @@ ${said}`}`);
 });
 
 // src/ai/history.ts
-function resolveClaudeFolder(chosen, env14, home) {
-  if (!chosen?.trim()) return path3.resolve(env14.CLAUDE_CONFIG_DIR?.trim() || path3.join(home, ".claude"));
+function resolveClaudeFolder(chosen, env15, home) {
+  if (!chosen?.trim()) return path3.resolve(env15.CLAUDE_CONFIG_DIR?.trim() || path3.join(home, ".claude"));
   const folder = path3.resolve(chosen.trim());
   if (hasFolder(path3.join(folder, "projects"))) return folder;
   if (path3.basename(folder).toLowerCase() === "projects") return path3.dirname(folder);
@@ -8840,10 +8840,10 @@ var init_history = __esm({
       }
       keep(file, entry2, texts) {
         this.held -= length(this.cache.get(file)?.texts);
-        const size = length(texts);
-        if (this.held + size <= this.textBudget) {
+        const size2 = length(texts);
+        if (this.held + size2 <= this.textBudget) {
           entry2.texts = texts;
-          this.held += size;
+          this.held += size2;
         }
         this.cache.set(file, entry2);
       }
@@ -8904,8 +8904,8 @@ function pathDirs(e) {
   return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
 }
 function knownDirs(e) {
-  const join7 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
-  const home = (...p) => join7(e.home, ...p);
+  const join8 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
+  const home = (...p) => join8(e.home, ...p);
   const shared = [
     home(".local", "bin"),
     home(".claude", "local"),
@@ -8931,20 +8931,20 @@ function knownDirs(e) {
       e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
     ];
     return [
-      e.env.APPDATA ? join7(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
-      e.env.LOCALAPPDATA ? join7(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
+      e.env.APPDATA ? join8(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
+      e.env.LOCALAPPDATA ? join8(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
       ...shared,
-      join7(system, "System32", "OpenSSH"),
+      join8(system, "System32", "OpenSSH"),
       ...programs.flatMap((p) => [
-        join7(p, "Git", "usr", "bin"),
-        join7(p, "Git", "bin"),
-        join7(p, "PuTTY"),
-        ...["17", "16", "15", "14", "13"].map((v) => join7(p, "PostgreSQL", v, "bin")),
-        join7(p, "MySQL", "MySQL Server 8.4", "bin"),
-        join7(p, "MySQL", "MySQL Server 8.0", "bin"),
-        join7(p, "MySQL", "MySQL Shell 8.0", "bin"),
-        join7(p, "sqlite"),
-        join7(p, "sqlite-tools")
+        join8(p, "Git", "usr", "bin"),
+        join8(p, "Git", "bin"),
+        join8(p, "PuTTY"),
+        ...["17", "16", "15", "14", "13"].map((v) => join8(p, "PostgreSQL", v, "bin")),
+        join8(p, "MySQL", "MySQL Server 8.4", "bin"),
+        join8(p, "MySQL", "MySQL Server 8.0", "bin"),
+        join8(p, "MySQL", "MySQL Shell 8.0", "bin"),
+        join8(p, "sqlite"),
+        join8(p, "sqlite-tools")
       ])
     ].filter(Boolean);
   }
@@ -8956,11 +8956,11 @@ function locate(program, e, configured = "", workspace32) {
     return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
   }
   const name = wanted || program;
-  const join7 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
+  const join8 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
   const search = (dirs, source2) => {
     for (const dir of dirs) {
       for (const candidate of names(name, e)) {
-        const full = join7(dir, candidate);
+        const full = join8(dir, candidate);
         if (e.exists(full)) return { path: full, source: source2 };
       }
     }
@@ -9139,10 +9139,10 @@ function agents() {
 }
 function findAgent(agent) {
   if (agent.kind === "api") return void 0;
-  const env14 = locateEnv();
-  if (agent.custom) return locate(agent.custom.command, env14, agent.custom.command, workspace8());
+  const env15 = locateEnv();
+  if (agent.custom) return locate(agent.custom.command, env15, agent.custom.command, workspace8());
   const cli = agent.cli;
-  return locate(cli, env14, config().get(pathSetting(cli), ""), workspace8());
+  return locate(cli, env15, config().get(pathSetting(cli), ""), workspace8());
 }
 function agentCommand(agent) {
   const found = findAgent(agent);
@@ -9155,38 +9155,38 @@ function extraArgs(agent) {
 }
 function agentEnv(agent) {
   const raw = config().get("ai.env", {});
-  const env14 = {};
+  const env15 = {};
   for (const [name, value] of Object.entries({ ...raw, ...agent.custom?.env })) {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== "string") {
       throw new Error(`devtool.ai.env: "${name}" must be a variable name with a text value.`);
     }
-    env14[name] = value;
+    env15[name] = value;
   }
   const chosen = agent.cli === "claude" ? claudeConfigSetting() : void 0;
   if (chosen) {
-    const own = env14.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path5.join(os2.homedir(), ".claude");
-    if (!samePath2(chosen, own)) env14.CLAUDE_CONFIG_DIR = chosen;
+    const own = env15.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path5.join(os2.homedir(), ".claude");
+    if (!samePath2(chosen, own)) env15.CLAUDE_CONFIG_DIR = chosen;
   }
-  return env14;
+  return env15;
 }
 function claudeConfigSetting() {
   const value = config().get("claude.folder", "");
   return value.trim() ? resolveClaudeFolder(expandPath(value, locateEnv(), workspace8()), {}, os2.homedir()) : void 0;
 }
 function claudeUserFolders(project = workspace8()) {
-  const env14 = {
+  const env15 = {
     ...process.env,
     ...config().get("ai.env", {})
   };
-  if (env14.CLAUDE_CONFIG_DIR) {
+  if (env15.CLAUDE_CONFIG_DIR) {
     const known = { env: process.env, home: os2.homedir() };
-    env14.CLAUDE_CONFIG_DIR = expandPath(env14.CLAUDE_CONFIG_DIR, known, workspace8());
+    env15.CLAUDE_CONFIG_DIR = expandPath(env15.CLAUDE_CONFIG_DIR, known, workspace8());
   }
   const chosen = claudeConfigSetting();
-  if (chosen && !samePath2(chosen, env14.CLAUDE_CONFIG_DIR || path5.join(os2.homedir(), ".claude"))) {
-    env14.CLAUDE_CONFIG_DIR = chosen;
+  if (chosen && !samePath2(chosen, env15.CLAUDE_CONFIG_DIR || path5.join(os2.homedir(), ".claude"))) {
+    env15.CLAUDE_CONFIG_DIR = chosen;
   }
-  return claudeFolders(os2.homedir(), env14, project);
+  return claudeFolders(os2.homedir(), env15, project);
 }
 function agentCwd(agent) {
   const value = agent.custom?.cwd ?? config().get("ai.cwd", "");
@@ -9465,13 +9465,15 @@ var chatHtml_exports = {};
 __export(chatHtml_exports, {
   buildChatHtml: () => buildChatHtml
 });
-function buildChatHtml(nonce2) {
+function buildChatHtml(nonce2, terminal) {
+  const styles = terminal ? `${terminal.cspSource} 'unsafe-inline'` : `'nonce-${nonce2}'`;
+  const links = terminal ? `<link rel="stylesheet" href="${terminal.style}">` + terminal.scripts.map((src) => `<script nonce="${nonce2}" src="${src}"></script>`).join("") : "";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce2}'; script-src 'nonce-${nonce2}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${styles}; script-src 'nonce-${nonce2}';">
 <style nonce="${nonce2}">
   * { box-sizing: border-box; }
   body { margin:0; padding:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
@@ -9512,6 +9514,8 @@ function buildChatHtml(nonce2) {
   .switch button { padding:1px 5px; font-size:.9em; background:transparent; color:var(--vscode-descriptionForeground); border:0; }
   .switch button[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground);
     outline:1px solid var(--vscode-contrastActiveBorder, transparent); outline-offset:-1px; }
+  #pty { flex:1; min-height:0; overflow:hidden; padding:4px 0 4px 8px; }
+  #pty[hidden] { display:none; }
   #side-note { margin:6px 10px 0; text-align:center; font-size:.9em; color:var(--vscode-descriptionForeground); }
   :focus-visible { outline:1px solid var(--vscode-focusBorder); outline-offset:1px; }
   #agent { flex-grow:1.3; }
@@ -9683,6 +9687,7 @@ function buildChatHtml(nonce2) {
 <div id="log" role="log" aria-live="polite">
   <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below. Type / for commands and skills.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
+<div id="pty" aria-label="Terminal" hidden></div>
 <div id="past" hidden>
   <input id="past-query" type="search" placeholder="Search messages" aria-label="Search past sessions">
   <div class="row">
@@ -9709,6 +9714,7 @@ function buildChatHtml(nonce2) {
   </div>
 </footer>
 <div id="status" role="status" aria-label="Conversation details" hidden></div>
+${links}
 <script nonce="${nonce2}">
 ${MARKDOWN_SCRIPT}
   const vscode = acquireVsCodeApi();
@@ -9746,7 +9752,64 @@ ${MARKDOWN_SCRIPT}
   }
 
   // Which side of a Claude Code conversation is live. Only that side writes to it.
-  let side = "chat", terminalOpen = false, handedOver = "";
+  let side = "chat", terminalOpen = false, handedOver = "", embedded = false;
+  // The terminal inside the panel. Output that arrives before it is first shown waits in "early".
+  let screen, fitter, early = "";
+  const cssValue = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function terminalColours() {
+    const colours = {
+      background: cssValue("--vscode-terminal-background") || cssValue("--vscode-sideBar-background") || cssValue("--vscode-editor-background"),
+      foreground: cssValue("--vscode-terminal-foreground") || cssValue("--vscode-foreground"),
+      cursor: cssValue("--vscode-terminalCursor-foreground") || cssValue("--vscode-foreground"),
+      selectionBackground: cssValue("--vscode-terminal-selectionBackground")
+    };
+    ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].forEach((n) => {
+      const title = n[0].toUpperCase() + n.slice(1);
+      colours[n] = cssValue("--vscode-terminal-ansi" + title);
+      colours["bright" + title] = cssValue("--vscode-terminal-ansiBright" + title);
+    });
+    Object.keys(colours).forEach((k) => { if (!colours[k]) delete colours[k]; });
+    return colours;
+  }
+  function fitScreen() {
+    if (!screen || $("pty").hidden) return;
+    fitter.fit();
+    vscode.postMessage({ type: "ptyResize", cols: screen.cols, rows: screen.rows });
+  }
+  function openScreen() {
+    if (screen || !window.Terminal) return;
+    screen = new window.Terminal({
+      cursorBlink: true,
+      scrollback: 5000,
+      fontFamily: cssValue("--vscode-editor-font-family") || "monospace",
+      fontSize: parseInt(cssValue("--vscode-editor-font-size"), 10) || 13,
+      theme: terminalColours()
+    });
+    fitter = new window.FitAddon.FitAddon();
+    screen.loadAddon(fitter);
+    screen.open($("pty"));
+    screen.onData((data) => vscode.postMessage({ type: "ptyInput", data }));
+    // Ctrl+C copies when something is selected and interrupts when nothing is. Ctrl+V is left to the browser.
+    screen.attachCustomKeyEventHandler((e) => {
+      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey)) return true;
+      if (key === "v") return false;
+      if (key !== "c" || !screen.hasSelection()) return true;
+      if (e.type === "keydown") navigator.clipboard.writeText(screen.getSelection());
+      return false;
+    });
+    new ResizeObserver(fitScreen).observe($("pty"));
+    screen.write(early);
+    early = "";
+  }
+  function onPty(data) {
+    if (data.reset) {
+      early = "";
+      if (screen) screen.reset();
+    }
+    if (screen) screen.write(data.data);
+    else early = (early + data.data).slice(-200000);
+  }
   function updateSide() {
     const claude = agent.value === "claude";
     const away = side === "terminal";
@@ -9759,6 +9822,16 @@ ${MARKDOWN_SCRIPT}
       ? "Live in the terminal. Choose Chat to see what happened there and carry on here."
       : "The terminal is still open. Sending a message here closes it.";
     $("composer").hidden = away || pastOpen();
+    const panel = embedded && claude && away && !pastOpen();
+    const appeared = panel && $("pty").hidden;
+    $("pty").hidden = !panel;
+    log.hidden = panel || pastOpen();
+    if (panel) $("side-note").hidden = true;
+    if (appeared) {
+      openScreen();
+      fitScreen();
+      if (screen) screen.focus();
+    }
     agent.disabled = away;
     mode.disabled = away || isCustom();
     drawStatus();
@@ -9766,6 +9839,7 @@ ${MARKDOWN_SCRIPT}
   function onSide(data) {
     side = data.side;
     terminalOpen = data.open;
+    embedded = !!data.embedded;
     if (side === "terminal") {
       agent.value = "claude";
       // What was handed to the terminal leaves the box only once it has gone there.
@@ -10111,6 +10185,7 @@ ${MARKDOWN_SCRIPT}
     $("composer").hidden = on || side === "terminal";
     closeSuggest();
     drawStatus();
+    updateSide();
     if (on) {
       askSessions();
       $("past-query").focus();
@@ -10246,6 +10321,7 @@ ${MARKDOWN_SCRIPT}
     }
     if (data.type === "history") onHistory(data);
     if (data.type === "side") onSide(data);
+    if (data.type === "pty") onPty(data);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
       if (!titled) setTitle(data.text.split("\\n")[0].slice(0, 120));
@@ -10779,8 +10855,8 @@ var init_clients = __esm({
           "content-type": "application/json"
         };
       }
-      call(method, path12, body) {
-        return request(this.f, `${this.base}/rest/api/3${path12}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}/rest/api/3${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -10826,8 +10902,8 @@ var init_clients = __esm({
           "user-agent": "sv-devtools"
         };
       }
-      call(method, path12, body) {
-        return request(this.f, `${this.base}${path12}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -10979,8 +11055,8 @@ var init_gitlab = __esm({
         this.base = `${o.baseUrl.replace(/\/+$/, "")}/api/v4`;
         this.headers = { "private-token": o.token, accept: "application/json", "content-type": "application/json" };
       }
-      call(method, path12, body) {
-        return request(this.f, `${this.base}${path12}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -11057,11 +11133,11 @@ function parseGitLabRemote(remote, serverUrl) {
   const base = server(serverUrl);
   if (!base) return null;
   const text5 = remote.trim();
-  let path12;
+  let path13;
   const scp = /^[\w.-]+@([^/:\s]+):(?!\/)(\S+)$/.exec(text5);
   if (scp) {
     if (scp[1].toLowerCase() !== base.hostname) return null;
-    path12 = scp[2];
+    path13 = scp[2];
   } else {
     let u;
     try {
@@ -11069,14 +11145,14 @@ function parseGitLabRemote(remote, serverUrl) {
     } catch {
       return null;
     }
-    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path12 = u.pathname.slice(1);
+    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path13 = u.pathname.slice(1);
     else if (u.protocol === "https:" && u.host === base.host) {
       const prefix = `${base.pathname.replace(/\/+$/, "")}/`;
       if (!u.pathname.startsWith(prefix)) return null;
-      path12 = u.pathname.slice(prefix.length);
+      path13 = u.pathname.slice(prefix.length);
     } else return null;
   }
-  const parts = path12.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
+  const parts = path13.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
   if (parts.length < 2 || parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) return null;
   const name = parts.pop();
   return { owner: parts.join("/"), name };
@@ -11773,14 +11849,14 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto11, fs8, path10, vscode18, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs8, path11, vscode18, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
     import_crypto11 = require("crypto");
     fs8 = __toESM(require("fs"));
-    path10 = __toESM(require("path"));
+    path11 = __toESM(require("path"));
     vscode18 = __toESM(require("vscode"));
     init_validate2();
     init_clients();
@@ -12002,7 +12078,7 @@ var init_controller = __esm({
         return v.trim();
       }
       allowlist(root) {
-        const file = path10.join(root, ".devtool", "secret-allow.json");
+        const file = path11.join(root, ".devtool", "secret-allow.json");
         try {
           return parseAllowlist(fs8.readFileSync(file, "utf8"));
         } catch (e) {
@@ -12025,7 +12101,7 @@ var init_controller = __esm({
           d.code = f.rule;
           byFile.set(f.file, [...byFile.get(f.file) ?? [], d]);
         }
-        for (const [file, list2] of byFile) this.diagnostics.set(vscode18.Uri.file(path10.join(root, file)), list2);
+        for (const [file, list2] of byFile) this.diagnostics.set(vscode18.Uri.file(path11.join(root, file)), list2);
       }
       /** Blocks on high-severity findings unless the user explicitly overrides. */
       async gate(what, findings, override) {
@@ -12066,7 +12142,7 @@ var init_controller = __esm({
             const out = [];
             for (const rel of files) {
               try {
-                const full = path10.join(root, rel);
+                const full = path11.join(root, rel);
                 if (fs8.statSync(full).size > 1e6) continue;
                 const text5 = fs8.readFileSync(full, "utf8");
                 if (text5.includes("\0")) continue;
@@ -13068,7 +13144,7 @@ function encodeBody(body, read3 = defaultReader) {
       for (const f of body.fields) {
         const name = f.name.replace(/[\r\n"]/g, "_");
         if (f.isFile) {
-          const file = path11.basename(f.value).replace(/[\r\n"]/g, "_");
+          const file = path12.basename(f.value).replace(/[\r\n"]/g, "_");
           parts.push(
             Buffer.from(
               `--${boundary}\r
@@ -13096,13 +13172,13 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto2, fs9, path11, enc4, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto2, fs9, path12, enc4, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
     import_node_crypto2 = require("node:crypto");
     fs9 = __toESM(require("node:fs"));
-    path11 = __toESM(require("node:path"));
+    path12 = __toESM(require("node:path"));
     enc4 = encodeURIComponent;
     defaultReader = (p) => fs9.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -13961,7 +14037,7 @@ function sanitizeForHistory(spec2) {
   }
   return request2;
 }
-function toHistoryEntry(id, at, spec2, outcome, env14) {
+function toHistoryEntry(id, at, spec2, outcome, env15) {
   const request2 = sanitizeForHistory(spec2);
   return {
     id,
@@ -13973,7 +14049,7 @@ function toHistoryEntry(id, at, spec2, outcome, env14) {
     ms: outcome.ms,
     bytes: outcome.bytes,
     error: outcome.error ? redact(outcome.error) : void 0,
-    env: env14,
+    env: env15,
     request: request2
   };
 }
@@ -14228,14 +14304,14 @@ function findItem(items, id) {
 function countRequests(items) {
   return items.reduce((n2, it) => n2 + (it.type === "folder" ? countRequests(it.items) : 1), 0);
 }
-async function buildVariables(env14, getSecret, fileVars2 = {}) {
+async function buildVariables(env15, getSecret, fileVars2 = {}) {
   const vars = {};
   const secretNames = /* @__PURE__ */ new Set();
-  for (const v of env14?.variables ?? []) {
+  for (const v of env15?.variables ?? []) {
     if (!v.key) continue;
     if (v.secret) {
       secretNames.add(v.key);
-      const value = await getSecret(secretKey(env14.name, v.key));
+      const value = await getSecret(secretKey(env15.name, v.key));
       if (value !== void 0) vars[v.key] = value;
     } else vars[v.key] = v.value;
   }
@@ -14267,7 +14343,7 @@ var init_collections = __esm({
     isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     str3 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
     METHOD_TOKEN = /^[A-Za-z]{1,16}$/;
-    secretKey = (env14, key) => `devtool.http.secret.${env14}.${key}`;
+    secretKey = (env15, key) => `devtool.http.secret.${env15}.${key}`;
   }
 });
 
@@ -14833,14 +14909,14 @@ var init_client = __esm({
 });
 
 // src/lab/picker.ts
-function wheelAt(x, y, size) {
-  const r = size / 2;
+function wheelAt(x, y, size2) {
+  const r = size2 / 2;
   const dx = x - r;
   const dy = y - r;
   return { h: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, s: Math.min(1, Math.hypot(dx, dy) / r) };
 }
-function wheelPoint(h, s, size) {
-  const r = size / 2;
+function wheelPoint(h, s, size2) {
+  const r = size2 / 2;
   const t = h * Math.PI / 180;
   return { x: r + Math.cos(t) * s * r, y: r + Math.sin(t) * s * r };
 }
@@ -18096,7 +18172,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
       (res) => {
         tResponse = performance.now();
         const chunks = [];
-        let size = 0;
+        let size2 = 0;
         let truncated = false;
         const declared = Number(res.headers["content-length"]);
         const decoder = decoderFor(res.headers["content-encoding"]);
@@ -18128,10 +18204,10 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
         };
         source2.on("data", (chunk) => {
           if (truncated) return;
-          const room = s.maxBodyBytes - size;
+          const room = s.maxBodyBytes - size2;
           if (chunk.length > room) {
             if (room > 0) chunks.push(chunk.subarray(0, room));
-            size += Math.max(room, 0);
+            size2 += Math.max(room, 0);
             truncated = true;
             res.destroy();
             decoder?.destroy();
@@ -18139,7 +18215,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
             return;
           }
           chunks.push(chunk);
-          size += chunk.length;
+          size2 += chunk.length;
         });
         source2.on("end", finish);
         source2.on("error", (e) => fail3(new SendError(`Could not read the response: ${e.message}`, "network")));
@@ -19805,10 +19881,10 @@ async function saveStore(data) {
     await ctx.globalState.update(STORE_KEY, text5);
   }
 }
-async function secretFlags(env14) {
+async function secretFlags(env15) {
   const flags = {};
   if (!ctx) return flags;
-  for (const e of env14)
+  for (const e of env15)
     for (const v of e.variables)
       if (v.secret && await ctx.secrets.get(secretKey(e.name, v.key)) !== void 0)
         flags[`${e.name}\0${v.key}`] = true;
@@ -19828,8 +19904,8 @@ async function postStore(type, extra = {}) {
   });
 }
 async function variablesFor(envName, store) {
-  const env14 = store.environments.find((e) => e.name === envName);
-  return buildVariables(env14, async (k) => ctx?.secrets.get(k), fileVars);
+  const env15 = store.environments.find((e) => e.name === envName);
+  return buildVariables(env15, async (k) => ctx?.secrets.get(k), fileVars);
 }
 async function preview(spec2, envName) {
   const store = await loadStore();
@@ -20787,9 +20863,9 @@ async function run20() {
     {
       label: "JSONPath extract",
       run: async () => {
-        const path12 = await vscode35.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
-        if (!path12) return;
-        await runTransform2("JSONPath", (x) => jsonPath(x, path12), "json");
+        const path13 = await vscode35.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
+        if (!path13) return;
+        await runTransform2("JSONPath", (x) => jsonPath(x, path13), "json");
       }
     },
     {
@@ -21798,8 +21874,8 @@ var PastSessions = class {
   running = /* @__PURE__ */ new Map();
   /** The Claude Code folder sessions are read from. */
   folder() {
-    const env14 = vscode10.workspace.getConfiguration("devtool").get("ai.env", {});
-    return claudeConfigSetting() ?? resolveClaudeFolder(void 0, { ...process.env, ...env14 }, os3.homedir());
+    const env15 = vscode10.workspace.getConfiguration("devtool").get("ai.env", {});
+    return claudeConfigSetting() ?? resolveClaudeFolder(void 0, { ...process.env, ...env15 }, os3.homedir());
   }
   has(id) {
     return typeof id === "string" && this.listed.has(id);
@@ -21905,6 +21981,151 @@ var PastSessions = class {
     const folder = resolveClaudeFolder(chosen, {}, os3.homedir());
     await vscode10.workspace.getConfiguration("devtool").update("claude.folder", folder, vscode10.ConfigurationTarget.Global);
     return true;
+  }
+};
+
+// src/ui/panelTerminal.ts
+var os4 = __toESM(require("os"));
+var path7 = __toESM(require("path"));
+init_runCli();
+function loadPty(appRoot, load = require) {
+  if (!appRoot) return void 0;
+  for (const folder of ["node_modules.asar", "node_modules", "node_modules.asar.unpacked"]) {
+    try {
+      const library = load(path7.join(appRoot, folder, "node-pty"));
+      if (typeof library?.spawn === "function") return library;
+    } catch {
+    }
+  }
+  return void 0;
+}
+var KEPT = 2e5;
+var size = (n2, fallback) => typeof n2 === "number" && Number.isFinite(n2) ? Math.min(1e3, Math.max(2, Math.floor(n2))) : fallback;
+var PanelTerminal = class {
+  constructor(library, events) {
+    this.library = library;
+    this.events = events;
+  }
+  library;
+  events;
+  proc;
+  live;
+  options;
+  gone = Promise.resolve();
+  cols = 80;
+  rows = 24;
+  kept = "";
+  get saved() {
+    return this.live;
+  }
+  /** What is on screen, for a page that has just opened. */
+  get screen() {
+    return this.kept;
+  }
+  update(patch) {
+    if (this.live) this.live = { ...this.live, ...patch };
+  }
+  // It lives and dies with the extension, so it is never left running out of reach.
+  async find() {
+    return this.live ? "open" : "none";
+  }
+  async start(options, command, live) {
+    await this.close();
+    this.options = options;
+    this.live = { ...live, name: options.name };
+    this.run(command);
+  }
+  restart(command) {
+    if (!this.live) return;
+    this.update({ exited: false });
+    this.run(command);
+  }
+  /** `typed` is put on the input line and not submitted. */
+  show(typed) {
+    if (typed) this.input(typed.replace(/\s+/g, " "));
+  }
+  input(data) {
+    if (typeof data === "string" && !this.live?.exited) this.proc?.write(data);
+  }
+  resize(cols, rows) {
+    this.cols = size(cols, this.cols);
+    this.rows = size(rows, this.rows);
+    try {
+      this.proc?.resize(this.cols, this.rows);
+    } catch {
+    }
+  }
+  write(data, reset = false) {
+    this.kept = ((reset ? "" : this.kept) + data).slice(-KEPT);
+    this.events.output(data, reset);
+  }
+  run(command) {
+    const env15 = {};
+    for (const [key, value] of Object.entries({ ...process.env, ...this.options?.env, TERM: "xterm-256color" })) {
+      if (typeof value === "string" && key !== "ELECTRON_RUN_AS_NODE") env15[key] = value;
+    }
+    const cwd = typeof this.options?.cwd === "string" ? this.options.cwd : os4.homedir();
+    const windows = process.platform === "win32";
+    this.write("", true);
+    let proc;
+    try {
+      proc = this.library.spawn(
+        windows ? process.env.ComSpec || "cmd.exe" : "/bin/sh",
+        windows ? `/d /s /c "${command}"` : ["-c", command],
+        { name: "xterm-256color", cols: this.cols, rows: this.rows, cwd, env: env15 }
+      );
+    } catch (e) {
+      this.update({ exited: true });
+      this.write(`Could not start the terminal: ${e instanceof Error ? e.message : String(e)}\r
+`);
+      return;
+    }
+    this.proc = proc;
+    this.update({ pid: proc.pid });
+    let ended = () => void 0;
+    this.gone = new Promise((r) => ended = r);
+    proc.onData((data) => {
+      if (this.proc === proc) this.write(data);
+    });
+    proc.onExit(({ exitCode }) => {
+      ended();
+      if (this.proc !== proc) return;
+      this.proc = void 0;
+      const was = this.live;
+      if (!was) return;
+      if (exitCode === 0) {
+        this.live = void 0;
+        this.events.closed(was);
+        return;
+      }
+      this.update({ exited: true });
+      this.write(`\r
+[Exited with code ${exitCode}. Press Chat to go back, or Terminal to start again.]\r
+`);
+    });
+  }
+  end(wait) {
+    const proc = this.proc;
+    this.proc = void 0;
+    if (!proc) return void 0;
+    killTree({ pid: proc.pid, kill: () => false }, wait);
+    try {
+      proc.kill();
+    } catch {
+    }
+    return proc;
+  }
+  /** Ends the program and everything it started, and settles once it has gone. */
+  async close() {
+    this.live = void 0;
+    if (!this.end(false)) return;
+    let timer;
+    await Promise.race([this.gone, new Promise((r) => timer = setTimeout(r, 5e3))]);
+    clearTimeout(timer);
+  }
+  dispose() {
+    this.live = void 0;
+    this.end(true);
   }
 };
 
@@ -22135,7 +22356,7 @@ var Traffic = class {
 };
 
 // src/ui/harness.ts
-var path9 = __toESM(require("path"));
+var path10 = __toESM(require("path"));
 
 // src/ai/prompt.ts
 init_limits();
@@ -23476,7 +23697,7 @@ var Connections = class {
 // src/index/indexer.ts
 init_limits();
 var import_fs2 = require("fs");
-var path7 = __toESM(require("path"));
+var path8 = __toESM(require("path"));
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   "dist",
@@ -23542,14 +23763,14 @@ function extractImports(text5, file) {
   return specs2;
 }
 function resolveImport(spec2, from, known) {
-  const base = path7.resolve(path7.dirname(from), spec2);
+  const base = path8.resolve(path8.dirname(from), spec2);
   const stem = base.replace(/\.(js|jsx|mjs|cjs)$/, "");
   const ends = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".vue", ".svelte"];
   const candidates = [
     base,
     ...ends.map((e) => stem + e),
-    ...ends.slice(1).map((e) => path7.join(base, `index${e}`)),
-    path7.join(base, "__init__.py")
+    ...ends.slice(1).map((e) => path8.join(base, `index${e}`)),
+    path8.join(base, "__init__.py")
   ];
   return candidates.find((c) => known.has(c));
 }
@@ -23562,7 +23783,7 @@ async function walk(dir, found) {
   }
   for (const e of entries) {
     if (found.length >= limit("index.maxFiles")) return;
-    const full = path7.join(dir, e.name);
+    const full = path8.join(dir, e.name);
     if (e.isDirectory() && !e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) await walk(full, found);
     else if (e.isFile() && SOURCE.test(e.name) && !SENSITIVE.test(e.name)) found.push(full);
   }
@@ -23570,7 +23791,7 @@ async function walk(dir, found) {
 async function buildIndex(roots) {
   const files = [];
   const raw = /* @__PURE__ */ new Map();
-  for (const root of roots.map((r) => path7.resolve(r))) {
+  for (const root of roots.map((r) => path8.resolve(r))) {
     const found = [];
     await walk(root, found);
     for (const file of found) {
@@ -23578,8 +23799,8 @@ async function buildIndex(roots) {
       try {
         if ((await import_fs2.promises.stat(file)).size > limit("index.maxFileKB") * 1e3) continue;
         const text5 = await import_fs2.promises.readFile(file, "utf8");
-        const rel = path7.relative(root, file).split(path7.sep).join("/");
-        const name = roots.length > 1 ? `${path7.basename(root)}/${rel}` : rel;
+        const rel = path8.relative(root, file).split(path8.sep).join("/");
+        const name = roots.length > 1 ? `${path8.basename(root)}/${rel}` : rel;
         raw.set(file, extractImports(text5, file));
         files.push({ path: file, name, text: text5, symbols: extractSymbols(text5), imports: [] });
       } catch {
@@ -23644,12 +23865,12 @@ init_redact();
 init_validate2();
 init_limits();
 var MAX = 6e4;
-function exec(file, args, env14 = {}) {
+function exec(file, args, env15 = {}) {
   return new Promise((resolve6, reject) => {
     (0, import_child_process2.execFile)(
       file,
       args,
-      { timeout: limit("tools.commandTimeoutSeconds") * 1e3, maxBuffer: 4e6, env: { ...process.env, ...env14 } },
+      { timeout: limit("tools.commandTimeoutSeconds") * 1e3, maxBuffer: 4e6, env: { ...process.env, ...env15 } },
       (err, out, errOut) => {
         const seconds = limit("tools.commandTimeoutSeconds");
         if (err?.killed) reject(new Error(`Stopped after ${seconds} seconds (devtool.tools.commandTimeoutSeconds).`));
@@ -23685,17 +23906,17 @@ async function need2(deps, key) {
   if (!value) throw new Error(`No ${key} token saved. Run "Dev Tool: Set Service Token" in VS Code.`);
   return value;
 }
-var github = async (deps, path12, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path12}`, {
+var github = async (deps, path13, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path13}`, {
   authorization: `Bearer ${await need2(deps, "github")}`,
   accept,
   "user-agent": "sv-devtools"
 });
-var gitlab = async (deps, path12) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path12}`, {
+var gitlab = async (deps, path13) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path13}`, {
   "private-token": await need2(deps, "gitlab")
 });
-async function jira(deps, path12) {
+async function jira(deps, path13) {
   const auth = Buffer.from(`${deps.setting("jira.email")}:${await need2(deps, "jira")}`).toString("base64");
-  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path12}`, {
+  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path13}`, {
     authorization: `Basic ${auth}`,
     accept: "application/json"
   });
@@ -23711,9 +23932,9 @@ var repoPath = (repo) => {
     throw new Error("repo must be owner/name.");
   return repo;
 };
-var filePath = (path12) => {
-  if (path12.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
-  return path12.split("/").map(enc).join("/");
+var filePath = (path13) => {
+  if (path13.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
+  return path13.split("/").map(enc).join("/");
 };
 var TOOLS2 = [
   {
@@ -24131,7 +24352,7 @@ async function configureAgents() {
 
 // src/ui/terminalIssues.ts
 var vscode15 = __toESM(require("vscode"));
-var path8 = __toESM(require("path"));
+var path9 = __toESM(require("path"));
 var import_fs3 = require("fs");
 var import_crypto7 = require("crypto");
 
@@ -24521,11 +24742,11 @@ var IssuesPanel = class {
 async function openLocation(file, line, col) {
   const roots = (vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
   const cleaned = file.replace(/^file:\/\//, "");
-  const candidates = path8.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path8.resolve(r, cleaned));
+  const candidates = path9.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path9.resolve(r, cleaned));
   for (const full of candidates) {
     const inside = roots.some((r) => {
-      const rel = path8.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path8.isAbsolute(rel);
+      const rel = path9.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path9.isAbsolute(rel);
     });
     if (!inside) continue;
     if (!await import_fs3.promises.stat(full).then(
@@ -24692,12 +24913,21 @@ var ChatView = class {
       sessionId: this.saved.id,
       onSessionId: (id) => void context.workspaceState.update(SESSION, id ? { ...this.saved, id } : void 0)
     });
-    this.live = new SessionTerminal(context.workspaceState, (was) => {
+    const closed = (was) => {
       void this.inTurn(async () => {
         this.postSide();
         if (!this.busy) await this.adopt(was);
       }).catch((err) => this.fail(err));
-    });
+    };
+    const inPanel = vscode17.workspace.getConfiguration("devtool").get("ai.terminal") !== "window";
+    const library = inPanel ? loadPty(vscode17.env?.appRoot) : void 0;
+    this.panelTerminal = library ? new PanelTerminal(library, {
+      output: (data, reset) => {
+        for (const surface of this.surfaces) void surface.postMessage({ type: "pty", data, reset });
+      },
+      closed
+    }) : void 0;
+    this.live = this.panelTerminal ?? new SessionTerminal(context.workspaceState, closed);
     this.settingsWatcher = vscode17.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("devtool.claude")) {
         for (const surface of this.surfaces) void surface.postMessage({ type: "folderChanged" });
@@ -24727,6 +24957,7 @@ var ChatView = class {
   restoring;
   settingsWatcher;
   live;
+  panelTerminal;
   /** Changes of side and of conversation happen one at a time, so that the two sides never overlap. */
   turns = Promise.resolve();
   get saved() {
@@ -24758,9 +24989,16 @@ var ChatView = class {
   }
   async attach(webview) {
     const { buildChatHtml: buildChatHtml2 } = await Promise.resolve().then(() => (init_chatHtml(), chatHtml_exports));
-    webview.options = { enableScripts: true, localResourceRoots: [] };
+    const media = this.panelTerminal ? vscode17.Uri.joinPath(this.context.extensionUri, "dist", "media") : void 0;
+    webview.options = { enableScripts: true, localResourceRoots: media ? [media] : [] };
     webview.onDidReceiveMessage((m) => void this.onMessage(webview, m));
-    webview.html = buildChatHtml2((0, import_crypto9.randomBytes)(16).toString("base64"));
+    const file = (name) => webview.asWebviewUri(vscode17.Uri.joinPath(media, name)).toString();
+    const assets = media ? {
+      scripts: [file("xterm.js"), file("addon-fit.js")],
+      style: file("xterm.css"),
+      cspSource: webview.cspSource
+    } : void 0;
+    webview.html = buildChatHtml2((0, import_crypto9.randomBytes)(16).toString("base64"), assets);
   }
   async popOut() {
     if (this.panel) {
@@ -24797,7 +25035,8 @@ var ChatView = class {
   }
   sideMessage() {
     const live = this.live.saved;
-    return { type: "side", side: live?.side ?? "chat", open: !!live };
+    const embedded = !!this.panelTerminal;
+    return { type: "side", side: live?.side ?? "chat", open: !!live, embedded };
   }
   postSide() {
     for (const surface of this.surfaces) void surface.postMessage(this.sideMessage());
@@ -25029,7 +25268,13 @@ ${issue.run.output}`
         for (const message of this.transcript) await webview.postMessage(message);
         await this.live.find();
         await webview.postMessage(this.sideMessage());
+        const screen = this.panelTerminal?.screen;
+        if (screen) void webview.postMessage({ type: "pty", data: screen, reset: true });
         this.surfaces.add(webview);
+      } else if (m.type === "ptyInput") {
+        this.panelTerminal?.input(m.data);
+      } else if (m.type === "ptyResize") {
+        this.panelTerminal?.resize(m.cols, m.rows);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
       } else if (m.type === "verbose") {
@@ -25116,10 +25361,10 @@ ${issue.run.output}`
       ...(vscode17.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
       ...referenceFolders().filter(isSafePath)
     ];
-    const full = path9.resolve(roots[0] ?? "", file);
+    const full = path10.resolve(roots[0] ?? "", file);
     const inside = roots.some((r) => {
-      const rel = path9.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path9.isAbsolute(rel);
+      const rel = path10.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path10.isAbsolute(rel);
     });
     if (inside) await vscode17.window.showTextDocument(vscode17.Uri.file(full), { preview: true });
   }
@@ -25205,7 +25450,7 @@ ${issue.run.output}`
         const own = agent.kind === "cli" && agent.cli === "claude" ? this.saved.cwd : void 0;
         const cwd = own && await isDirectory(own) ? own : agentCwd(agent);
         if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
-        const env14 = agentEnv(agent);
+        const env15 = agentEnv(agent);
         if (agent.custom) {
           const def = agent.custom;
           let promptFile;
@@ -25221,7 +25466,7 @@ ${prompt}`);
           const parser = createParser(def.output);
           const onData = (chunk) => parser.push(chunk).forEach(handle);
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
-          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14, watch);
+          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env15, watch);
           parser.end().forEach(handle);
         } else if (keepsContext) {
           const tools = await this.host.tools("claude", mode);
@@ -25229,7 +25474,7 @@ ${prompt}`);
             executable: command,
             args: [...chatArgs("claude", referenceFolders(), mode), ...tools.args, ...extraArgs(agent)],
             cwd,
-            env: { ...env14, ...tools.env },
+            env: { ...env15, ...tools.env },
             extra: tools.config
           };
           const parser = createParser("claude");
@@ -25248,7 +25493,7 @@ ${prompt}`);
           const tools = await this.host.tools(cli, mode);
           const args = [...chatArgs(cli, referenceFolders(), mode)];
           args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
-          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env }, watch);
+          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env15, ...tools.env }, watch);
           parser.end().forEach(handle);
         }
       }
