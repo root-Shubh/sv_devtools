@@ -1,4 +1,5 @@
 // A small code index: symbols and imports for the project and reference folders. No VS Code imports.
+import { limit } from "../limits";
 import { promises as fs } from "fs";
 import * as path from "path";
 
@@ -32,8 +33,6 @@ const SKIP_DIRS = new Set([
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs|py|java|kt|go|cs|rs|rb|php|c|h|cpp|hpp|swift|scala|sql|sh|vue|svelte)$/i;
 // Files that often hold credentials are never read into the index.
 const SENSITIVE = /(^\.env|secret|credential|password|\.pem$|\.key$|^id_[a-z0-9]+$)/i;
-const MAX_FILES = 6000;
-const MAX_BYTES = 400_000;
 
 const SYMBOL_RULES: [string, RegExp][] = [
   [
@@ -109,7 +108,7 @@ async function walk(dir: string, found: string[]): Promise<void> {
     return;
   }
   for (const e of entries) {
-    if (found.length >= MAX_FILES) return;
+    if (found.length >= limit("index.maxFiles")) return;
     const full = path.join(dir, e.name);
     // Symbolic links are not followed, so the index never leaves the chosen folders.
     if (e.isDirectory() && !e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) await walk(full, found);
@@ -124,9 +123,9 @@ export async function buildIndex(roots: string[]): Promise<IndexedFile[]> {
     const found: string[] = [];
     await walk(root, found);
     for (const file of found) {
-      if (raw.has(file) || files.length >= MAX_FILES) continue;
+      if (raw.has(file) || files.length >= limit("index.maxFiles")) continue;
       try {
-        if ((await fs.stat(file)).size > MAX_BYTES) continue;
+        if ((await fs.stat(file)).size > limit("index.maxFileKB") * 1000) continue;
         const text = await fs.readFile(file, "utf8");
         const rel = path.relative(root, file).split(path.sep).join("/");
         const name = roots.length > 1 ? `${path.basename(root)}/${rel}` : rel;

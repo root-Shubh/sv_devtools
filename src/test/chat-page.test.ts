@@ -15,6 +15,7 @@ class Node {
   scrollHeight = 0;
   parent?: Node;
   onclick?: () => void;
+  dataset: Record<string, string> = {};
   constructor(readonly tag: string) {}
   set textContent(value: string) {
     this.text = value;
@@ -56,17 +57,32 @@ class Node {
 }
 
 function page() {
-  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(buildChatHtml("abc"))![1];
   const byId: Record<string, Node> = {};
   const posted: { type: string; file?: string }[] = [];
+  const html = buildChatHtml("abc");
+  // The buttons written into the page, so that a selector finds the same ones a browser would.
+  const buttons = [...html.matchAll(/<button ([^>]*)>/g)].map((m) => {
+    const node = new Node("button");
+    for (const [, name, value] of m[1].matchAll(/([\w-]+)="([^"]*)"/g)) node.attributes[name] = value;
+    if (node.attributes.id) byId[node.attributes.id] = node;
+    node.dataset.context = node.attributes["data-context"];
+    return node;
+  });
+  const select = (selector: string) =>
+    buttons.filter(
+      (b) =>
+        (b.attributes.class ?? "").split(" ").includes("chip") &&
+        (!selector.includes("[data-context]") || "data-context" in b.attributes)
+    );
   let receive: (e: object) => void = () => undefined;
+  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(html)![1];
   vm.runInNewContext(script, {
     acquireVsCodeApi: () => ({ postMessage: (m: { type: string }) => posted.push(m) }),
     document: {
       getElementById: (id: string) => (byId[id] ??= new Node("div")),
       createElement: (tag: string) => new Node(tag),
       createElementNS: (_: string, tag: string) => new Node(tag),
-      querySelectorAll: () => []
+      querySelectorAll: select
     },
     window: { addEventListener: (_: string, f: (e: object) => void) => (receive = f) }
   });
@@ -143,17 +159,37 @@ test("a notice about silence goes away when the agent answers or the run ends", 
   assert.equal(notices(), 0);
 });
 
-test("verbose mode shows what was sent and received, as plain text", () => {
+const entry = (kind: string, error = false) => ({
+  time: "10:00:00",
+  part: "stdout",
+  kind,
+  summary: "**hi** <img>",
+  body: "{}",
+  error
+});
+
+test("verbose mode lists one entry per event, as plain text, and marks errors", () => {
   const p = page();
-  p.send({ type: "raw", part: "command", text: '"claude" "-p"\n' });
-  p.send({ type: "raw", part: "stdin", text: "**hi** <img>" });
-  p.send({ type: "raw", part: "stdout", text: '{"type":' });
-  p.send({ type: "raw", part: "stdout", text: '"system"}' });
-  p.send({ type: "raw", part: "exit", text: "exit code 0" });
-  const [sent, received] = p.log.all("pre").map((n) => n.textContent);
-  assert.equal(sent, '"claude" "-p"\n\n[stdin] **hi** <img>');
-  assert.equal(received, '{"type":"system"}\n[exit] exit code 0');
+  p.send({ type: "raw", entry: entry("init") });
+  p.send({ type: "raw", entry: entry("api_retry", true) });
+  const rows = p.log.all("details").filter((n) => n.className.startsWith("entry"));
+  assert.deepEqual(
+    rows.map((r) => r.className),
+    ["entry", "entry failed"]
+  );
+  assert.match(rows[0].textContent, /10:00:00 init \*\*hi\*\* <img>/);
+  assert.match(p.log.textContent, /Verbose · 2 events · 1 errors/);
   assert.equal(p.log.all("img").length, 0);
+  const only = p.log.all("button").find((b) => b.textContent === "Errors only")!;
+  only.onclick!();
+  assert.equal(p.log.all("details")[0].className, "raw errors-only");
+});
+
+test("a very long run keeps only the newest entries on screen", () => {
+  const p = page();
+  for (let i = 0; i < 520; i++) p.send({ type: "raw", entry: entry("event") });
+  assert.equal(p.log.all("details").filter((n) => n.className === "entry").length, 500);
+  assert.match(p.log.textContent, /520 events/);
 });
 
 test("the verbose button reflects the saved choice", () => {

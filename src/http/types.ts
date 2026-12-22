@@ -1,5 +1,7 @@
 // Data model for the API Client. Plain data only, no VS Code imports, so everything here is testable.
 
+import { limit } from "../limits";
+
 export interface KV {
   key: string;
   value: string;
@@ -44,8 +46,8 @@ export interface RequestSpec {
   options: RequestOptions;
 }
 
-export const DEFAULT_TIMEOUT_MS = 30000;
-export const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+export const defaultTimeoutMs = () => limit("http.timeoutSeconds") * 1000;
+export const maxResponseBytes = () => limit("http.maxResponseMB") * 1024 * 1024;
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
 
 export function emptyRequest(): RequestSpec {
@@ -56,7 +58,7 @@ export function emptyRequest(): RequestSpec {
     headers: [],
     body: { kind: "none" },
     auth: { kind: "none" },
-    options: { timeoutMs: DEFAULT_TIMEOUT_MS, followRedirects: true, insecureTls: false }
+    options: { timeoutMs: defaultTimeoutMs(), followRedirects: true, insecureTls: false }
   };
 }
 

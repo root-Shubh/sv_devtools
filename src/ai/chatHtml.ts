@@ -57,6 +57,12 @@ export function buildChatHtml(nonce: string): string {
   .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
   .raw { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
   .raw summary { cursor:pointer; }
+  .raw > button { margin:4px 0; }
+  .raw.errors-only .entry:not(.failed) { display:none; }
+  .entry { padding:1px 0 1px 6px; border-left:2px solid transparent; font-size:.88em; }
+  .entry > summary { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .entry.failed { border-left-color:var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .entry .time { opacity:.7; }
   .raw pre { margin:4px 0 0; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.85em;
     padding:6px 8px; border-radius:6px; background:var(--vscode-textCodeBlock-background); color:var(--vscode-foreground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
@@ -112,7 +118,7 @@ export function buildChatHtml(nonce: string): string {
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
-  <button id="verbose" class="chip" aria-pressed="false" title="Show the exact command sent and the raw response">Verbose</button>
+  <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
@@ -141,7 +147,7 @@ ${MARKDOWN_SCRIPT}
   const $ = (id) => document.getElementById(id);
   const log = $("log"), input = $("input"), agent = $("agent"), mode = $("mode");
   const empty = log.innerHTML;
-  const chips = [...document.querySelectorAll(".chip")];
+  const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
   // One "turn" is the current reply: text and tool steps, in the order they arrive.
   let turn, busy = false;
@@ -235,19 +241,37 @@ ${MARKDOWN_SCRIPT}
     scroll();
   }
 
-  // Verbose mode: what was sent and what came back, one block each, as plain text.
-  function onRaw(part, text) {
-    const sent = part === "command" || part === "stdin";
-    const key = sent ? "sent" : "received";
-    if (!turn[key]) {
+  // Verbose mode: one collapsed entry per event, everything drawn as plain text.
+  const MAX_ENTRIES = 500;
+  function onRaw(item) {
+    if (!turn.traffic) {
       const box = make("details", "raw");
       box.open = true;
-      turn[key] = make("pre");
-      box.append(make("summary", "", sent ? "Sent" : "Received"), turn[key]);
+      const title = make("summary", "", "Verbose");
+      const only = make("button", "chip", "Errors only");
+      only.setAttribute("aria-pressed", "false");
+      only.onclick = () => {
+        const on = only.getAttribute("aria-pressed") !== "true";
+        only.setAttribute("aria-pressed", String(on));
+        box.className = on ? "raw errors-only" : "raw";
+      };
+      const list = make("div", "entries");
+      box.append(title, only, list);
       add(box);
+      turn.traffic = { title, list, events: 0, errors: 0 };
     }
-    const label = part === "command" ? "" : part === "stdout" ? "" : "\\n[" + part + "] ";
-    turn[key].textContent = (turn[key].textContent + label + text).slice(-200000);
+    const traffic = turn.traffic;
+    const row = make("details", item.error ? "entry failed" : "entry");
+    const head = make("summary");
+    head.append(make("span", "time", item.time + " "), make("b", "", item.kind + " "), make("span", "", item.summary));
+    const copy = make("button", "copy", "Copy");
+    copy.onclick = () => navigator.clipboard.writeText(item.full || item.body);
+    row.append(head, copy, make("pre", "", item.body));
+    traffic.list.appendChild(row);
+    if (traffic.list.children.length > MAX_ENTRIES) traffic.list.children[0].remove();
+    traffic.events++;
+    if (item.error) traffic.errors++;
+    traffic.title.textContent = "Verbose · " + traffic.events + " events" + (traffic.errors ? " · " + traffic.errors + " errors" : "");
     log.appendChild(turn.wait);
     scroll();
   }
@@ -320,7 +344,7 @@ ${MARKDOWN_SCRIPT}
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
-    if (data.type === "raw" && turn) onRaw(data.part, data.text);
+    if (data.type === "raw" && turn) onRaw(data.entry);
     if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
     if (data.type === "notice" && turn) {
       turn.notice = add(make("div", "msg notice", data.message));

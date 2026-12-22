@@ -9,6 +9,7 @@ export interface PanelData {
   methods: string[];
   targets: { id: string; label: string }[];
   maxBytes: number;
+  timeoutMs?: number;
 }
 
 export function buildPanelScript(data: PanelData): string {
@@ -90,7 +91,7 @@ export function buildPanelScript(data: PanelData): string {
   // ---- Request model helpers ----
   function blank() {
     return { method: 'GET', url: '', query: [], headers: [], body: { kind: 'none' }, auth: { kind: 'none' },
-      options: { timeoutMs: 30000, followRedirects: true, insecureTls: false } };
+      options: { timeoutMs: DATA.timeoutMs || 30000, followRedirects: true, insecureTls: false } };
   }
   function schedulePreview() {
     clearTimeout(state.previewTimer);

@@ -948,7 +948,7 @@ export function buildClientScript(data: ClientData): string {
       }
       if (isFav(r.tool.id)) li.appendChild(icon('star', true));
       li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; markSel(false); } });
-      li.addEventListener('click', function () { pick(i); });
+      li.addEventListener('click', function () { openRanked(i); });
       barList.appendChild(li);
     });
     if (!ranked.length) barList.appendChild(el('li', 'none', 'No tool matches "' + barInput.value.slice(0, 60) + '".'));
@@ -960,7 +960,7 @@ export function buildClientScript(data: ClientData): string {
     var n = $('opt-' + sel);
     if (scroll && n && n.scrollIntoView) n.scrollIntoView({ block: 'nearest' });
   }
-  function pick(i) {
+  function openRanked(i) {
     if (!ranked[i]) return;
     var r = ranked[i];
     var text = barText();
@@ -1001,7 +1001,7 @@ export function buildClientScript(data: ClientData): string {
   barInput.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (ranked.length) { sel = (sel + 1) % ranked.length; markSel(true); } }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (ranked.length) { sel = (sel - 1 + ranked.length) % ranked.length; markSel(true); } }
-    else if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) { if (ranked[sel]) { toggleFav(ranked[sel].tool.id); drawBar(); } } else pick(sel); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) { if (ranked[sel]) { toggleFav(ranked[sel].tool.id); drawBar(); } } else openRanked(sel); }
     else if (e.key === 'Escape') { e.preventDefault(); closeBar(true); }
     else if (e.key === 'Tab') { e.preventDefault(); }
   });
