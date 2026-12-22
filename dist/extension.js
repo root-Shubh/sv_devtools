@@ -387,7 +387,7 @@ function csvToJson(csv) {
   const objects2 = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   return { ok: true, text: JSON.stringify(objects2, null, 2) };
 }
-function jsonPath(json, path7) {
+function jsonPath(json, path8) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
   let root;
   try {
@@ -395,10 +395,10 @@ function jsonPath(json, path7) {
   } catch (err) {
     return { ok: false, message: `Invalid JSON: ${err instanceof Error ? err.message : ""}` };
   }
-  if (!path7.startsWith("$")) return { ok: false, message: "Path must start with $." };
+  if (!path8.startsWith("$")) return { ok: false, message: "Path must start with $." };
   const tokens = [];
   const re = /\.([A-Za-z_$][\w$]*)|\["((?:[^"\\]|\\.)*)"\]|\[(\d+|\*)\]/y;
-  const rest = path7.slice(1);
+  const rest = path8.slice(1);
   let pos = 0;
   while (pos < rest.length) {
     re.lastIndex = pos;
@@ -906,8 +906,8 @@ var init_toTs = __esm({
         for (const v of others) parts.push(this.typeOf(v, hint));
         return unionOf(parts);
       }
-      objectType(obj2, hint) {
-        return this.mergedObjectType([obj2], hint);
+      objectType(obj3, hint) {
+        return this.mergedObjectType([obj3], hint);
       }
       mergedObjectType(objects2, hint) {
         const name = this.uniqueName(pascal(hint));
@@ -940,12 +940,12 @@ function isPlainObject(v) {
 function childPath(base, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
 }
-function compareJson(a, b, options = {}, path7 = "$") {
+function compareJson(a, b, options = {}, path8 = "$") {
   const changes = [];
   if (Array.isArray(a) && Array.isArray(b)) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
-      const p = `${path7}[${i}]`;
+      const p = `${path8}[${i}]`;
       if (i >= a.length) changes.push({ kind: "added", path: p, to: b[i] });
       else if (i >= b.length) changes.push({ kind: "removed", path: p, from: a[i] });
       else changes.push(...compareJson(a[i], b[i], options, p));
@@ -956,11 +956,11 @@ function compareJson(a, b, options = {}, path7 = "$") {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     if (options.orderSensitive && aKeys.join("\0") !== bKeys.join("\0")) {
-      changes.push({ kind: "changed", path: `${path7} (key order)`, from: aKeys, to: bKeys });
+      changes.push({ kind: "changed", path: `${path8} (key order)`, from: aKeys, to: bKeys });
     }
     const keys = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
     for (const key of keys) {
-      const p = childPath(path7, key);
+      const p = childPath(path8, key);
       const inA = Object.prototype.hasOwnProperty.call(a, key);
       const inB = Object.prototype.hasOwnProperty.call(b, key);
       if (!inA) changes.push({ kind: "added", path: p, to: b[key] });
@@ -970,7 +970,7 @@ function compareJson(a, b, options = {}, path7 = "$") {
     return changes;
   }
   if (!Object.is(a, b)) {
-    changes.push({ kind: "changed", path: path7, from: a, to: b });
+    changes.push({ kind: "changed", path: path8, from: a, to: b });
   }
   return changes;
 }
@@ -2450,41 +2450,41 @@ var init_yaml = __esm({
 function parseToml(text4) {
   return new Reader(text4.replace(/^\uFEFF/, "")).parse();
 }
-function scalar(v, path7) {
-  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path7}" is null. Remove it or use a string.`);
+function scalar(v, path8) {
+  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path8}" is null. Remove it or use a string.`);
   if (typeof v === "string") return JSON.stringify(v);
   if (typeof v === "number") return String(v);
   if (typeof v === "boolean") return String(v);
-  throw new Error(`Cannot write "${path7}" as TOML.`);
+  throw new Error(`Cannot write "${path8}" as TOML.`);
 }
-function inlineValue(v, path7, depth) {
+function inlineValue(v, path8, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
-  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path7}[${i}]`, depth + 1)).join(", ") + "]";
+  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path8}[${i}]`, depth + 1)).join(", ") + "]";
   if (isObj(v)) {
-    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path7 + "." + k, depth + 1)}`);
+    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path8 + "." + k, depth + 1)}`);
     return parts.length ? "{ " + parts.join(", ") + " }" : "{}";
   }
-  return scalar(v, path7);
+  return scalar(v, path8);
 }
-function emitTable(obj2, path7, out, depth) {
+function emitTable(obj3, path8, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
   const arrays = [];
-  for (const [k, v] of Object.entries(obj2)) {
+  for (const [k, v] of Object.entries(obj3)) {
     if (isObj(v)) tables.push([k, v]);
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
   }
-  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path7, k].join("."), 0)}`);
+  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path8, k].join("."), 0)}`);
   for (const [k, v] of tables) {
-    const p = [...path7, k];
+    const p = [...path8, k];
     if (out.length) out.push("");
     out.push(`[${p.map(keyText3).join(".")}]`);
     emitTable(v, p, out, depth + 1);
   }
   for (const [k, list] of arrays) {
-    const p = [...path7, k];
+    const p = [...path8, k];
     for (const item of list) {
       if (out.length) out.push("");
       out.push(`[[${p.map(keyText3).join(".")}]]`);
@@ -2561,7 +2561,7 @@ var init_toml = __esm({
           if (this.peek() === "[") {
             const isArray = this.s[this.i + 1] === "[";
             this.i += isArray ? 2 : 1;
-            const path7 = this.keyPath();
+            const path8 = this.keyPath();
             this.skipSpace();
             if (isArray) {
               if (this.peek() !== "]" || this.s[this.i + 1] !== "]")
@@ -2571,15 +2571,15 @@ var init_toml = __esm({
               if (this.peek() !== "]") this.err("expected ] to close the table header");
               this.i++;
             }
-            table = this.openTable(root, path7, isArray, defined, inline);
+            table = this.openTable(root, path8, isArray, defined, inline);
           } else {
-            const path7 = this.keyPath();
+            const path8 = this.keyPath();
             this.skipSpace();
             if (this.peek() !== "=") this.err("expected = after the key");
             this.i++;
             this.skipSpace();
             const value = this.value(0);
-            this.assign(table, path7, value, inline);
+            this.assign(table, path8, value, inline);
           }
           this.skipSpace();
           this.skipComment();
@@ -2587,35 +2587,35 @@ var init_toml = __esm({
         }
       }
       keyPath() {
-        const path7 = [];
+        const path8 = [];
         for (; ; ) {
           this.skipSpace();
           const c = this.peek();
-          if (c === '"') path7.push(this.basicString());
-          else if (c === "'") path7.push(this.literalString());
+          if (c === '"') path8.push(this.basicString());
+          else if (c === "'") path8.push(this.literalString());
           else {
             const m = /^[A-Za-z0-9_-]+/.exec(this.s.slice(this.i, this.i + 200));
             if (!m) this.err(c === "" ? "expected a key" : `unexpected "${c}" where a key should be`);
-            path7.push(m[0]);
+            path8.push(m[0]);
             this.i += m[0].length;
           }
           this.skipSpace();
           if (this.peek() === ".") this.i++;
-          else return path7;
+          else return path8;
         }
       }
-      openTable(root, path7, isArray, defined, inline) {
+      openTable(root, path8, isArray, defined, inline) {
         let cur = root;
-        for (let k = 0; k < path7.length; k++) {
-          const key = path7[k];
-          const last2 = k === path7.length - 1;
+        for (let k = 0; k < path8.length; k++) {
+          const key = path8[k];
+          const last2 = k === path8.length - 1;
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
-            const arr2 = cur[key];
-            if (!Array.isArray(arr2)) this.err(`"${path7.join(".")}" is already defined and is not an array of tables`);
+            const arr3 = cur[key];
+            if (!Array.isArray(arr3)) this.err(`"${path8.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
-            arr2.push(fresh);
+            arr3.push(fresh);
             return fresh;
           }
           if (existing === void 0) {
@@ -2624,28 +2624,28 @@ var init_toml = __esm({
           } else if (Array.isArray(existing) && existing.length && isObj(existing[existing.length - 1]) && !last2) {
             cur = existing[existing.length - 1];
           } else if (isObj(existing)) {
-            if (inline.has(existing)) this.err(`"${path7.join(".")}" is an inline table and cannot be extended`);
+            if (inline.has(existing)) this.err(`"${path8.join(".")}" is an inline table and cannot be extended`);
             cur = existing;
-          } else this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
+          } else this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
           if (last2) {
-            const id = path7.join("\0");
-            if (defined.has(id)) this.err(`table [${path7.join(".")}] is defined twice`);
+            const id = path8.join("\0");
+            if (defined.has(id)) this.err(`table [${path8.join(".")}] is defined twice`);
             defined.add(id);
           }
         }
         return cur;
       }
-      assign(table, path7, value, inline) {
+      assign(table, path8, value, inline) {
         let cur = table;
-        for (let k = 0; k < path7.length - 1; k++) {
-          const existing = cur[path7[k]];
-          if (existing === void 0) cur[path7[k]] = {};
+        for (let k = 0; k < path8.length - 1; k++) {
+          const existing = cur[path8[k]];
+          if (existing === void 0) cur[path8[k]] = {};
           else if (!isObj(existing) || inline.has(existing))
-            this.err(`"${path7.slice(0, k + 1).join(".")}" is already defined as a value`);
-          cur = cur[path7[k]];
+            this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
+          cur = cur[path8[k]];
         }
-        const key = path7[path7.length - 1];
-        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path7.join(".")}"`);
+        const key = path8[path8.length - 1];
+        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path8.join(".")}"`);
         cur[key] = value;
         if (isObj(value) && this.lastInline === value) inline.add(value);
       }
@@ -2805,13 +2805,13 @@ var init_toml = __esm({
         }
         for (; ; ) {
           this.skipSpace();
-          const path7 = this.keyPath();
+          const path8 = this.keyPath();
           this.skipSpace();
           if (this.peek() !== "=") this.err("expected = in the inline table");
           this.i++;
           this.skipSpace();
           const v = this.value(depth + 1);
-          this.assign(out, path7, v, inl);
+          this.assign(out, path8, v, inl);
           this.skipSpace();
           if (this.peek() === ",") this.i++;
           else if (this.peek() === "}") {
@@ -3474,12 +3474,12 @@ function oklabToRgbRaw(lab2) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
   ];
-  const enc4 = (x) => {
+  const enc5 = (x) => {
     const sign = x < 0 ? -1 : 1;
     const a = Math.abs(x);
     return sign * 255 * (a <= 31308e-7 ? 12.92 * a : 1.055 * Math.pow(a, 1 / 2.4) - 0.055);
   };
-  return { r: enc4(lin[0]), g: enc4(lin[1]), b: enc4(lin[2]) };
+  return { r: enc5(lin[0]), g: enc5(lin[1]), b: enc5(lin[2]) };
 }
 function oklabToRgb(lab2) {
   const x = oklabToRgbRaw(lab2);
@@ -7065,8 +7065,8 @@ var init_dataUri = __esm({
 });
 
 // src/ai/agents.ts
-function isSafePath(path7) {
-  return path7.length > 0 && !/["`$%!^&|<>\r\n]/.test(path7) && !path7.endsWith("\\");
+function isSafePath(path8) {
+  return path8.length > 0 && !/["`$%!^&|<>\r\n]/.test(path8) && !path8.endsWith("\\");
 }
 function chatArgs(cli, referenceFolders2, mode = "read") {
   const dirs = mode === "read" ? referenceFolders2.filter(isSafePath) : [];
@@ -7323,43 +7323,103 @@ var runCli_exports = {};
 __export(runCli_exports, {
   runCli: () => runCli
 });
-function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}) {
+function safeErrors(errors, prompt) {
+  const lines3 = errors.split(/\r?\n/).filter((l) => l.trim().length < 12 || !prompt.includes(l.trim()));
+  return redact(lines3.join("\n")).trim();
+}
+function killTree(child) {
+  if (!child.pid) return;
+  if (process.platform === "win32") {
+    const taskkill = path3.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    (0, import_child_process2.execFile)(taskkill, ["/pid", String(child.pid), "/t", "/f"], (error) => {
+      if (error) child.kill();
+    });
+    return;
+  }
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    child.kill();
+  }
+}
+function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}, watch = {}) {
   return new Promise((resolve4, reject) => {
     const windows = process.platform === "win32";
     if (windows && !isSafePath(executable)) {
       reject(new Error("The CLI path has characters that are not safe on a command line."));
       return;
     }
+    const aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+    if (signal.aborted) {
+      reject(aborted());
+      return;
+    }
     const quote2 = (a) => windows ? `"${a}"` : a;
+    watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
+    const line = [quote2(executable), ...args.map(quote2)].join(" ");
+    const added = Object.keys(env14).join(", ");
+    watch.raw?.(
+      "command",
+      `${line}
+folder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `
+environment added (values hidden): ${added}` : ""}
+`
+    );
     const child = (0, import_child_process2.spawn)(quote2(executable), args.map(quote2), {
       cwd,
       shell: windows,
-      signal,
+      detached: !windows,
+      // its own process group, so that Stop can end all of it
       env: { ...process.env, ...env14 }
     });
+    const stop = () => {
+      killTree(child);
+      watch.log?.("Stopped before it finished.");
+      watch.raw?.("exit", "stopped before it finished");
+      reject(aborted());
+    };
+    signal.addEventListener("abort", stop, { once: true });
     let errors = "";
-    child.stdout.setEncoding("utf8").on("data", onText);
-    child.stderr.setEncoding("utf8").on("data", (d) => errors = (errors + d).slice(-2e3));
-    child.on(
-      "error",
-      (e) => reject(
+    child.stdout.setEncoding("utf8").on("data", (d) => {
+      watch.raw?.("stdout", d);
+      onText(d);
+    });
+    child.stderr.setEncoding("utf8").on("data", (d) => {
+      watch.raw?.("stderr", d);
+      errors = (errors + d).slice(-2e3);
+      watch.stderr?.(safeErrors(errors, prompt));
+    });
+    child.on("error", (e) => {
+      signal.removeEventListener("abort", stop);
+      watch.log?.(`Could not start: ${e.code ?? e.message}`);
+      watch.raw?.("exit", `could not start: ${e.message}`);
+      reject(
         e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
-      )
-    );
-    child.on(
-      "close",
-      (code) => code === 0 ? resolve4() : reject(new Error(errors.trim() || `${executable} exited with code ${code}`))
-    );
+      );
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", stop);
+      if (signal.aborted) return;
+      watch.raw?.("exit", `exit code ${code}`);
+      const said = safeErrors(errors, prompt);
+      watch.log?.(`Exited with code ${code}.${said ? `
+${said}` : ""}`);
+      if (code === 0) resolve4();
+      else reject(new Error(errors.trim() || `${executable} exited with code ${code}`));
+    });
     child.stdin.on("error", () => void 0);
+    watch.raw?.("stdin", prompt);
     child.stdin.end(prompt);
   });
 }
-var import_child_process2;
+var import_child_process2, path3;
 var init_runCli = __esm({
   "src/ai/runCli.ts"() {
     "use strict";
     import_child_process2 = require("child_process");
+    path3 = __toESM(require("path"));
     init_agents();
+    init_redact();
   }
 });
 
@@ -7593,6 +7653,11 @@ function buildChatHtml(nonce2) {
     border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
   .md th { background:var(--vscode-editorWidget-background); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
+  .raw { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
+  .raw summary { cursor:pointer; }
+  .raw pre { margin:4px 0 0; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.85em;
+    padding:6px 8px; border-radius:6px; background:var(--vscode-textCodeBlock-background); color:var(--vscode-foreground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   #notice[hidden] { display:none; }
@@ -7646,6 +7711,7 @@ function buildChatHtml(nonce2) {
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
+  <button id="verbose" class="chip" aria-pressed="false" title="Show the exact command sent and the raw response">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
@@ -7734,8 +7800,14 @@ ${MARKDOWN_SCRIPT}
     draw("circle", { cx: 16, cy: middle, r: 8 }, turn.map);
   }
 
+  function clearNotice() {
+    turn?.notice?.remove();
+    if (turn) turn.notice = undefined;
+  }
+
   function onEvent(e) {
     if (!turn) return;
+    clearNotice();
     if (e.kind === "text") {
       if (!turn.text) turn.text = { el: add(make("div", "msg agent md")), raw: "" };
       turn.text.raw += e.text;
@@ -7762,8 +7834,26 @@ ${MARKDOWN_SCRIPT}
     scroll();
   }
 
+  // Verbose mode: what was sent and what came back, one block each, as plain text.
+  function onRaw(part, text) {
+    const sent = part === "command" || part === "stdin";
+    const key = sent ? "sent" : "received";
+    if (!turn[key]) {
+      const box = make("details", "raw");
+      box.open = true;
+      turn[key] = make("pre");
+      box.append(make("summary", "", sent ? "Sent" : "Received"), turn[key]);
+      add(box);
+    }
+    const label = part === "command" ? "" : part === "stdout" ? "" : "\\n[" + part + "] ";
+    turn[key].textContent = (turn[key].textContent + label + text).slice(-200000);
+    log.appendChild(turn.wait);
+    scroll();
+  }
+
   function finish(note, review) {
     if (!turn) return;
+    clearNotice();
     turn.wait.remove();
     turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
     if (turn.card) add(turn.card);
@@ -7787,6 +7877,7 @@ ${MARKDOWN_SCRIPT}
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
   $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
   $("popout").onclick = () => vscode.postMessage({ type: "popout" });
+  $("verbose").onclick = () => vscode.postMessage({ type: "verbose", on: $("verbose").getAttribute("aria-pressed") !== "true" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
@@ -7828,8 +7919,15 @@ ${MARKDOWN_SCRIPT}
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
+    if (data.type === "raw" && turn) onRaw(data.part, data.text);
+    if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
+    if (data.type === "notice" && turn) {
+      turn.notice = add(make("div", "msg notice", data.message));
+      log.appendChild(turn.wait);
+      scroll();
+    }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
-    if (data.type === "error") { turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
+    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
     if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });
@@ -7885,16 +7983,24 @@ function textFromSseLine(line) {
   if (event.type === "content_block_delta") return event.delta?.text ?? "";
   return event.choices?.[0]?.delta?.content ?? "";
 }
-async function streamApi(r, onText, signal) {
+async function streamApi(r, onText, signal, onRaw) {
   const { url, headers, body } = buildRequest(r);
+  onRaw?.("command", `POST ${url}
+`);
+  onRaw?.("stdin", body);
   const response = await fetch(url, { method: "POST", headers, body, signal, redirect: "error" });
+  onRaw?.("exit", `HTTP ${response.status}`);
   if (!response.ok || !response.body) {
-    throw new Error(`API request failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+    const text4 = await response.text();
+    onRaw?.("stdout", text4);
+    throw new Error(`API request failed (${response.status}): ${text4.slice(0, 300)}`);
   }
   const decoder = new TextDecoder();
   let pending2 = "";
   for await (const chunk of response.body) {
-    pending2 += decoder.decode(chunk, { stream: true });
+    const piece = decoder.decode(chunk, { stream: true });
+    onRaw?.("stdout", piece);
+    pending2 += piece;
     const lines3 = pending2.split("\n");
     pending2 = lines3.pop() ?? "";
     for (const line of lines3) {
@@ -8088,19 +8194,6 @@ var init_codeMap = __esm({
 });
 
 // src/flow/mapping.ts
-var mapping_exports = {};
-__export(mapping_exports, {
-  checkStateOf: () => checkStateOf,
-  mapCheckRuns: () => mapCheckRuns,
-  mapCompareAhead: () => mapCompareAhead,
-  mapJiraIssue: () => mapJiraIssue,
-  mapLatestRun: () => mapLatestRun,
-  mapPr: () => mapPr,
-  mapReviews: () => mapReviews,
-  mapTransitions: () => mapTransitions,
-  overallChecks: () => overallChecks,
-  parseGitHubRemote: () => parseGitHubRemote
-});
 function mapJiraIssue(raw, baseUrl) {
   const issue = obj(raw);
   const fields = obj(issue.fields);
@@ -8334,8 +8427,8 @@ var init_clients = __esm({
           "content-type": "application/json"
         };
       }
-      call(method, path7, body) {
-        return request(this.f, `${this.base}/rest/api/3${path7}`, {
+      call(method, path8, body) {
+        return request(this.f, `${this.base}/rest/api/3${path8}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8381,8 +8474,8 @@ var init_clients = __esm({
           "user-agent": "sv-devtools"
         };
       }
-      call(method, path7, body) {
-        return request(this.f, `${this.base}${path7}`, {
+      call(method, path8, body) {
+        return request(this.f, `${this.base}${path8}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8436,6 +8529,235 @@ var init_clients = __esm({
   }
 });
 
+// src/flow/gitlabMapping.ts
+function pipelineState(status) {
+  switch (status) {
+    case "success":
+      return "success";
+    case "skipped":
+    case "manual":
+      return "neutral";
+    case "failed":
+    case "canceled":
+      return "failure";
+    default:
+      return "pending";
+  }
+}
+function mapPipelineJobs(raw) {
+  return arr2(raw).map((j) => {
+    const job = obj2(j);
+    const state4 = pipelineState(str2(job.status));
+    return { name: str2(job.name, "job"), state: state4 === "failure" && job.allow_failure === true ? "neutral" : state4 };
+  });
+}
+function mapMergeRequest(raw, checks, approvals) {
+  const mr = obj2(raw);
+  const detail = str2(mr.detailed_merge_status);
+  let state4 = "open";
+  if (mr.state === "merged") state4 = "merged";
+  else if (mr.state === "closed") state4 = "closed";
+  else if (mr.draft === true) state4 = "draft";
+  let review = arr2(obj2(approvals).approved_by).length ? "approved" : "none";
+  if (detail === "requested_changes") review = "changes_requested";
+  const pipeline = str2(obj2(mr.head_pipeline).status);
+  return {
+    number: Number(mr.iid) || 0,
+    title: str2(mr.title),
+    url: str2(mr.web_url),
+    state: state4,
+    sha: str2(mr.sha),
+    mergeable: detail ? MERGE_STATE[detail] ?? "blocked" : "unknown",
+    review,
+    checks,
+    checksOverall: checks.length || !pipeline ? overallChecks(checks) : pipelineState(pipeline)
+  };
+}
+function mapPipeline(raw) {
+  const run21 = obj2(arr2(raw)[0]);
+  if (!run21.id) return null;
+  return {
+    name: str2(run21.name) || `pipeline ${Number(run21.id)}`,
+    conclusion: pipelineState(str2(run21.status)),
+    url: str2(run21.web_url)
+  };
+}
+function mapCompareCommits(raw) {
+  const commits = obj2(raw).commits;
+  return Array.isArray(commits) ? commits.length : null;
+}
+var obj2, str2, arr2, MERGE_STATE;
+var init_gitlabMapping = __esm({
+  "src/flow/gitlabMapping.ts"() {
+    "use strict";
+    init_mapping();
+    obj2 = (v) => v && typeof v === "object" ? v : {};
+    str2 = (v, fallback = "") => typeof v === "string" ? v : fallback;
+    arr2 = (v) => Array.isArray(v) ? v : [];
+    MERGE_STATE = {
+      mergeable: "clean",
+      need_rebase: "behind",
+      conflict: "dirty",
+      draft_status: "draft",
+      ci_must_pass: "unstable",
+      ci_still_running: "unstable",
+      checking: "unknown",
+      unchecked: "unknown",
+      preparing: "unknown",
+      not_open: "unknown"
+    };
+  }
+});
+
+// src/flow/gitlab.ts
+var enc3, GitLabClient;
+var init_gitlab = __esm({
+  "src/flow/gitlab.ts"() {
+    "use strict";
+    init_clients();
+    init_gitlabMapping();
+    init_rules();
+    enc3 = encodeURIComponent;
+    GitLabClient = class {
+      f;
+      base;
+      headers;
+      constructor(o) {
+        this.f = o.fetch ?? fetch;
+        this.base = `${o.baseUrl.replace(/\/+$/, "")}/api/v4`;
+        this.headers = { "private-token": o.token, accept: "application/json", "content-type": "application/json" };
+      }
+      call(method, path8, body) {
+        return request(this.f, `${this.base}${path8}`, {
+          method,
+          headers: this.headers,
+          body: body === void 0 ? void 0 : JSON.stringify(body)
+        });
+      }
+      project(owner, name) {
+        const parts = [...owner.split("/"), name];
+        if (parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) throw new Error("Invalid project path.");
+        return `/projects/${enc3(parts.join("/"))}`;
+      }
+      /** The newest merge request from `branch` (open ones first), with its pipeline jobs and approvals. */
+      async findPr(owner, name, branch) {
+        const p = this.project(owner, name);
+        const list = await this.call(
+          "GET",
+          `${p}/merge_requests?state=all&order_by=created_at&per_page=20&source_branch=${enc3(branch)}`
+        );
+        const own = (Array.isArray(list) ? list : []).filter((m) => m.source_project_id === m.target_project_id);
+        const hit = own.find((m) => m.state === "opened") ?? own[0];
+        if (!hit?.iid) return null;
+        const raw = await this.call("GET", `${p}/merge_requests/${Number(hit.iid)}`);
+        const pipeline = Number(raw.head_pipeline?.id) || 0;
+        const [jobs, approvals] = await Promise.all([
+          pipeline ? this.call("GET", `${p}/pipelines/${pipeline}/jobs?per_page=100`) : Promise.resolve([]),
+          // Some GitLab plans and roles cannot read approvals; the rest of the merge request still shows.
+          this.call("GET", `${p}/merge_requests/${Number(hit.iid)}/approvals`).catch((e) => {
+            if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return {};
+            throw e;
+          })
+        ]);
+        return mapMergeRequest(raw, mapPipelineJobs(jobs), approvals);
+      }
+      async latestRun(owner, name, branch) {
+        return mapPipeline(await this.call("GET", `${this.project(owner, name)}/pipelines?per_page=1&ref=${enc3(branch)}`));
+      }
+      /** Commits on `head` that `base` does not have. Null when either branch is missing. */
+      async compareAhead(owner, name, base, head) {
+        try {
+          return mapCompareCommits(
+            await this.call("GET", `${this.project(owner, name)}/repository/compare?from=${enc3(base)}&to=${enc3(head)}`)
+          );
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        }
+      }
+      /** Opens a merge request into develop. A protected branch can never be the source. */
+      async createPr(owner, name, p) {
+        if (isProtectedBranch(p.head))
+          throw new Error(`Refusing to open a merge request from protected branch "${p.head}".`);
+        const raw = await this.call("POST", `${this.project(owner, name)}/merge_requests`, {
+          title: p.title,
+          description: p.body,
+          source_branch: p.head,
+          target_branch: BASE_BRANCH
+        });
+        if (!raw.iid || !raw.web_url) throw new Error("GitLab did not return a merge request.");
+        return { number: raw.iid, url: raw.web_url };
+      }
+    };
+  }
+});
+
+// src/flow/provider.ts
+function server(url) {
+  try {
+    const u = new URL(url.trim() || DEFAULT_GITLAB_URL);
+    return u.protocol === "https:" ? u : null;
+  } catch {
+    return null;
+  }
+}
+function parseGitLabRemote(remote, serverUrl) {
+  const base = server(serverUrl);
+  if (!base) return null;
+  const text4 = remote.trim();
+  let path8;
+  const scp = /^[\w.-]+@([^/:\s]+):(?!\/)(\S+)$/.exec(text4);
+  if (scp) {
+    if (scp[1].toLowerCase() !== base.hostname) return null;
+    path8 = scp[2];
+  } else {
+    let u;
+    try {
+      u = new URL(text4);
+    } catch {
+      return null;
+    }
+    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path8 = u.pathname.slice(1);
+    else if (u.protocol === "https:" && u.host === base.host) {
+      const prefix = `${base.pathname.replace(/\/+$/, "")}/`;
+      if (!u.pathname.startsWith(prefix)) return null;
+      path8 = u.pathname.slice(prefix.length);
+    } else return null;
+  }
+  const parts = path8.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
+  if (parts.length < 2 || parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) return null;
+  const name = parts.pop();
+  return { owner: parts.join("/"), name };
+}
+function detectProvider(setting2, remote, gitlabUrl2) {
+  const github2 = setting2 === "gitlab" ? null : parseGitHubRemote(remote);
+  if (github2 || setting2 === "github") return { provider: "github", repo: github2 };
+  const gitlab2 = parseGitLabRemote(remote, gitlabUrl2);
+  return { provider: gitlab2 || setting2 === "gitlab" ? "gitlab" : "github", repo: gitlab2 };
+}
+function unmatchedRemote(setting2, gitlabUrl2) {
+  const host = gitLabHost(gitlabUrl2);
+  if (setting2 === "github")
+    return "Provider is GitHub, but origin is not a github.com repository. Switch the provider or check the remote.";
+  if (setting2 === "gitlab")
+    return `Provider is GitLab, but origin is not on ${host}. Set devtool.gitlab.url to your server, or switch the provider.`;
+  return `origin is neither on github.com nor on ${host}. For another GitLab server, set devtool.gitlab.url.`;
+}
+var DEFAULT_GITLAB_URL, WORDS, providerSetting, gitLabHost;
+var init_provider = __esm({
+  "src/flow/provider.ts"() {
+    "use strict";
+    init_mapping();
+    DEFAULT_GITLAB_URL = "https://gitlab.com";
+    WORDS = {
+      github: { name: "GitHub", request: "pull request", Request: "Pull request", short: "PR", mark: "#", ci: "CI" },
+      gitlab: { name: "GitLab", request: "merge request", Request: "Merge request", short: "MR", mark: "!", ci: "pipeline" }
+    };
+    providerSetting = (value) => value === "github" || value === "gitlab" ? value : "auto";
+    gitLabHost = (url) => server(url)?.host ?? url.trim();
+  }
+});
+
 // src/flow/html.ts
 function ticketCard(m) {
   if (!m.key)
@@ -8451,12 +8773,13 @@ function ticketCard(m) {
 }
 function prCard(m) {
   const pr = m.pr;
+  const words2 = WORDS[m.provider];
   if (!pr)
-    return `<section class="card"><h2>Pull request</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : "No pull request for this branch yet."}</p></section>`;
+    return `<section class="card"><h2>${words2.Request}</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : `No ${words2.request} for this branch yet.`}</p></section>`;
   const review = pr.review === "approved" ? "Approved" : pr.review === "changes_requested" ? "Changes requested" : "No review yet";
   const rows = pr.checks.map((c) => `<li><span class="name">${esc(c.name)}</span> ${state2(c.state)}</li>`).join("");
-  return `<section class="card"><h2>Pull request</h2>
-<p class="title">${link(pr.url, `#${pr.number}`)} ${esc(pr.title)}</p>
+  return `<section class="card"><h2>${words2.Request}</h2>
+<p class="title">${link(pr.url, `${words2.mark}${pr.number}`)} ${esc(pr.title)}</p>
 <p><span class="chip">${esc(pr.state)}</span> <span class="chip">${esc(MERGE_TEXT[pr.mergeable] ?? pr.mergeable)}</span> <span class="chip">${esc(review)}</span></p>
 <p>Checks: ${state2(pr.checksOverall)}</p>${rows ? `<ul class="checks">${rows}</ul>` : ""}</section>`;
 }
@@ -8466,12 +8789,12 @@ function branchCard(m) {
   return `<section class="card"><h2>Branch</h2>
 <p class="title">${esc(m.branch || "(no branch)")}</p>
 <p>${ab ? `<span class="chip">${ab.ahead} ahead</span> <span class="chip">${ab.behind} behind</span> <span class="mute">origin/develop</span>` : `<span class="mute">Ahead/behind unavailable (no origin/develop).</span>`}</p>
-<p>Last CI: ${run21 ? `${state2(run21.conclusion)} <span class="mute">${esc(run21.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
+<p>Last ${WORDS[m.provider].ci}: ${run21 ? `${state2(run21.conclusion)} <span class="mute">${esc(run21.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
 }
 function chainCard(m) {
   const c = m.chain;
   if (!c)
-    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a GitHub repository and token.</p></section>`;
+    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a ${WORDS[m.provider].name} repository and token.</p></section>`;
   const parts = [];
   c.branches.forEach((b, i) => {
     parts.push(
@@ -8491,16 +8814,24 @@ function chainCard(m) {
   });
   return `<section class="card"><h2>Promotion</h2><ol class="chain" aria-label="Promotion chain">${parts.join("")}</ol></section>`;
 }
+function providerSwitch(m) {
+  const items = CHOICES.map(
+    ([cmd, value, text4]) => `<button data-cmd="${cmd}" class="ghost" aria-pressed="${m.providerSetting === value}">${text4}</button>`
+  ).join("");
+  const used = m.providerSetting === "auto" && m.repo ? ` <span class="mute small">${WORDS[m.provider].name}</span>` : "";
+  return `<div class="providers" role="group" aria-label="Provider">${items}${used}</div>`;
+}
 function renderFlowBody(m) {
   const notes = [
     ...m.notes.map((n) => `<p class="note">${esc(n)}</p>`),
     ...m.errors.map((e) => `<p class="err"><span aria-hidden="true">\u2715</span> ${esc(e)}</p>`)
   ].join("");
-  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : "No GitHub repository"}</div>
+  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : `No ${WORDS[m.provider].name} repository`}</div>
 <button data-cmd="refresh" class="ghost" title="Refresh">Refresh</button></header>
+${providerSwitch(m)}
 ${notes}
 ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
-<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
+<section class="card"><h2>Actions</h2><div class="actions">${buttons(WORDS[m.provider].short).map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
 <p class="mute small">Every action shows exactly what it will do and asks first. Nothing here merges or pushes to protected branches.</p></section>
 <footer class="mute small">Updated ${esc(m.updatedLabel)} <button data-cmd="setTokens" class="link">Set tokens</button> <button data-cmd="openSettings" class="link">Settings</button></footer>`;
 }
@@ -8508,10 +8839,11 @@ function buildFlowHtml(opts) {
   const csp = `default-src 'none'; style-src 'nonce-${opts.nonce}'; script-src 'nonce-${opts.nonce}'; img-src ${opts.cspSource} data:;`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${esc(csp)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev Flow</title><style nonce="${esc(opts.nonce)}">${CSS3}</style></head><body><main id="main">${opts.model ? renderFlowBody(opts.model) : '<p class="mute">Loading...</p>'}</main><script nonce="${esc(opts.nonce)}">${SCRIPT3}</script></body></html>`;
 }
-var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, BUTTONS, WIDTHS, CSS3, SCRIPT3;
+var esc, FLOW_COMMANDS, ICON, state2, link, MERGE_TEXT, MAX_BAR, buttons, CHOICES, WIDTHS, CSS3, SCRIPT3;
 var init_html = __esm({
   "src/flow/html.ts"() {
     "use strict";
+    init_provider();
     esc = (s) => String(s ?? "").replace(
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
@@ -8525,7 +8857,10 @@ var init_html = __esm({
       "transition",
       "scan",
       "setTokens",
-      "openSettings"
+      "openSettings",
+      "providerAuto",
+      "providerGitHub",
+      "providerGitLab"
     ];
     ICON = {
       success: { icon: "\u2713", word: "passed", cls: "ok" },
@@ -8550,13 +8885,18 @@ var init_html = __esm({
       has_hooks: "Ready to merge"
     };
     MAX_BAR = 20;
-    BUTTONS = [
+    buttons = (short2) => [
       ["newTicket", "New ticket + branch"],
       ["commit", "Commit"],
-      ["openPr", "Open PR"],
-      ["comment", "Comment PR link on Jira"],
+      ["openPr", `Open ${short2}`],
+      ["comment", `Comment ${short2} link on Jira`],
       ["transition", "Transition ticket"],
       ["scan", "Scan staged for secrets"]
+    ];
+    CHOICES = [
+      ["providerAuto", "auto", "Auto"],
+      ["providerGitHub", "github", "GitHub"],
+      ["providerGitLab", "gitlab", "GitLab"]
     ];
     WIDTHS = Array.from({ length: MAX_BAR + 1 }, (_, i) => `.w${i}{width:${i * 100 / MAX_BAR}%}`).join("");
     CSS3 = WIDTHS + `
@@ -8585,13 +8925,15 @@ button:hover{background:var(--vscode-button-hoverBackground)}
 .actions button.main{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 .actions button.main:hover{background:var(--vscode-button-hoverBackground)}
 button.ghost{background:transparent;color:var(--vscode-textLink-foreground);border-color:var(--vscode-widget-border,#8886)}
+.providers{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.providers button{font-size:11px;padding:2px 8px}
+.providers button[aria-pressed=true]{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 button.link{background:none;border:0;padding:0 4px;color:var(--vscode-textLink-foreground);text-decoration:underline}
 a{color:var(--vscode-textLink-foreground)}
 :focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
 .note{color:var(--vscode-descriptionForeground);border-left:3px solid var(--vscode-editorInfo-foreground,#3794ff);padding-left:8px}
 .err{color:var(--vscode-errorForeground)}
 footer{margin-top:8px}
-@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}}
+@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}.providers button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s}}
 `;
     SCRIPT3 = `
@@ -8918,7 +9260,11 @@ var init_promotion = __esm({
 
 // src/flow/state.ts
 async function gatherState(d) {
+  const setting2 = d.provider ?? "auto";
+  const gitlabUrl2 = d.gitlabUrl || DEFAULT_GITLAB_URL;
   const m = {
+    provider: setting2 === "gitlab" ? "gitlab" : "github",
+    providerSetting: setting2,
     repo: null,
     branch: "",
     protectedBranch: false,
@@ -8934,7 +9280,9 @@ async function gatherState(d) {
   };
   try {
     m.branch = (await d.git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
-    m.repo = parseGitHubRemote((await d.git(["remote", "get-url", "origin"])).trim());
+    const found = detectProvider(setting2, (await d.git(["remote", "get-url", "origin"])).trim(), gitlabUrl2);
+    m.provider = found.provider;
+    m.repo = found.repo;
   } catch (e) {
     m.errors.push(`Git: ${msg(e)}`);
     return m;
@@ -8954,19 +9302,22 @@ async function gatherState(d) {
   } else if (m.key && !d.jiraConfigured)
     m.notes.push("Set devtool.jira.url, devtool.jira.email and a Jira token to see the ticket.");
   const repo = m.repo;
-  if (!repo) m.notes.push("origin is not a GitHub repository, so pull requests and promotion are unavailable.");
-  else if (!d.github)
-    m.notes.push('Save a GitHub token with "Dev Tool: Set Service Token" to see pull requests and CI.');
+  const words2 = WORDS[m.provider];
+  const client = m.provider === "gitlab" ? d.gitlab : d.github;
+  if (!repo) m.notes.push(unmatchedRemote(setting2, gitlabUrl2));
+  else if (!client)
+    m.notes.push(
+      `Save a ${words2.name} token with "Dev Tool: Set Service Token" to see ${words2.request}s and ${words2.ci}.`
+    );
   else {
-    const gh = d.github;
     if (!m.protectedBranch && m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh.findPr(repo.owner, repo.name, m.branch).then((pr) => void (m.pr = pr)).catch((e) => void m.errors.push(`GitHub PR: ${msg(e)}`))
+        client.findPr(repo.owner, repo.name, m.branch).then((pr) => void (m.pr = pr)).catch((e) => void m.errors.push(`${words2.name} ${words2.short}: ${msg(e)}`))
       );
     }
     if (m.branch && m.branch !== "HEAD") {
       jobs.push(
-        gh.latestRun(repo.owner, repo.name, m.branch).then((r) => void (m.lastRun = r)).catch((e) => void m.errors.push(`GitHub CI: ${msg(e)}`))
+        client.latestRun(repo.owner, repo.name, m.branch).then((r) => void (m.lastRun = r)).catch((e) => void m.errors.push(`${words2.name} ${words2.ci}: ${msg(e)}`))
       );
     }
     if (d.light) {
@@ -8978,9 +9329,10 @@ async function gatherState(d) {
       const from = PROMOTION_CHAIN[i];
       const to = PROMOTION_CHAIN[i + 1];
       jobs.push(
-        gh.compareAhead(repo.owner, repo.name, to, from).then((n) => void (counts[`${from}>${to}`] = n)).catch((e) => {
+        client.compareAhead(repo.owner, repo.name, to, from).then((n) => void (counts[`${from}>${to}`] = n)).catch((e) => {
           counts[`${from}>${to}`] = null;
-          if (!m.errors.some((x) => x.startsWith("GitHub promotion"))) m.errors.push(`GitHub promotion: ${msg(e)}`);
+          if (!m.errors.some((x) => x.startsWith(`${words2.name} promotion`)))
+            m.errors.push(`${words2.name} promotion: ${msg(e)}`);
         })
       );
     }
@@ -8996,7 +9348,7 @@ var init_state = __esm({
   "src/flow/state.ts"() {
     "use strict";
     init_promotion();
-    init_mapping();
+    init_provider();
     init_rules();
     msg = (e) => e instanceof Error ? e.message : String(e);
   }
@@ -9058,19 +9410,21 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto11, fs6, path5, vscode16, TOKEN2, cfg, Cancelled, utcLabel, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs6, path6, vscode16, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
     import_crypto11 = require("crypto");
     fs6 = __toESM(require("fs"));
-    path5 = __toESM(require("path"));
+    path6 = __toESM(require("path"));
     vscode16 = __toESM(require("vscode"));
     init_validate();
     init_clients();
+    init_gitlab();
     init_html();
     init_poller();
+    init_provider();
     init_rules();
     init_secretScan();
     init_state();
@@ -9079,6 +9433,8 @@ var init_controller = __esm({
     Cancelled = class extends Error {
     };
     utcLabel = (d) => `${d.toISOString().slice(11, 19)} UTC`;
+    gitlabUrl = () => String(cfg().get("gitlab.url") ?? "").trim() || DEFAULT_GITLAB_URL;
+    chosenProvider = () => providerSetting(cfg().get("flow.provider"));
     toLines = (items) => items.map((i) => `  ${i}`).join("\n");
     Flow2 = class {
       constructor(context) {
@@ -9088,6 +9444,8 @@ var init_controller = __esm({
           vscode16.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
           vscode16.workspace.onDidChangeConfiguration((e) => {
             if (e.affectsConfiguration("devtool.flow")) this.syncStatusBar();
+            if (e.affectsConfiguration("devtool.gitlab.url") || e.affectsConfiguration("devtool.flow.provider"))
+              void this.refresh();
           })
         );
       }
@@ -9119,10 +9477,22 @@ var init_controller = __esm({
           );
         return { jira: p.client, base: p.base };
       }
-      async needGitHub() {
-        const g = await this.github();
-        if (!g) throw new Error('Save a GitHub token first ("Dev Tool: Set Service Token").');
-        return g;
+      async gitlab() {
+        const token = await this.context.secrets.get(TOKEN2("gitlab"));
+        return token ? new GitLabClient({ token, baseUrl: httpsBase(gitlabUrl()) }) : void 0;
+      }
+      /** The repository behind origin and the client for it, for actions that need both. */
+      async needForge(git) {
+        const setting2 = chosenProvider();
+        const remote = (await git(["remote", "get-url", "origin"])).trim();
+        const { provider, repo } = detectProvider(setting2, remote, gitlabUrl());
+        if (!repo) throw new Error(unmatchedRemote(setting2, gitlabUrl()));
+        const client = provider === "gitlab" ? await this.gitlab() : await this.github();
+        if (!client) throw new Error(`Save a ${WORDS[provider].name} token first ("Dev Tool: Set Service Token").`);
+        return { provider, repo, client };
+      }
+      async setProvider(value) {
+        await cfg().update("flow.provider", value, vscode16.ConfigurationTarget.Workspace);
       }
       // ---- state and view ----
       async gather(light = false) {
@@ -9131,6 +9501,10 @@ var init_controller = __esm({
         return gatherState({
           git: gitIn(cwd),
           github: await this.github(),
+          // A bad server address must not take the GitHub view down with it.
+          gitlab: await this.gitlab().catch(() => void 0),
+          provider: chosenProvider(),
+          gitlabUrl: gitlabUrl(),
           jira: jira2.client,
           jiraConfigured: jira2.configured,
           label: utcLabel(/* @__PURE__ */ new Date()),
@@ -9143,6 +9517,8 @@ var init_controller = __esm({
           this.model = await this.gather();
         } catch (e) {
           this.model = {
+            provider: chosenProvider() === "gitlab" ? "gitlab" : "github",
+            providerSetting: chosenProvider(),
             repo: null,
             branch: "",
             protectedBranch: false,
@@ -9202,6 +9578,12 @@ var init_controller = __esm({
               return void await vscode16.commands.executeCommand("devtool.tokens.set");
             case "openSettings":
               return void await vscode16.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
+            case "providerAuto":
+              return await this.setProvider("auto");
+            case "providerGitHub":
+              return await this.setProvider("github");
+            case "providerGitLab":
+              return await this.setProvider("gitlab");
           }
         } catch (e) {
           if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
@@ -9239,10 +9621,11 @@ var init_controller = __esm({
       paintStatus(m) {
         if (!this.status) return;
         const pr = m.pr;
+        const words2 = WORDS[m.provider];
         const ci = pr ? pr.checksOverall : m.lastRun ? m.lastRun.conclusion : "none";
         const icon = { success: "$(check)", failure: "$(error)", pending: "$(sync~spin)", neutral: "$(dash)", none: "" }[ci];
-        this.status.text = `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` #${pr.number}` : ""} ${icon}`.trim();
-        this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, PR #${pr.number} ${pr.state}` : ", no PR"}, CI ${ci}`;
+        this.status.text = `$(git-pull-request) ${m.key ?? m.branch ?? "Dev Flow"}${pr ? ` ${words2.mark}${pr.number}` : ""} ${icon}`.trim();
+        this.status.tooltip = `Dev Flow: ${m.branch}${pr ? `, ${words2.short} ${words2.mark}${pr.number} ${pr.state}` : `, no ${words2.short}`}, ${words2.ci} ${ci}`;
       }
       // ---- helpers ----
       async confirm(title, lines3, action) {
@@ -9255,7 +9638,7 @@ var init_controller = __esm({
         return v.trim();
       }
       allowlist(root) {
-        const file = path5.join(root, ".devtool", "secret-allow.json");
+        const file = path6.join(root, ".devtool", "secret-allow.json");
         try {
           return parseAllowlist(fs6.readFileSync(file, "utf8"));
         } catch (e) {
@@ -9278,7 +9661,7 @@ var init_controller = __esm({
           d.code = f.rule;
           byFile.set(f.file, [...byFile.get(f.file) ?? [], d]);
         }
-        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path5.join(root, file)), list);
+        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path6.join(root, file)), list);
       }
       /** Blocks on high-severity findings unless the user explicitly overrides. */
       async gate(what, findings, override) {
@@ -9319,7 +9702,7 @@ var init_controller = __esm({
             const out = [];
             for (const rel of files) {
               try {
-                const full = path5.join(root, rel);
+                const full = path6.join(root, rel);
                 if (fs6.statSync(full).size > 1e6) continue;
                 const text4 = fs6.readFileSync(full, "utf8");
                 if (text4.includes("\0")) continue;
@@ -9371,21 +9754,19 @@ var init_controller = __esm({
         const git = gitIn(root);
         const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
         if (!branch || branch === "HEAD" || isProtectedBranch(branch))
-          throw new Error(`Open pull requests from a feature branch, not "${branch}".`);
-        const key = parseBranch(branch)?.key ?? await this.ask("Jira key for this pull request", "", "Example: SVDEV-12");
-        const gh = await this.needGitHub();
-        const remote = (await git(["remote", "get-url", "origin"])).trim();
-        const repo = (await Promise.resolve().then(() => (init_mapping(), mapping_exports))).parseGitHubRemote(remote);
-        if (!repo) throw new Error("origin is not a GitHub repository.");
+          throw new Error(`Open pull or merge requests from a feature branch, not "${branch}".`);
+        const { provider, repo, client } = await this.needForge(git);
+        const words2 = WORDS[provider];
+        const key = parseBranch(branch)?.key ?? await this.ask(`Jira key for this ${words2.request}`, "", "Example: SVDEV-12");
         const commits = (await git(["log", `origin/${BASE_BRANCH}..HEAD`, "--format=%s"]).catch(() => "")).split("\n").filter(Boolean);
         const summary = await this.ask(
-          `Pull request summary for ${key}`,
+          `${words2.Request} summary for ${key}`,
           commits.length ? commitSubjectText(commits[commits.length - 1]) : ""
         );
         const tested = await vscode16.window.showInputBox({
           title: "How was this tested?",
           ignoreFocusOut: true,
-          prompt: "Shown in the PR body. Leave empty to fill it in on GitHub."
+          prompt: `Shown in the ${words2.short} body. Leave empty to fill it in on ${words2.name}.`
         });
         if (tested === void 0) throw new Cancelled();
         const jiraUrl = String(cfg().get("jira.url") ?? "");
@@ -9398,28 +9779,28 @@ var init_controller = __esm({
           footer: String(cfg().get("flow.prFooter") ?? "")
         });
         const pushArgs = buildPushArgs(branch);
-        await this.gate("the pull request text", scanText(`${title}
+        await this.gate(`the ${words2.request} text`, scanText(`${title}
 ${body}`, { file: "" }), "Open anyway");
         await this.confirm(
-          `Open pull request into ${BASE_BRANCH}?`,
+          `Open ${words2.request} into ${BASE_BRANCH}?`,
           [
             `1. git ${pushArgs.join(" ")}`,
-            `2. Open a pull request ${branch} -> ${BASE_BRANCH} on ${repo.owner}/${repo.name}`,
+            `2. Open a ${words2.request} ${branch} -> ${BASE_BRANCH} on ${words2.name}: ${repo.owner}/${repo.name}`,
             "",
             `Title: ${title}`,
             "",
             body
           ],
-          "Push and open PR"
+          `Push and open ${words2.short}`
         );
         await git(pushArgs);
-        const pr = await gh.createPr(repo.owner, repo.name, { title, body, head: branch });
+        const pr = await client.createPr(repo.owner, repo.name, { title, body, head: branch });
         const pick2 = await vscode16.window.showInformationMessage(
-          `Opened pull request #${pr.number}.`,
-          "Open on GitHub",
+          `Opened ${words2.request} ${words2.mark}${pr.number}.`,
+          `Open on ${words2.name}`,
           "Comment on Jira"
         );
-        if (pick2 === "Open on GitHub") void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
+        if (pick2 === `Open on ${words2.name}`) void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
         if (pick2 === "Comment on Jira") await this.commentPr();
         await this.refresh();
       }
@@ -9428,16 +9809,15 @@ ${body}`, { file: "" }), "Open anyway");
         const branch = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
         const key = parseBranch(branch)?.key;
         if (!key) throw new Error("The branch name has no Jira key.");
-        const repo = (await Promise.resolve().then(() => (init_mapping(), mapping_exports))).parseGitHubRemote((await git(["remote", "get-url", "origin"])).trim());
-        if (!repo) throw new Error("origin is not a GitHub repository.");
-        const pr = await (await this.needGitHub()).findPr(repo.owner, repo.name, branch);
-        if (!pr) throw new Error("This branch has no pull request yet.");
-        return { key, url: pr.url, number: pr.number };
+        const { provider, repo, client } = await this.needForge(git);
+        const pr = await client.findPr(repo.owner, repo.name, branch);
+        if (!pr) throw new Error(`This branch has no ${WORDS[provider].request} yet.`);
+        return { key, url: pr.url, number: pr.number, provider };
       }
       async commentPr() {
         const { jira: jira2 } = await this.needJira();
         const pr = await this.currentPr();
-        const text4 = `Pull request #${pr.number}:`;
+        const text4 = `${WORDS[pr.provider].Request} ${WORDS[pr.provider].mark}${pr.number}:`;
         await this.confirm(`Comment on ${pr.key}?`, [`${text4} ${pr.url}`], "Add comment");
         await jira2.comment(pr.key, text4, pr.url);
         void vscode16.window.showInformationMessage(`Commented on ${pr.key}.`);
@@ -10220,7 +10600,7 @@ function buildUrl(url, query) {
   const hashAt = url.indexOf("#");
   const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
   const hash = hashAt >= 0 ? url.slice(hashAt) : "";
-  const qs = extra.map((q) => `${enc3(q.key)}=${enc3(q.value)}`).join("&");
+  const qs = extra.map((q) => `${enc4(q.key)}=${enc4(q.value)}`).join("&");
   const sep2 = base.includes("?") ? /[?&]$/.test(base) ? "" : "&" : "?";
   return `${base.trim()}${sep2}${qs}${hash}`;
 }
@@ -10301,7 +10681,7 @@ function prepareRequest(spec) {
   };
 }
 function formEncode(fields) {
-  return fields.map(([k, v]) => `${enc3(k).replace(/%20/g, "+")}=${enc3(v).replace(/%20/g, "+")}`).join("&");
+  return fields.map(([k, v]) => `${enc4(k).replace(/%20/g, "+")}=${enc4(v).replace(/%20/g, "+")}`).join("&");
 }
 function readUpload(p, read) {
   const data = read(p);
@@ -10324,7 +10704,7 @@ function encodeBody(body, read = defaultReader) {
       for (const f of body.fields) {
         const name = f.name.replace(/[\r\n"]/g, "_");
         if (f.isFile) {
-          const file = path6.basename(f.value).replace(/[\r\n"]/g, "_");
+          const file = path7.basename(f.value).replace(/[\r\n"]/g, "_");
           parts.push(
             Buffer.from(
               `--${boundary}\r
@@ -10352,14 +10732,14 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto, fs7, path6, enc3, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto, fs7, path7, enc4, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
     import_node_crypto = require("node:crypto");
     fs7 = __toESM(require("node:fs"));
-    path6 = __toESM(require("node:path"));
-    enc3 = encodeURIComponent;
+    path7 = __toESM(require("node:path"));
+    enc4 = encodeURIComponent;
     defaultReader = (p) => fs7.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
   }
@@ -11253,7 +11633,7 @@ var init_redact2 = __esm({
 // src/http/collections.ts
 function kvList(v, max = 200) {
   if (!Array.isArray(v)) return [];
-  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str2(x.key), value: str2(x.value, MAX_TEXT), enabled: x.enabled !== false }));
+  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str3(x.key), value: str3(x.value, MAX_TEXT), enabled: x.enabled !== false }));
 }
 function sanitizeSpec(v, errors, where) {
   if (!isObj6(v)) {
@@ -11261,7 +11641,7 @@ function sanitizeSpec(v, errors, where) {
     return void 0;
   }
   const base = emptyRequest();
-  const method = str2(v.method, 16, "GET").toUpperCase();
+  const method = str3(v.method, 16, "GET").toUpperCase();
   if (!METHOD_TOKEN.test(method)) {
     errors.push(`${where}: invalid method "${method}"`);
     return void 0;
@@ -11277,12 +11657,12 @@ function sanitizeSpec(v, errors, where) {
       case "raw":
         body = {
           kind: "raw",
-          text: str2(b.text, MAX_TEXT),
-          contentType: b.contentType ? str2(b.contentType, 200) : void 0
+          text: str3(b.text, MAX_TEXT),
+          contentType: b.contentType ? str3(b.contentType, 200) : void 0
         };
         break;
       case "json":
-        body = { kind: "json", text: str2(b.text, MAX_TEXT) };
+        body = { kind: "json", text: str3(b.text, MAX_TEXT) };
         break;
       case "form":
         body = { kind: "form", fields: kvList(b.fields) };
@@ -11291,33 +11671,33 @@ function sanitizeSpec(v, errors, where) {
         body = {
           kind: "multipart",
           fields: (Array.isArray(b.fields) ? b.fields.slice(0, 200) : []).filter(isObj6).map((f) => ({
-            key: str2(f.key),
-            value: str2(f.value, MAX_TEXT),
+            key: str3(f.key),
+            value: str3(f.value, MAX_TEXT),
             enabled: f.enabled !== false,
             file: f.file === true
           }))
         };
         break;
       case "file":
-        body = { kind: "file", path: str2(b.path) };
+        body = { kind: "file", path: str3(b.path) };
         break;
     }
   }
   let auth = { kind: "none" };
   if (isObj6(v.auth)) {
     const a = v.auth;
-    if (a.kind === "bearer") auth = { kind: "bearer", token: str2(a.token) };
-    else if (a.kind === "basic") auth = { kind: "basic", username: str2(a.username), password: str2(a.password) };
+    if (a.kind === "bearer") auth = { kind: "bearer", token: str3(a.token) };
+    else if (a.kind === "basic") auth = { kind: "basic", username: str3(a.username), password: str3(a.password) };
     else if (a.kind === "apikey")
-      auth = { kind: "apikey", name: str2(a.name), value: str2(a.value), in: a.in === "query" ? "query" : "header" };
+      auth = { kind: "apikey", name: str3(a.name), value: str3(a.value), in: a.in === "query" ? "query" : "header" };
   }
   const o = isObj6(v.options) ? v.options : {};
   const timeout = typeof o.timeoutMs === "number" && o.timeoutMs >= 100 && o.timeoutMs <= 6e5 ? Math.round(o.timeoutMs) : DEFAULT_TIMEOUT_MS;
   return {
     ...base,
-    name: v.name ? str2(v.name, 200) : void 0,
+    name: v.name ? str3(v.name, 200) : void 0,
     method,
-    url: str2(v.url),
+    url: str3(v.url),
     query: kvList(v.query),
     headers: kvList(v.headers),
     body,
@@ -11351,7 +11731,7 @@ function sanitizeItems(v, errors, depth, counter, where) {
       errors.push(`${here}: item must be an object`);
       return;
     }
-    const name = str2(raw.name, 200, "Untitled") || "Untitled";
+    const name = str3(raw.name, 200, "Untitled") || "Untitled";
     if (raw.type === "folder") {
       out.push({
         type: "folder",
@@ -11371,10 +11751,10 @@ function sanitizeItems(v, errors, depth, counter, where) {
 function sanitizeEnvironments(v) {
   if (!Array.isArray(v)) return [];
   return v.slice(0, 50).filter(isObj6).map((e) => ({
-    name: str2(e.name, 100, "env") || "env",
+    name: str3(e.name, 100, "env") || "env",
     variables: (Array.isArray(e.variables) ? e.variables.slice(0, 500) : []).filter(isObj6).map((x) => {
       const secret = x.secret === true;
-      return { key: str2(x.key, 200), value: secret ? "" : str2(x.value, MAX_FIELD), secret };
+      return { key: str3(x.key, 200), value: secret ? "" : str3(x.value, MAX_FIELD), secret };
     })
   }));
 }
@@ -11399,7 +11779,7 @@ function validateCollection(text4) {
   return {
     ok: true,
     value: {
-      name: str2(data.name, 200, "Imported") || "Imported",
+      name: str3(data.name, 200, "Imported") || "Imported",
       items,
       environments: sanitizeEnvironments(data.environments)
     },
@@ -11505,7 +11885,7 @@ function maskSecrets(text4, vars, secretNames) {
   }
   return out;
 }
-var import_node_crypto2, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT, MAX_FIELD, emptyStore, isObj6, str2, METHOD_TOKEN, secretKey;
+var import_node_crypto2, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT, MAX_FIELD, emptyStore, isObj6, str3, METHOD_TOKEN, secretKey;
 var init_collections = __esm({
   "src/http/collections.ts"() {
     "use strict";
@@ -11520,7 +11900,7 @@ var init_collections = __esm({
     MAX_FIELD = 8192;
     emptyStore = () => ({ version: 1, items: [], environments: [] });
     isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-    str2 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
+    str3 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
     METHOD_TOKEN = /^[A-Za-z]{1,16}$/;
     secretKey = (env14, key) => `devtool.http.secret.${env14}.${key}`;
   }
@@ -17441,9 +17821,9 @@ async function run20() {
     {
       label: "JSONPath extract",
       run: async () => {
-        const path7 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
-        if (!path7) return;
-        await runTransform2("JSONPath", (x) => jsonPath(x, path7), "json");
+        const path8 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
+        if (!path8) return;
+        await runTransform2("JSONPath", (x) => jsonPath(x, path8), "json");
       }
     },
     {
@@ -18200,7 +18580,7 @@ function createParser(cli) {
 }
 
 // src/ui/harness.ts
-var path4 = __toESM(require("path"));
+var path5 = __toESM(require("path"));
 
 // src/ai/prompt.ts
 init_redact();
@@ -18227,6 +18607,26 @@ ${fence}`);
     }
   }
   return parts.join("\n\n");
+}
+
+// src/ai/quiet.ts
+var QUIET_MS = 3e4;
+async function watchQuiet(ms2, onQuiet, work) {
+  const timer = setTimeout(onQuiet, ms2);
+  const heard = () => clearTimeout(timer);
+  try {
+    return await work(heard);
+  } finally {
+    heard();
+  }
+}
+function quietMessage(agent, errors) {
+  const seconds = QUIET_MS / 1e3;
+  const reported = errors ? `
+
+It reported:
+${errors.slice(-600)}` : "";
+  return `No response from ${agent} after ${seconds} seconds. It may not be able to reach its model. You can keep waiting, press Stop, or press Terminal to run it interactively. If it needs environment variables (a gateway or proxy), set devtool.ai.env. The command is logged under Output > Dev Chat.${reported}`;
 }
 
 // src/terminal/monitor.ts
@@ -18939,8 +19339,8 @@ function pathDirs(e) {
   return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
 }
 function knownDirs(e) {
-  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
-  const home = (...p) => join3(e.home, ...p);
+  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const home = (...p) => join4(e.home, ...p);
   const shared = [
     home(".local", "bin"),
     home(".claude", "local"),
@@ -18966,20 +19366,20 @@ function knownDirs(e) {
       e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
     ];
     return [
-      e.env.APPDATA ? join3(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
-      e.env.LOCALAPPDATA ? join3(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
+      e.env.APPDATA ? join4(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
+      e.env.LOCALAPPDATA ? join4(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
       ...shared,
-      join3(system, "System32", "OpenSSH"),
+      join4(system, "System32", "OpenSSH"),
       ...programs.flatMap((p) => [
-        join3(p, "Git", "usr", "bin"),
-        join3(p, "Git", "bin"),
-        join3(p, "PuTTY"),
-        ...["17", "16", "15", "14", "13"].map((v) => join3(p, "PostgreSQL", v, "bin")),
-        join3(p, "MySQL", "MySQL Server 8.4", "bin"),
-        join3(p, "MySQL", "MySQL Server 8.0", "bin"),
-        join3(p, "MySQL", "MySQL Shell 8.0", "bin"),
-        join3(p, "sqlite"),
-        join3(p, "sqlite-tools")
+        join4(p, "Git", "usr", "bin"),
+        join4(p, "Git", "bin"),
+        join4(p, "PuTTY"),
+        ...["17", "16", "15", "14", "13"].map((v) => join4(p, "PostgreSQL", v, "bin")),
+        join4(p, "MySQL", "MySQL Server 8.4", "bin"),
+        join4(p, "MySQL", "MySQL Server 8.0", "bin"),
+        join4(p, "MySQL", "MySQL Shell 8.0", "bin"),
+        join4(p, "sqlite"),
+        join4(p, "sqlite-tools")
       ])
     ].filter(Boolean);
   }
@@ -18992,11 +19392,11 @@ function locate(program, e, configured = "", workspace29) {
     return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
   }
   const name = wanted || program;
-  const join3 = e.platform === "win32" ? path.win32.join : path.posix.join;
+  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
   const search = (dirs, source2) => {
     for (const dir of dirs) {
       for (const candidate of names(name, e)) {
-        const full = join3(dir, candidate);
+        const full = join4(dir, candidate);
         if (e.exists(full)) return { path: full, source: source2 };
       }
     }
@@ -19942,17 +20342,17 @@ async function need(deps, key) {
   if (!value) throw new Error(`No ${key} token saved. Run "Dev Tool: Set Service Token" in VS Code.`);
   return value;
 }
-var github = async (deps, path7, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path7}`, {
+var github = async (deps, path8, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path8}`, {
   authorization: `Bearer ${await need(deps, "github")}`,
   accept,
   "user-agent": "sv-devtools"
 });
-var gitlab = async (deps, path7) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path7}`, {
+var gitlab = async (deps, path8) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path8}`, {
   "private-token": await need(deps, "gitlab")
 });
-async function jira(deps, path7) {
+async function jira(deps, path8) {
   const auth = Buffer.from(`${deps.setting("jira.email")}:${await need(deps, "jira")}`).toString("base64");
-  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path7}`, {
+  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path8}`, {
     authorization: `Basic ${auth}`,
     accept: "application/json"
   });
@@ -19968,9 +20368,9 @@ var repoPath = (repo) => {
     throw new Error("repo must be owner/name.");
   return repo;
 };
-var filePath = (path7) => {
-  if (path7.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
-  return path7.split("/").map(enc).join("/");
+var filePath = (path8) => {
+  if (path8.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
+  return path8.split("/").map(enc).join("/");
 };
 var TOOLS2 = [
   {
@@ -20112,7 +20512,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.2" }
+        serverInfo: { name: "devtool", version: "1.0.3" }
       });
     case "ping":
       return reply({});
@@ -20142,7 +20542,7 @@ async function handleRpc(msg2, deps) {
 function startServer(deps) {
   const token = (0, import_crypto6.randomBytes)(32).toString("hex");
   const expected = Buffer.from(`Bearer ${token}`);
-  const server = http.createServer((req, res) => {
+  const server2 = http.createServer((req, res) => {
     const given = Buffer.from(req.headers.authorization ?? "");
     const allowed = !req.headers.origin && given.length === expected.length && (0, import_crypto6.timingSafeEqual)(given, expected);
     if (!allowed) return void res.writeHead(401).end();
@@ -20164,10 +20564,10 @@ function startServer(deps) {
     });
   });
   return new Promise((resolve4, reject) => {
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server.close() });
+    server2.on("error", reject);
+    server2.listen(0, "127.0.0.1", () => {
+      const { port } = server2.address();
+      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server2.close() });
     });
   });
 }
@@ -20441,7 +20841,7 @@ async function configureAgents() {
 
 // src/ui/terminalIssues.ts
 var vscode13 = __toESM(require("vscode"));
-var path3 = __toESM(require("path"));
+var path4 = __toESM(require("path"));
 var import_fs2 = require("fs");
 var import_crypto7 = require("crypto");
 
@@ -20831,11 +21231,11 @@ var IssuesPanel = class {
 async function openLocation(file, line, col) {
   const roots = (vscode13.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
   const cleaned = file.replace(/^file:\/\//, "");
-  const candidates = path3.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path3.resolve(r, cleaned));
+  const candidates = path4.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path4.resolve(r, cleaned));
   for (const full of candidates) {
     const inside = roots.some((r) => {
-      const rel = path3.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path3.isAbsolute(rel);
+      const rel = path4.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
     });
     if (!inside) continue;
     if (!await import_fs2.promises.stat(full).then(
@@ -21000,6 +21400,14 @@ var ChatView = class {
     }));
   }
   fullConfirmed = false;
+  get verbose() {
+    return this.context.globalState.get("devtool.ai.verbose", false);
+  }
+  output;
+  log(line) {
+    this.output ??= vscode15.window.createOutputChannel("Dev Chat", { log: true });
+    this.output.info(line);
+  }
   async resolveWebviewView(view) {
     await this.attach(view.webview);
     view.onDidDispose(() => this.surfaces.delete(view.webview));
@@ -21031,6 +21439,7 @@ var ChatView = class {
   }
   dispose() {
     this.settingsWatcher.dispose();
+    this.output?.dispose();
     this.abort?.abort();
     this.panel?.dispose();
   }
@@ -21076,12 +21485,16 @@ ${issue.run.output}`
         await webview.postMessage({
           type: "init",
           agent: agentById(this.context.globalState.get("devtool.ai.agent", "claude")).id,
-          agents: this.agentList()
+          agents: this.agentList(),
+          verbose: this.verbose
         });
         for (const message of this.transcript) await webview.postMessage(message);
         this.surfaces.add(webview);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
+      } else if (m.type === "verbose") {
+        await this.context.globalState.update("devtool.ai.verbose", m.on === true);
+        for (const surface of this.surfaces) void surface.postMessage({ type: "verbose", on: m.on === true });
       } else if (m.type === "configure") {
         await configureAgents();
       } else if (m.type === "popout") {
@@ -21135,10 +21548,10 @@ ${issue.run.output}`
       ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
       ...referenceFolders().filter(isSafePath)
     ];
-    const full = path4.resolve(roots[0] ?? "", file);
+    const full = path5.resolve(roots[0] ?? "", file);
     const inside = roots.some((r) => {
-      const rel = path4.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
+      const rel = path5.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path5.isAbsolute(rel);
     });
     if (inside) await vscode15.window.showTextDocument(vscode15.Uri.file(full), { preview: true });
   }
@@ -21150,12 +21563,26 @@ ${issue.run.output}`
     this.emit({ type: "user", text: text4 });
     const request2 = [...this.history, `User: ${text4}`].join("\n\n").slice(-3e4);
     let answer = "";
+    let errors = "";
+    let heard = () => void 0;
+    const raw = this.verbose ? (part, text5) => {
+      if (this.abort !== abort) return;
+      this.log(`[${part}] ${text5}`);
+      this.emit({ type: "raw", part, text: text5 });
+    } : void 0;
+    const watch = { log: (line) => this.log(line), stderr: (soFar) => void (errors = soFar), raw };
     const handle = (event) => {
       if (this.abort !== abort) return;
+      heard();
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
-    try {
+    const quiet = () => {
+      if (this.abort !== abort || abort.signal.aborted) return;
+      this.log(`Nothing from ${agent.label} after ${QUIET_MS / 1e3} seconds.`);
+      this.emit({ type: "notice", message: quietMessage(agent.label, errors) });
+    };
+    const run21 = async () => {
       const prompt = buildPrompt(request2, [...await collect(kinds, this.monitor), ...extra], referenceFolders());
       if (agent.kind === "api") {
         const { streamApi: streamApi2 } = await Promise.resolve().then(() => (init_api(), api_exports));
@@ -21167,7 +21594,8 @@ ${issue.run.output}`
         await streamApi2(
           { provider, model, apiKey, baseUrl, prompt },
           (t) => handle({ kind: "text", text: t }),
-          abort.signal
+          abort.signal,
+          raw
         );
       } else {
         const { runCli: runCli2 } = await Promise.resolve().then(() => (init_runCli(), runCli_exports));
@@ -21184,11 +21612,13 @@ ${issue.run.output}`
             await import_fs3.promises.mkdir(dir, { recursive: true });
             promptFile = this.host.storagePath("context", `prompt-${Date.now()}.md`);
             await import_fs3.promises.writeFile(promptFile, prompt, { encoding: "utf8", mode: 384 });
+            raw?.("stdin", `(written to ${promptFile})
+${prompt}`);
           }
           const parser = createParser(def.output);
           const onData = (chunk) => parser.push(chunk).forEach(handle);
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
-          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14);
+          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14, watch);
           parser.end().forEach(handle);
         } else {
           const cli = agent.cli;
@@ -21197,10 +21627,16 @@ ${issue.run.output}`
           const tools = await this.host.tools(cli, mode);
           const args = [...chatArgs(cli, referenceFolders(), mode)];
           args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
-          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env });
+          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env }, watch);
           parser.end().forEach(handle);
         }
       }
+    };
+    try {
+      await watchQuiet(QUIET_MS, quiet, (stopWaiting) => {
+        heard = stopWaiting;
+        return run21();
+      });
       if (this.abort !== abort) return;
       this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });

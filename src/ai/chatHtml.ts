@@ -54,6 +54,11 @@ export function buildChatHtml(nonce: string): string {
     border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
   .md th { background:var(--vscode-editorWidget-background); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
+  .notice { border:1px solid var(--vscode-editorWarning-foreground,#cca700); }
+  .raw { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
+  .raw summary { cursor:pointer; }
+  .raw pre { margin:4px 0 0; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.85em;
+    padding:6px 8px; border-radius:6px; background:var(--vscode-textCodeBlock-background); color:var(--vscode-foreground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   #notice[hidden] { display:none; }
@@ -107,6 +112,7 @@ export function buildChatHtml(nonce: string): string {
   </select>
   <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
   <button id="terminal" title="Open the agent's own terminal">Terminal</button>
+  <button id="verbose" class="chip" aria-pressed="false" title="Show the exact command sent and the raw response">Verbose</button>
   <button id="popout" title="Open in a new window">Pop out</button>
   <button id="clear">New</button>
 </header>
@@ -195,8 +201,14 @@ ${MARKDOWN_SCRIPT}
     draw("circle", { cx: 16, cy: middle, r: 8 }, turn.map);
   }
 
+  function clearNotice() {
+    turn?.notice?.remove();
+    if (turn) turn.notice = undefined;
+  }
+
   function onEvent(e) {
     if (!turn) return;
+    clearNotice();
     if (e.kind === "text") {
       if (!turn.text) turn.text = { el: add(make("div", "msg agent md")), raw: "" };
       turn.text.raw += e.text;
@@ -223,8 +235,26 @@ ${MARKDOWN_SCRIPT}
     scroll();
   }
 
+  // Verbose mode: what was sent and what came back, one block each, as plain text.
+  function onRaw(part, text) {
+    const sent = part === "command" || part === "stdin";
+    const key = sent ? "sent" : "received";
+    if (!turn[key]) {
+      const box = make("details", "raw");
+      box.open = true;
+      turn[key] = make("pre");
+      box.append(make("summary", "", sent ? "Sent" : "Received"), turn[key]);
+      add(box);
+    }
+    const label = part === "command" ? "" : part === "stdout" ? "" : "\\n[" + part + "] ";
+    turn[key].textContent = (turn[key].textContent + label + text).slice(-200000);
+    log.appendChild(turn.wait);
+    scroll();
+  }
+
   function finish(note, review) {
     if (!turn) return;
+    clearNotice();
     turn.wait.remove();
     turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
     if (turn.card) add(turn.card);
@@ -248,6 +278,7 @@ ${MARKDOWN_SCRIPT}
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
   $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
   $("popout").onclick = () => vscode.postMessage({ type: "popout" });
+  $("verbose").onclick = () => vscode.postMessage({ type: "verbose", on: $("verbose").getAttribute("aria-pressed") !== "true" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
     vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
@@ -289,8 +320,15 @@ ${MARKDOWN_SCRIPT}
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
+    if (data.type === "raw" && turn) onRaw(data.part, data.text);
+    if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
+    if (data.type === "notice" && turn) {
+      turn.notice = add(make("div", "msg notice", data.message));
+      log.appendChild(turn.wait);
+      scroll();
+    }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
-    if (data.type === "error") { turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
+    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
     if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });
