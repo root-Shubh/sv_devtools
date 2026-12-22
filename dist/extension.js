@@ -7363,6 +7363,178 @@ var init_runCli = __esm({
   }
 });
 
+// src/ai/markdownClient.ts
+var MARKDOWN_SCRIPT;
+var init_markdownClient = __esm({
+  "src/ai/markdownClient.ts"() {
+    "use strict";
+    MARKDOWN_SCRIPT = String.raw`
+function renderMarkdown(target, source, onFile) {
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const INLINE = /(\x60+)([\s\S]*?[^\x60])\1(?!\x60)|\[([^\]\n]+)\]\(([^()\s]+(?:\([^()\s]*\))?)\)|\*\*(?=\S)([\s\S]*?\S)\*\*|~~(?=\S)([\s\S]*?\S)~~|\*(?=[^\s*])([^*\n]*[^\s*])\*|(?<![\w])_(?=[^\s_])([^_\n]*[^\s_])_(?![\w])|(https?:\/\/[^\s<>()\x60]*[^\s<>()\x60.,:;!?'"])/;
+
+  function link(parent, label, url) {
+    if (/^https?:\/\//i.test(url)) {
+      const a = el("a");
+      a.href = url;
+      a.title = url;
+      inline(a, label);
+      parent.appendChild(a);
+    } else if (!/^[a-z][a-z0-9+.-]+:/i.test(url)) {
+      const b = el("button", "link");
+      b.type = "button";
+      b.title = "Open " + url;
+      inline(b, label);
+      b.onclick = () => onFile(url.replace(/(#.*|:\d+(:\d+)?)$/, ""));
+      parent.appendChild(b);
+    } else parent.appendChild(el("span", "", label + " (" + url + ")"));
+  }
+
+  function inline(parent, text) {
+    let rest = text;
+    while (rest) {
+      const m = INLINE.exec(rest);
+      if (!m) break;
+      if (m.index) parent.appendChild(el("span", "", rest.slice(0, m.index)));
+      rest = rest.slice(m.index + m[0].length);
+      if (m[2] !== undefined) parent.appendChild(el("code", "", m[2]));
+      else if (m[3] !== undefined) link(parent, m[3], m[4]);
+      else if (m[9] !== undefined) link(parent, m[9], m[9]);
+      else {
+        const node = el(m[5] !== undefined ? "strong" : m[6] !== undefined ? "del" : "em");
+        inline(node, m[5] || m[6] || m[7] || m[8]);
+        parent.appendChild(node);
+      }
+    }
+    if (rest) parent.appendChild(el("span", "", rest));
+  }
+
+  // Splits a table row on pipes, except escaped ones and those inside code.
+  function cells(row) {
+    const out = [""];
+    let code = false;
+    const body = row.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i];
+      if (c === "\\" && body[i + 1] === "|") { out[out.length - 1] += "|"; i++; continue; }
+      if (c === "\x60") code = !code;
+      if (c === "|" && !code) out.push("");
+      else out[out.length - 1] += c;
+    }
+    return out.map((c) => c.trim());
+  }
+
+  const FENCE = /^\s*(\x60{3,}|~{3,})\s*([\w+#.-]*)/;
+  const HEADING = /^(#{1,6})\s+(.*)$/;
+  const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+  const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
+  const QUOTE = /^\s*>\s?/;
+  const isTable = (lines, i) =>
+    lines[i].includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || "") && (lines[i + 1] || "").includes("-");
+  const startsBlock = (lines, i) =>
+    FENCE.test(lines[i]) || HEADING.test(lines[i]) || ITEM.test(lines[i]) || RULE.test(lines[i]) || QUOTE.test(lines[i]) || isTable(lines, i);
+
+  function codeBlock(text, language) {
+    const box = el("div", "codeblock");
+    const head = el("div", "codehead");
+    head.appendChild(el("span", "", language || "text"));
+    const copy = el("button", "copy", "Copy");
+    copy.type = "button";
+    copy.onclick = () => navigator.clipboard.writeText(text).then(() => (copy.textContent = "Copied"));
+    head.appendChild(copy);
+    const pre = el("pre");
+    pre.appendChild(el("code", "", text));
+    box.appendChild(head);
+    box.appendChild(pre);
+    return box;
+  }
+
+  function blocks(parent, lines) {
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      let m;
+      if (!line.trim()) i++;
+      else if ((m = FENCE.exec(line))) {
+        const body = [];
+        for (i++; i < lines.length && !lines[i].trim().startsWith(m[1]); i++) body.push(lines[i]);
+        i++;
+        parent.appendChild(codeBlock(body.join("\n"), m[2]));
+      } else if ((m = HEADING.exec(line))) {
+        const h = el("h" + Math.min(6, m[1].length + 1));
+        inline(h, m[2]);
+        parent.appendChild(h);
+        i++;
+      } else if (RULE.test(line)) {
+        parent.appendChild(el("hr"));
+        i++;
+      } else if (isTable(lines, i)) {
+        const wrap = el("div", "tablewrap");
+        const table = el("table");
+        const row = (values, tag) => {
+          const tr = el("tr");
+          values.forEach((v) => { const td = el(tag); inline(td, v); tr.appendChild(td); });
+          table.appendChild(tr);
+        };
+        const head = cells(line);
+        row(head, "th");
+        for (i += 2; i < lines.length && lines[i].includes("|"); i++) {
+          const values = cells(lines[i]);
+          row(head.map((_, n) => values[n] || ""), "td");
+        }
+        wrap.appendChild(table);
+        parent.appendChild(wrap);
+      } else if (QUOTE.test(line)) {
+        const body = [];
+        for (; i < lines.length && QUOTE.test(lines[i]); i++) body.push(lines[i].replace(QUOTE, ""));
+        const quote = el("blockquote");
+        blocks(quote, body);
+        parent.appendChild(quote);
+      } else if ((m = ITEM.exec(line))) {
+        const indent = m[1].length;
+        const ordered = /\d/.test(m[2]);
+        const list = el(ordered ? "ol" : "ul");
+        if (ordered) list.start = parseInt(m[2], 10);
+        while (i < lines.length) {
+          const item = ITEM.exec(lines[i]);
+          if (!item || item[1].length !== indent || /\d/.test(item[2]) !== ordered) break;
+          const li = el("li");
+          inline(li, item[3]);
+          const inner = [];
+          for (i++; i < lines.length; i++) {
+            const next = lines[i];
+            const depth = next.length - next.trimStart().length;
+            if (next.trim() && depth <= indent) break;
+            if (!next.trim() && !/^\s+\S/.test(lines[i + 1] || "")) break;
+            inner.push(next.slice(Math.min(depth, indent + 2)));
+          }
+          if (inner.length) blocks(li, inner);
+          list.appendChild(li);
+          if (!(lines[i] || "").trim() && ITEM.test(lines[i + 1] || "")) i++;
+        }
+        parent.appendChild(list);
+      } else {
+        const body = [line];
+        for (i++; i < lines.length && lines[i].trim() && !startsBlock(lines, i); i++) body.push(lines[i]);
+        const p = el("p");
+        inline(p, body.join("\n"));
+        parent.appendChild(p);
+      }
+    }
+  }
+
+  target.textContent = "";
+  blocks(target, source.replace(/\r\n?/g, "\n").split("\n"));
+}
+`;
+  }
+});
+
 // src/ai/chatHtml.ts
 var chatHtml_exports = {};
 __export(chatHtml_exports, {
@@ -7393,7 +7565,33 @@ function buildChatHtml(nonce2) {
   .msg { margin:0 0 10px; padding:8px 10px; border-radius:10px; white-space:pre-wrap; word-break:break-word;
     line-height:1.45; }
   .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
-  .agent { background:var(--vscode-editorWidget-background); border:1px solid var(--vscode-widget-border, transparent); }
+  .agent { padding:0 2px; }
+  .md { white-space:normal; }
+  .md > :first-child { margin-top:0; }
+  .md > :last-child { margin-bottom:0; }
+  .md p { margin:0 0 8px; white-space:pre-wrap; }
+  .md h2, .md h3, .md h4, .md h5, .md h6 { margin:14px 0 6px; font-size:1.05em; line-height:1.3; }
+  .md h2 { font-size:1.2em; }
+  .md ul, .md ol { margin:0 0 8px; padding-left:20px; }
+  .md li { margin:2px 0; }
+  .md hr { border:0; border-top:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+  .md blockquote { margin:0 0 8px; padding-left:10px; border-left:3px solid var(--vscode-textBlockQuote-border, var(--vscode-panel-border)); }
+  .md code { font-family:var(--vscode-editor-font-family, monospace); font-size:.92em; padding:0 4px; border-radius:4px;
+    background:var(--vscode-textCodeBlock-background, var(--vscode-editorWidget-background)); }
+  .md a, .md button.link { color:var(--vscode-textLink-foreground); }
+  .md button.link { padding:0; background:none; border-radius:0; text-align:left; }
+  .md button.link:hover { text-decoration:underline; }
+  .codeblock { margin:0 0 8px; border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius:8px; overflow:hidden; }
+  .codehead { display:flex; justify-content:space-between; align-items:center; padding:2px 10px; font-size:.82em;
+    color:var(--vscode-descriptionForeground); background:var(--vscode-editorWidget-background); }
+  .codehead button { padding:0 8px; background:transparent; color:inherit; }
+  .codeblock pre { margin:0; padding:8px 10px; overflow:auto; white-space:pre; background:var(--vscode-textCodeBlock-background, transparent); }
+  .codeblock code { padding:0; background:none; }
+  .tablewrap { margin:0 0 8px; overflow:auto; }
+  .md table { border-collapse:collapse; }
+  .md th, .md td { padding:4px 8px; text-align:left; vertical-align:top;
+    border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+  .md th { background:var(--vscode-editorWidget-background); }
   .error { border:1px solid var(--vscode-errorForeground); color:var(--vscode-errorForeground); }
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
@@ -7413,20 +7611,18 @@ function buildChatHtml(nonce2) {
   .chip[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:6px; }
   small { color:var(--vscode-descriptionForeground); }
-  .activity { margin:0 0 10px; border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius:10px; padding:8px 10px; }
-  .activity summary { cursor:pointer; font-weight:600; }
-  .activity ol { list-style:none; margin:8px 0 0; padding:0; }
-  .activity li { position:relative; padding:0 0 8px 18px; font-size:.9em; word-break:break-all; }
-  .activity li::before { content:""; position:absolute; left:0; top:3px; width:9px; height:9px; border-radius:50%;
+  .step { position:relative; margin:0 0 6px; padding:0 0 0 18px; font-family:var(--vscode-editor-font-family, monospace);
+    font-size:.88em; word-break:break-all; color:var(--vscode-descriptionForeground); }
+  .step::before { content:""; position:absolute; left:2px; top:.4em; width:8px; height:8px; border-radius:50%;
     background:var(--vscode-progressBar-background); }
-  .activity li::after { content:""; position:absolute; left:4px; top:14px; bottom:0; width:1px;
-    background:var(--vscode-widget-border, var(--vscode-panel-border)); }
-  .activity li:last-child::after { display:none; }
-  .activity li.running::before { animation:pulse 1s infinite alternate; }
-  .activity li.ok::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
-  .activity li.failed::before { background:var(--vscode-errorForeground); }
+  .step b { color:var(--vscode-foreground); }
+  .step.running::before { animation:pulse 1s infinite alternate; }
+  .step.ok::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
+  .step.failed::before { background:var(--vscode-errorForeground); }
+  .files { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
+  .files summary { cursor:pointer; }
   @keyframes pulse { to { opacity:.25; } }
-  @media (prefers-reduced-motion: reduce) { .activity li.running::before { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .step.running::before { animation:none; } }
   .map { display:block; width:100%; max-width:520px; margin-top:4px; }
   .map line { stroke:var(--vscode-widget-border, var(--vscode-panel-border)); }
   .map circle { fill:var(--vscode-progressBar-background); }
@@ -7473,13 +7669,14 @@ function buildChatHtml(nonce2) {
   </div>
 </footer>
 <script nonce="${nonce2}">
+${MARKDOWN_SCRIPT}
   const vscode = acquireVsCodeApi();
   const $ = (id) => document.getElementById(id);
   const log = $("log"), input = $("input"), agent = $("agent"), mode = $("mode");
   const empty = log.innerHTML;
   const chips = [...document.querySelectorAll(".chip")];
   const SVG = "http://www.w3.org/2000/svg";
-  // One "turn" is the current reply: its activity card and its text bubble.
+  // One "turn" is the current reply: text and tool steps, in the order they arrive.
   let turn, busy = false;
   const context = () => chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.context);
   const make = (tag, cls, text) => {
@@ -7498,23 +7695,26 @@ function buildChatHtml(nonce2) {
   function add(el) { log.querySelector(".empty")?.remove(); log.appendChild(el); scroll(); return el; }
   function setBusy(value) { busy = value; $("send").disabled = value; $("stop").disabled = !value; }
 
-  function activity() {
-    if (turn.card) return;
-    const card = make("details", "activity");
-    card.open = true;
-    turn.title = make("summary");
-    turn.list = make("ol");
-    turn.map = document.createElementNS(SVG, "svg");
-    turn.map.setAttribute("class", "map");
-    turn.map.setAttribute("aria-label", "Files the agent touched");
-    card.append(turn.title, turn.list, turn.map);
-    turn.card = card;
-    add(card);
-    if (turn.bubble) log.appendChild(turn.bubble);
+  const openFile = (file) => vscode.postMessage({ type: "open", file });
+  // The tool's name stands out from what it was given.
+  function stepRow(label) {
+    const row = make("div", "step running");
+    const space = label.indexOf(" ");
+    row.append(make("b", "", space < 0 ? label : label.slice(0, space)), make("span", "", space < 0 ? "" : label.slice(space)));
+    return row;
   }
 
   // A small map: the agent on the left, one branch for each file it read or edited.
   function drawMap() {
+    if (!turn.map) {
+      turn.summary = make("summary");
+      turn.map = document.createElementNS(SVG, "svg");
+      turn.map.setAttribute("class", "map");
+      turn.map.setAttribute("aria-label", "Files the agent touched");
+      turn.card = make("details", "files");
+      turn.card.append(turn.summary, turn.map);
+    }
+    turn.summary.textContent = turn.files.size + (turn.files.size === 1 ? " file touched" : " files touched");
     const files = [...turn.files].slice(-12);
     turn.map.replaceChildren();
     if (!files.length) return;
@@ -7537,34 +7737,37 @@ function buildChatHtml(nonce2) {
   function onEvent(e) {
     if (!turn) return;
     if (e.kind === "text") {
-      if (!turn.bubble) turn.bubble = add(make("div", "msg agent", ""));
-      turn.wait?.remove();
-      turn.bubble.textContent += e.text;
+      if (!turn.text) turn.text = { el: add(make("div", "msg agent md")), raw: "" };
+      turn.text.raw += e.text;
+      turn.said = true;
+      renderMarkdown(turn.text.el, turn.text.raw, openFile);
     } else if (e.kind === "step") {
-      turn.wait?.remove();
-      activity();
       if (!turn.steps.has(e.id)) {
-        turn.steps.set(e.id, turn.list.appendChild(make("li", "running", e.label)));
+        turn.text = undefined; // what the agent says next goes below this step
+        turn.steps.set(e.id, add(stepRow(e.label)));
         if (e.file && (e.action === "read" || e.action === "edit")) {
           if (turn.files.get(e.file) !== "edit") turn.files.set(e.file, e.action);
           drawMap();
         }
       }
-      turn.title.textContent = turn.steps.size + " steps, " + turn.files.size + " files";
     } else if (e.kind === "stepDone") {
-      const li = turn.steps.get(e.id);
-      if (li) li.className = e.ok ? "ok" : "failed";
+      const row = turn.steps.get(e.id);
+      if (row) row.className = "step " + (e.ok ? "ok" : "failed");
     } else if (e.kind === "error") {
+      turn.text = undefined;
       add(make("div", "msg error", e.message));
+      turn.said = true;
     }
+    log.appendChild(turn.wait); // stays at the end while the agent works
     scroll();
   }
 
   function finish(note, review) {
     if (!turn) return;
-    turn.wait?.remove();
-    turn.list?.querySelectorAll(".running").forEach((li) => (li.className = ""));
-    if (note || (!turn.bubble && !turn.card)) add(make("div", "msg agent", note || "No output."));
+    turn.wait.remove();
+    turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
+    if (turn.card) add(turn.card);
+    if (note || (!turn.said && !turn.steps.size)) add(make("div", "msg agent", note || "No output."));
     if (review && [...turn.files.values()].includes("edit")) {
       const button = add(make("button", "", "Review changes"));
       button.onclick = () => vscode.postMessage({ type: "review" });
@@ -7637,6 +7840,7 @@ function buildChatHtml(nonce2) {
 var init_chatHtml = __esm({
   "src/ai/chatHtml.ts"() {
     "use strict";
+    init_markdownClient();
   }
 });
 
