@@ -162,6 +162,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
       provideCodeLenses: async (doc) => new (await import("./http/commands")).RequestCodeLens().provideCodeLenses(doc)
     }),
+    vscode.commands.registerCommand("devtool.claude.manage", async () =>
+      (await import("./ui/claudeManager")).openClaudeManager(context)
+    ),
     vscode.commands.registerCommand("devtool.version", () =>
       vscode.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
     )

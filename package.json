@@ -2,7 +2,7 @@
   "name": "sv-devtools",
   "displayName": "Dev Tool",
   "description": "Developer toolbox and AI workbench: converters, diff, regex, JSON, colour lab, API client, secret scanner, and chat with Claude Code, Codex, Copilot or an API model.",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "publisher": "svroot",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "media/icon.png",
@@ -528,6 +528,12 @@
         "command": "devtool.conn.requirements",
         "title": "Connection Requirements",
         "category": "Dev Tool"
+      },
+      {
+        "command": "devtool.claude.manage",
+        "title": "Manage Claude Folder (Skills, Agents, Settings)",
+        "icon": "$(library)",
+        "category": "Dev Tool"
       }
     ],
     "menus": {
@@ -571,6 +577,11 @@
           "command": "devtool.ai.configure",
           "when": "view == devtool.chat",
           "group": "navigation"
+        },
+        {
+          "command": "devtool.claude.manage",
+          "when": "view == devtool.tools",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -942,6 +953,12 @@
           "default": "read",
           "scope": "machine",
           "description": "What the agent may do when you press Fix with Dev Chat on a terminal error. It never uses Full access."
+        },
+        "devtool.claude.folder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Claude Code's folder: past sessions, the chat's `/` suggestions and the Claude Folder page use it. Empty uses `CLAUDE_CONFIG_DIR`, else `~/.claude`. A chosen folder is also passed to Claude Code as `CLAUDE_CONFIG_DIR`."
         },
         "devtool.ai.claudePath": {
           "type": "string",
@@ -1362,6 +1379,19 @@
           "default": "{key} #comment {summary}",
           "scope": "resource",
           "description": "First line of a commit. Must contain {key} and {summary}."
+        },
+        "devtool.ai.terminal": {
+          "type": "string",
+          "enum": [
+            "panel",
+            "window"
+          ],
+          "enumDescriptions": [
+            "Inside the Dev Chat panel.",
+            "In VS Code's own terminal."
+          ],
+          "default": "panel",
+          "description": "Where Dev Chat's Terminal side runs Claude Code. Takes effect after reloading the window."
         }
       }
     },
@@ -1389,7 +1419,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.js\" \"e2e/**/*.js\" package.json",
     "coverage": "node --test --experimental-test-coverage \"out/test/**/*.test.js\"",
-    "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --sourcemap --outfile=dist/extension.js",
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --sourcemap --outfile=dist/extension.js && node scripts/media.js",
     "vscode:prepublish": "npm run bundle",
     "test:e2e": "node e2e/run.js"
   },
@@ -1399,6 +1429,8 @@
     "@types/vscode": "^1.93.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "3.9.1",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "prettier": "3.9.10",
