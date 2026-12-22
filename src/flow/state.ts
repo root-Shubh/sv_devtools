@@ -1,7 +1,7 @@
 // Gathers everything the Dev Flow view shows. Git and the clients are injected so this is testable.
 import { computePromotion } from "./promotion";
 import { DEFAULT_GITLAB_URL, detectProvider, ProviderSetting, unmatchedRemote, WORDS } from "./provider";
-import { BASE_BRANCH, isProtectedBranch, PROMOTION_CHAIN, parseBranch } from "./rules";
+import { baseBranch, isProtectedBranch, promotionChain, parseBranch } from "./rules";
 import type { GitHubClient, JiraClient } from "./clients";
 import type { GitLabClient } from "./gitlab";
 import type { FlowViewModel } from "./types";
@@ -56,7 +56,7 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
   m.protectedBranch = isProtectedBranch(m.branch);
   m.key = parseBranch(m.branch)?.key ?? null;
   try {
-    const [behind, ahead] = (await d.git(["rev-list", "--left-right", "--count", `origin/${BASE_BRANCH}...HEAD`]))
+    const [behind, ahead] = (await d.git(["rev-list", "--left-right", "--count", `origin/${baseBranch()}...HEAD`]))
       .trim()
       .split(/\s+/)
       .map(Number);
@@ -106,9 +106,10 @@ export async function gatherState(d: GatherDeps): Promise<FlowViewModel> {
       return m;
     }
     const counts: Record<string, number | null> = {};
-    for (let i = 0; i < PROMOTION_CHAIN.length - 1; i++) {
-      const from = PROMOTION_CHAIN[i];
-      const to = PROMOTION_CHAIN[i + 1];
+    const chain = promotionChain();
+    for (let i = 0; i < chain.length - 1; i++) {
+      const from = chain[i];
+      const to = chain[i + 1];
       jobs.push(
         client
           .compareAhead(repo.owner, repo.name, to, from)

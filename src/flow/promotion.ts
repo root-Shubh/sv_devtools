@@ -1,4 +1,4 @@
-import { PROMOTION_CHAIN } from "./rules";
+import { promotionChain } from "./rules";
 
 export interface ChainStep {
   from: string;
@@ -18,15 +18,16 @@ export interface ChainState {
 /** `ahead` maps "from>to" to the number of commits `from` is ahead of `to`. */
 export function computePromotion(ahead: Record<string, number | null | undefined>): ChainState {
   const steps: ChainStep[] = [];
-  for (let i = 0; i < PROMOTION_CHAIN.length - 1; i++) {
-    const from = PROMOTION_CHAIN[i];
-    const to = PROMOTION_CHAIN[i + 1];
+  const chain = promotionChain();
+  for (let i = 0; i < chain.length - 1; i++) {
+    const from = chain[i];
+    const to = chain[i + 1];
     const raw = ahead[`${from}>${to}`];
     steps.push({ from, to, ahead: typeof raw === "number" && raw >= 0 ? Math.floor(raw) : null });
   }
   const next = steps.find((s) => s.ahead !== null && s.ahead > 0) ?? null;
   return {
-    branches: [...PROMOTION_CHAIN],
+    branches: [...chain],
     steps,
     next,
     inSync: steps.every((s) => s.ahead === 0)
