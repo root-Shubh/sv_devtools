@@ -36,7 +36,7 @@ See the [user guide](docs/user-guide.md) for every tool and setting.
 
 - VS Code 1.93 or later, on a trusted local or remote workspace.
 - The Toolbox, API Client and Secret Guard need nothing else (Secret Guard uses `git`).
-- AI chat needs the `claude`, `codex` or `copilot` CLI, an API key, or any command you add as your own agent. Dev Tool looks on your PATH and in the usual install folders. If yours is elsewhere, run **Dev Tool: Set Up Chat Agents** (or the **Set up** button in the chat) to point to it.
+- AI chat needs the `claude`, `codex` or `copilot` CLI, an API key, or any command you add as your own agent. Dev Tool looks on your PATH and in the usual install folders. If yours is elsewhere, run **Dev Tool: Set Up Chat Agents** (or **Set up agents** in the chat's ⋯ menu) to point to it.
 - Dev Flow needs a GitHub or GitLab repository, a token for that server and, for tickets, a Jira Cloud site.
 - Connections need a client program on your computer for what you save. See below.
 

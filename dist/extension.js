@@ -48,22 +48,22 @@ function invalid(key, value, expected, fallback) {
   warn(`devtool.${key} must be ${expected}. Using the default, ${JSON.stringify(fallback)}.`);
 }
 function limit(key) {
-  const spec = NUMBERS[key];
+  const spec2 = NUMBERS[key];
   const value = read(key);
-  if (value === void 0) return spec.default;
-  if (typeof value === "number" && Number.isFinite(value) && value >= spec.min && value <= spec.max) {
+  if (value === void 0) return spec2.default;
+  if (typeof value === "number" && Number.isFinite(value) && value >= spec2.min && value <= spec2.max) {
     return Math.round(value);
   }
-  invalid(key, value, `a number from ${spec.min} to ${spec.max}`, spec.default);
-  return spec.default;
+  invalid(key, value, `a number from ${spec2.min} to ${spec2.max}`, spec2.default);
+  return spec2.default;
 }
 function rule(key) {
-  const spec = RULES[key];
+  const spec2 = RULES[key];
   const value = read(key);
-  if (value === void 0) return spec.default;
-  if (spec.valid(value)) return value;
-  invalid(key, value, "a value in the documented form", spec.default);
-  return spec.default;
+  if (value === void 0) return spec2.default;
+  if (spec2.valid(value)) return value;
+  invalid(key, value, "a value in the documented form", spec2.default);
+  return spec2.default;
 }
 var n, NUMBERS, BRANCH, isBranch, RULES, read, warn, warned;
 var init_limits = __esm({
@@ -144,11 +144,11 @@ __export(base64_exports, {
   base64Encode: () => base64Encode,
   fileTypeOf: () => fileTypeOf
 });
-function base64Encode(text4) {
-  return { ok: true, text: Buffer.from(text4, "utf8").toString("base64") };
+function base64Encode(text5) {
+  return { ok: true, text: Buffer.from(text5, "utf8").toString("base64") };
 }
-function base64Bytes(text4) {
-  const normalized = text4.replace(/^\s*data:[^,]{0,200};base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+function base64Bytes(text5) {
+  const normalized = text5.replace(/^\s*data:[^,]{0,200};base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
   if (!STRICT.test(normalized) || normalized.length % 4 === 1) return void 0;
   return Buffer.from(normalized + "=".repeat((4 - normalized.length % 4) % 4), "base64");
 }
@@ -158,8 +158,8 @@ function fileTypeOf(bytes) {
   );
   return found && { label: found.label, ext: found.ext, image: found.image };
 }
-function base64Decode(text4) {
-  const decoded = base64Bytes(text4);
+function base64Decode(text5) {
+  const decoded = base64Bytes(text5);
   if (!decoded) return { ok: false, message: "Input is not valid Base64." };
   if (decoded.length === 0) return { ok: true, text: "" };
   const roundTrip = decoded.toString("utf8");
@@ -221,11 +221,11 @@ __export(url_exports, {
   urlDecode: () => urlDecode,
   urlEncode: () => urlEncode
 });
-function urlEncode(text4, mode = "component") {
-  return { ok: true, text: mode === "component" ? encodeURIComponent(text4) : encodeURI(text4) };
+function urlEncode(text5, mode = "component") {
+  return { ok: true, text: mode === "component" ? encodeURIComponent(text5) : encodeURI(text5) };
 }
-function urlDecode(text4, plusAsSpace = false) {
-  const input = plusAsSpace ? text4.replace(/\+/g, " ") : text4;
+function urlDecode(text5, plusAsSpace = false) {
+  const input = plusAsSpace ? text5.replace(/\+/g, " ") : text5;
   try {
     return { ok: true, text: decodeURIComponent(input) };
   } catch {
@@ -252,11 +252,11 @@ __export(conversion_exports, {
   unicodeEscape: () => unicodeEscape,
   unicodeUnescape: () => unicodeUnescape
 });
-function htmlEncode(text4) {
-  return { ok: true, text: text4.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]) };
+function htmlEncode(text5) {
+  return { ok: true, text: text5.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]) };
 }
-function htmlDecode(text4) {
-  const out = text4.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, body) => {
+function htmlDecode(text5) {
+  const out = text5.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, body) => {
     if (body[0] === "#") {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
       if (code < 0 || code > 1114111) return whole;
@@ -266,19 +266,19 @@ function htmlDecode(text4) {
   });
   return { ok: true, text: out };
 }
-function unicodeEscape(text4) {
+function unicodeEscape(text5) {
   let out = "";
-  for (let i = 0; i < text4.length; i++) {
-    const code = text4.charCodeAt(i);
-    out += code < 128 ? text4[i] : "\\u" + code.toString(16).padStart(4, "0");
+  for (let i = 0; i < text5.length; i++) {
+    const code = text5.charCodeAt(i);
+    out += code < 128 ? text5[i] : "\\u" + code.toString(16).padStart(4, "0");
   }
   return { ok: true, text: out };
 }
-function unicodeUnescape(text4) {
+function unicodeUnescape(text5) {
   try {
     return {
       ok: true,
-      text: text4.replace(
+      text: text5.replace(
         /\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g,
         (_w, braced, four) => String.fromCodePoint(parseInt(braced ?? four, 16))
       )
@@ -287,8 +287,8 @@ function unicodeUnescape(text4) {
     return { ok: false, message: "Invalid Unicode escape." };
   }
 }
-function textToHex(text4) {
-  return { ok: true, text: Array.from(utf8(text4), (b) => b.toString(16).padStart(2, "0")).join(" ") };
+function textToHex(text5) {
+  return { ok: true, text: Array.from(utf8(text5), (b) => b.toString(16).padStart(2, "0")).join(" ") };
 }
 function hexToText(hex) {
   const cleaned = hex.replace(/0x/gi, "").replace(/[\s,]/g, "");
@@ -300,8 +300,8 @@ function hexToText(hex) {
   for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(cleaned.substr(i * 2, 2), 16);
   return decodeUtf8(bytes);
 }
-function textToBinary(text4) {
-  return { ok: true, text: Array.from(utf8(text4), (b) => b.toString(2).padStart(8, "0")).join(" ") };
+function textToBinary(text5) {
+  return { ok: true, text: Array.from(utf8(text5), (b) => b.toString(2).padStart(8, "0")).join(" ") };
 }
 function binaryToText(bits) {
   const cleaned = bits.replace(/[\s,]/g, "");
@@ -320,12 +320,12 @@ function decodeUtf8(bytes) {
     return { ok: false, message: "Bytes are not valid UTF-8 text." };
   }
 }
-function stringEscape(text4) {
-  return { ok: true, text: JSON.stringify(text4).slice(1, -1) };
+function stringEscape(text5) {
+  return { ok: true, text: JSON.stringify(text5).slice(1, -1) };
 }
-function stringUnescape(text4) {
+function stringUnescape(text5) {
   try {
-    const converted = text4.replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1");
+    const converted = text5.replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1");
     return { ok: true, text: JSON.parse(`"${converted}"`) };
   } catch {
     return { ok: false, message: "Not a valid escaped string." };
@@ -337,7 +337,7 @@ var init_conversion = __esm({
     "use strict";
     HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     HTML_NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
-    utf8 = (text4) => new TextEncoder().encode(text4);
+    utf8 = (text5) => new TextEncoder().encode(text5);
   }
 });
 
@@ -349,11 +349,11 @@ __export(format_exports, {
   positionToLineColumn: () => positionToLineColumn,
   validateJson: () => validateJson
 });
-function positionToLineColumn(text4, offset) {
+function positionToLineColumn(text5, offset) {
   let line = 1;
   let column = 1;
-  for (let i = 0; i < offset && i < text4.length; i++) {
-    if (text4[i] === "\n") {
+  for (let i = 0; i < offset && i < text5.length; i++) {
+    if (text5[i] === "\n") {
       line++;
       column = 1;
     } else {
@@ -362,32 +362,32 @@ function positionToLineColumn(text4, offset) {
   }
   return { line, column };
 }
-function validateJson(text4) {
-  if (text4.trim() === "") {
+function validateJson(text5) {
+  if (text5.trim() === "") {
     return { ok: false, message: "Input is empty." };
   }
   try {
-    JSON.parse(text4);
-    return { ok: true, text: text4 };
+    JSON.parse(text5);
+    return { ok: true, text: text5 };
   } catch (err) {
     const raw = err instanceof Error ? err.message : "Invalid JSON.";
-    const match = /position (\d+)/.exec(raw);
-    if (match) {
-      const { line, column } = positionToLineColumn(text4, Number(match[1]));
+    const match2 = /position (\d+)/.exec(raw);
+    if (match2) {
+      const { line, column } = positionToLineColumn(text5, Number(match2[1]));
       return { ok: false, message: `Invalid JSON at line ${line}, column ${column}: ${raw}`, line, column };
     }
     return { ok: false, message: `Invalid JSON: ${raw}` };
   }
 }
-function formatJson(text4, indent2 = 2) {
-  const v = validateJson(text4);
+function formatJson(text5, indent2 = 2) {
+  const v = validateJson(text5);
   if (!v.ok) return v;
-  return { ok: true, text: JSON.stringify(JSON.parse(text4), null, indent2) };
+  return { ok: true, text: JSON.stringify(JSON.parse(text5), null, indent2) };
 }
-function minifyJson(text4) {
-  const v = validateJson(text4);
+function minifyJson(text5) {
+  const v = validateJson(text5);
   if (!v.ok) return v;
-  return { ok: true, text: JSON.stringify(JSON.parse(text4)) };
+  return { ok: true, text: JSON.stringify(JSON.parse(text5)) };
 }
 var init_format = __esm({
   "src/tools/json/format.ts"() {
@@ -396,8 +396,8 @@ var init_format = __esm({
 });
 
 // src/tools/json/parse.ts
-function isBlank(text4) {
-  return text4.trim() === "";
+function isBlank(text5) {
+  return text5.trim() === "";
 }
 var EMPTY_INPUT_MESSAGE;
 var init_parse = __esm({
@@ -419,8 +419,8 @@ __export(utilities_exports, {
 });
 function csvCell(value) {
   if (value === void 0 || value === null) return "";
-  const text4 = typeof value === "object" ? JSON.stringify(value) : String(value);
-  return /[",\r\n]/.test(text4) ? `"${text4.replace(/"/g, '""')}"` : text4;
+  const text5 = typeof value === "object" ? JSON.stringify(value) : String(value);
+  return /[",\r\n]/.test(text5) ? `"${text5.replace(/"/g, '""')}"` : text5;
 }
 function jsonToCsv(json) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
@@ -444,15 +444,15 @@ function jsonToCsv(json) {
   }
   return { ok: true, text: lines3.join("\n") };
 }
-function parseCsv(text4) {
+function parseCsv(text5) {
   const rows = [];
   let row = [];
   let field = "";
   let quoted = false;
-  for (let i = 0; i < text4.length; i++) {
-    const c = text4[i];
+  for (let i = 0; i < text5.length; i++) {
+    const c = text5[i];
     if (quoted) {
-      if (c === '"' && text4[i + 1] === '"') {
+      if (c === '"' && text5[i + 1] === '"') {
         field += '"';
         i++;
       } else if (c === '"') {
@@ -465,7 +465,7 @@ function parseCsv(text4) {
     } else if (c === ",") {
       row.push(field);
       field = "";
-    } else if (c === "\r" && text4[i + 1] === "\n") {
+    } else if (c === "\r" && text5[i + 1] === "\n") {
     } else if (c === "\n") {
       row.push(field);
       rows.push(row);
@@ -488,7 +488,7 @@ function csvToJson(csv) {
   const objects2 = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   return { ok: true, text: JSON.stringify(objects2, null, 2) };
 }
-function jsonPath(json, path8) {
+function jsonPath(json, path13) {
   if (isBlank(json)) return { ok: false, message: EMPTY_INPUT_MESSAGE };
   let root;
   try {
@@ -496,22 +496,22 @@ function jsonPath(json, path8) {
   } catch (err) {
     return { ok: false, message: `Invalid JSON: ${err instanceof Error ? err.message : ""}` };
   }
-  if (!path8.startsWith("$")) return { ok: false, message: "Path must start with $." };
-  const tokens = [];
+  if (!path13.startsWith("$")) return { ok: false, message: "Path must start with $." };
+  const tokens2 = [];
   const re = /\.([A-Za-z_$][\w$]*)|\["((?:[^"\\]|\\.)*)"\]|\[(\d+|\*)\]/y;
-  const rest = path8.slice(1);
+  const rest = path13.slice(1);
   let pos = 0;
   while (pos < rest.length) {
     re.lastIndex = pos;
     const m = re.exec(rest);
     if (!m) return { ok: false, message: `Unsupported path near "${rest.slice(pos)}".` };
-    if (m[1] !== void 0) tokens.push(m[1]);
-    else if (m[2] !== void 0) tokens.push(JSON.parse(`"${m[2]}"`));
-    else tokens.push(m[3] === "*" ? "*" : Number(m[3]));
+    if (m[1] !== void 0) tokens2.push(m[1]);
+    else if (m[2] !== void 0) tokens2.push(JSON.parse(`"${m[2]}"`));
+    else tokens2.push(m[3] === "*" ? "*" : Number(m[3]));
     pos = re.lastIndex;
   }
   let current = [root];
-  for (const token of tokens) {
+  for (const token of tokens2) {
     const next = [];
     for (const node of current) {
       if (token === "*") {
@@ -528,12 +528,12 @@ function jsonPath(json, path8) {
   if (current.length === 0) return { ok: false, message: "No match." };
   return { ok: true, text: JSON.stringify(current.length === 1 ? current[0] : current, null, 2) };
 }
-function escapeJsonString(text4) {
-  return JSON.stringify(text4).slice(1, -1);
+function escapeJsonString(text5) {
+  return JSON.stringify(text5).slice(1, -1);
 }
-function unescapeJsonString(text4) {
+function unescapeJsonString(text5) {
   try {
-    return { ok: true, text: JSON.parse(`"${text4}"`) };
+    return { ok: true, text: JSON.parse(`"${text5}"`) };
   } catch {
     return { ok: false, message: "Not a valid escaped JSON string." };
   }
@@ -560,9 +560,9 @@ __export(utilities_exports2, {
   rgbToHex: () => rgbToHex,
   rgbToHsl: () => rgbToHsl
 });
-function parseField(text4, f) {
+function parseField(text5, f) {
   const out = /* @__PURE__ */ new Set();
-  for (const part of text4.split(",")) {
+  for (const part of text5.split(",")) {
     const [range, stepText] = part.split("/");
     const step2 = stepText === void 0 ? 1 : Number(stepText);
     if (!Number.isInteger(step2) || step2 < 1) return `Invalid step in ${f.name}: "${part}".`;
@@ -596,25 +596,25 @@ function parseCron(expr) {
     value: { minute, hour, dom, month, dow, domStar: parts[2] === "*", dowStar: parts[4] === "*" }
   };
 }
-function dayMatches(spec, d) {
-  const domOk = spec.dom.has(d.getDate());
-  const dowOk = spec.dow.has(d.getDay());
-  if (spec.domStar && spec.dowStar) return true;
-  if (spec.domStar) return dowOk;
-  if (spec.dowStar) return domOk;
+function dayMatches(spec2, d) {
+  const domOk = spec2.dom.has(d.getDate());
+  const dowOk = spec2.dow.has(d.getDay());
+  if (spec2.domStar && spec2.dowStar) return true;
+  if (spec2.domStar) return dowOk;
+  if (spec2.dowStar) return domOk;
   return domOk || dowOk;
 }
-function nextRuns(expr, from, count) {
+function nextRuns(expr, from, count2) {
   const parsed = parseCron(expr);
   if (!parsed.ok) return parsed;
-  const spec = parsed.value;
+  const spec2 = parsed.value;
   const runs = [];
   const t = new Date(from.getTime());
   t.setSeconds(0, 0);
   t.setMinutes(t.getMinutes() + 1);
   const limit2 = 4 * 366 * 24 * 60;
-  for (let i = 0; i < limit2 && runs.length < count; i++) {
-    if (spec.month.has(t.getMonth() + 1) && dayMatches(spec, t) && spec.hour.has(t.getHours()) && spec.minute.has(t.getMinutes())) {
+  for (let i = 0; i < limit2 && runs.length < count2; i++) {
+    if (spec2.month.has(t.getMonth() + 1) && dayMatches(spec2, t) && spec2.hour.has(t.getHours()) && spec2.minute.has(t.getMinutes())) {
       runs.push(new Date(t.getTime()));
     }
     t.setMinutes(t.getMinutes() + 1);
@@ -745,14 +745,14 @@ __export(references_exports, {
   visualiseEscapes: () => visualiseEscapes
 });
 function formatXml(xml, indent2 = "  ") {
-  const tokens = xml.match(TOKEN) ?? [];
-  if (tokens.join("") !== xml) {
+  const tokens2 = xml.match(TOKEN) ?? [];
+  if (tokens2.join("") !== xml) {
     return { ok: false, message: "Could not parse XML (check for unclosed '<' or stray characters)." };
   }
   const stack = [];
   const lines3 = [];
   let depth = 0;
-  for (const raw of tokens) {
+  for (const raw of tokens2) {
     const token = raw.trim();
     if (token === "") continue;
     if (token.startsWith("</")) {
@@ -780,10 +780,10 @@ function validateXml(xml) {
   const r = formatXml(xml);
   return r.ok ? { ok: true, text: "Well-formed XML." } : r;
 }
-function visualiseEscapes(text4) {
+function visualiseEscapes(text5) {
   const rows = [];
   const named = { "\n": "\\n", "\r": "\\r", "	": "\\t", " ": "space" };
-  for (const ch of text4) {
+  for (const ch of text5) {
     const cp = ch.codePointAt(0) ?? 0;
     const label = named[ch] ?? (cp < 32 || cp === 127 ? "control" : ch);
     rows.push(
@@ -851,67 +851,67 @@ __export(textUtils_exports, {
   sortLines: () => sortLines,
   trimLines: () => trimLines
 });
-function removeDuplicateLines(text4, ignoreCase = false) {
+function removeDuplicateLines(text5, ignoreCase = false) {
   const seen2 = /* @__PURE__ */ new Set();
-  return splitLines(text4).filter((line) => {
+  return splitLines(text5).filter((line) => {
     const key = ignoreCase ? line.toLowerCase() : line;
     if (seen2.has(key)) return false;
     seen2.add(key);
     return true;
   }).join("\n");
 }
-function sortLines(text4, options = {}) {
+function sortLines(text5, options = {}) {
   const cmp = (a, b) => {
     const x = options.ignoreCase ? a.toLowerCase() : a;
     const y = options.ignoreCase ? b.toLowerCase() : b;
     return x < y ? -1 : x > y ? 1 : 0;
   };
-  const sorted = splitLines(text4).sort(cmp);
+  const sorted = splitLines(text5).sort(cmp);
   return (options.descending ? sorted.reverse() : sorted).join("\n");
 }
-function reverseLines(text4) {
-  return splitLines(text4).reverse().join("\n");
+function reverseLines(text5) {
+  return splitLines(text5).reverse().join("\n");
 }
-function trimLines(text4) {
-  return splitLines(text4).map((l) => l.trim()).join("\n");
+function trimLines(text5) {
+  return splitLines(text5).map((l) => l.trim()).join("\n");
 }
-function removeEmptyLines(text4) {
-  return splitLines(text4).filter((l) => l.trim() !== "").join("\n");
+function removeEmptyLines(text5) {
+  return splitLines(text5).filter((l) => l.trim() !== "").join("\n");
 }
-function findReplace(text4, find2, replacement, options = {}) {
-  if (find2 === "") return { text: text4, count: 0, error: "Search text is empty." };
+function findReplace(text5, find2, replacement, options = {}) {
+  if (find2 === "") return { text: text5, count: 0, error: "Search text is empty." };
   const flags = "g" + (options.ignoreCase ? "i" : "");
   const source2 = options.useRegex ? find2 : find2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let re;
   try {
     re = new RegExp(source2, flags);
   } catch (err) {
-    return { text: text4, count: 0, error: err instanceof Error ? err.message : "Invalid pattern." };
+    return { text: text5, count: 0, error: err instanceof Error ? err.message : "Invalid pattern." };
   }
-  let count = 0;
-  const out = text4.replace(re, (...args) => {
-    count++;
+  let count2 = 0;
+  const out = text5.replace(re, (...args) => {
+    count2++;
     return options.useRegex ? replacement.replace(/\$(\d)/g, (_, n2) => args[Number(n2)] ?? "") : replacement;
   });
-  return { text: out, count };
+  return { text: out, count: count2 };
 }
-function convertLineEndings(text4, to) {
-  const lf = text4.replace(/\r\n/g, "\n");
+function convertLineEndings(text5, to) {
+  const lf = text5.replace(/\r\n/g, "\n");
   return to === "crlf" ? lf.replace(/\n/g, "\r\n") : lf;
 }
-function countStats(text4) {
-  const trimmed = text4.trim();
+function countStats(text5) {
+  const trimmed = text5.trim();
   return {
-    characters: [...text4].length,
+    characters: [...text5].length,
     words: trimmed === "" ? 0 : trimmed.split(/\s+/).length,
-    lines: text4 === "" ? 0 : text4.split(/\r?\n/).length
+    lines: text5 === "" ? 0 : text5.split(/\r?\n/).length
   };
 }
 var splitLines;
 var init_textUtils = __esm({
   "src/tools/text/textUtils.ts"() {
     "use strict";
-    splitLines = (text4) => text4.split(/\r?\n/);
+    splitLines = (text5) => text5.split(/\r?\n/);
   }
 });
 
@@ -922,15 +922,15 @@ __export(hash_exports, {
   hashAll: () => hashAll,
   hashText: () => hashText
 });
-function hashText(text4, algorithm) {
-  return (0, import_crypto.createHash)(algorithm).update(text4, "utf8").digest("hex");
+function hashText(text5, algorithm) {
+  return (0, import_crypto.createHash)(algorithm).update(text5, "utf8").digest("hex");
 }
-function hashAll(text4) {
+function hashAll(text5) {
   return {
-    md5: hashText(text4, "md5"),
-    sha1: hashText(text4, "sha1"),
-    sha256: hashText(text4, "sha256"),
-    sha512: hashText(text4, "sha512")
+    md5: hashText(text5, "md5"),
+    sha1: hashText(text5, "sha1"),
+    sha256: hashText(text5, "sha256"),
+    sha512: hashText(text5, "sha512")
   };
 }
 var import_crypto, HASH_ALGORITHMS;
@@ -1012,10 +1012,10 @@ var init_toTs = __esm({
       }
       mergedObjectType(objects2, hint) {
         const name = this.uniqueName(pascal(hint));
-        const keys = [];
-        for (const o of objects2) for (const k of Object.keys(o)) if (!keys.includes(k)) keys.push(k);
+        const keys2 = [];
+        for (const o of objects2) for (const k of Object.keys(o)) if (!keys2.includes(k)) keys2.push(k);
         const lines3 = [];
-        for (const k of keys) {
+        for (const k of keys2) {
           const present = objects2.filter((o) => Object.prototype.hasOwnProperty.call(o, k));
           const optional = present.length < objects2.length ? "?" : "";
           const values = present.map((o) => o[k]);
@@ -1041,12 +1041,12 @@ function isPlainObject(v) {
 function childPath(base, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
 }
-function compareJson(a, b, options = {}, path8 = "$") {
+function compareJson(a, b, options = {}, path13 = "$") {
   const changes = [];
   if (Array.isArray(a) && Array.isArray(b)) {
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {
-      const p = `${path8}[${i}]`;
+      const p = `${path13}[${i}]`;
       if (i >= a.length) changes.push({ kind: "added", path: p, to: b[i] });
       else if (i >= b.length) changes.push({ kind: "removed", path: p, from: a[i] });
       else changes.push(...compareJson(a[i], b[i], options, p));
@@ -1057,11 +1057,11 @@ function compareJson(a, b, options = {}, path8 = "$") {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);
     if (options.orderSensitive && aKeys.join("\0") !== bKeys.join("\0")) {
-      changes.push({ kind: "changed", path: `${path8} (key order)`, from: aKeys, to: bKeys });
+      changes.push({ kind: "changed", path: `${path13} (key order)`, from: aKeys, to: bKeys });
     }
-    const keys = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
-    for (const key of keys) {
-      const p = childPath(path8, key);
+    const keys2 = /* @__PURE__ */ new Set([...aKeys, ...bKeys]);
+    for (const key of keys2) {
+      const p = childPath(path13, key);
       const inA = Object.prototype.hasOwnProperty.call(a, key);
       const inB = Object.prototype.hasOwnProperty.call(b, key);
       if (!inA) changes.push({ kind: "added", path: p, to: b[key] });
@@ -1071,7 +1071,7 @@ function compareJson(a, b, options = {}, path8 = "$") {
     return changes;
   }
   if (!Object.is(a, b)) {
-    changes.push({ kind: "changed", path: path8, from: a, to: b });
+    changes.push({ kind: "changed", path: path13, from: a, to: b });
   }
   return changes;
 }
@@ -1236,18 +1236,18 @@ function findMatches(req) {
 function replacePreview(req, replacement) {
   const { regex, error } = compile(req.pattern, req.flags);
   if (!regex) return { count: 0, error };
-  let count = 0;
+  let count2 = 0;
   const result = req.text.replace(regex, (...args) => {
-    count++;
+    count2++;
     return expandReplacement(replacement, args);
   });
-  return { result, count };
+  return { result, count: count2 };
 }
-function expandReplacement(template, args) {
+function expandReplacement(template2, args) {
   const hasNamed = typeof args[args.length - 1] === "object";
   const groups = hasNamed ? args[args.length - 1] : void 0;
   const captures = args.slice(0, hasNamed ? -3 : -2);
-  return template.replace(/\$(\$|&|\d{1,2}|<[^>]+>)/g, (token, key) => {
+  return template2.replace(/\$(\$|&|\d{1,2}|<[^>]+>)/g, (token, key) => {
     if (key === "$") return "$";
     if (key === "&") return captures[0] ?? "";
     if (key.startsWith("<")) return groups?.[key.slice(1, -1)] ?? "";
@@ -1370,9 +1370,9 @@ var init_timestamps = __esm({
 
 // src/tools/generators/uuid.ts
 function generateUuids(options, source2 = import_crypto2.randomUUID) {
-  const count = Math.min(MAX_UUID_COUNT, Math.max(1, Math.floor(options.count)));
+  const count2 = Math.min(MAX_UUID_COUNT, Math.max(1, Math.floor(options.count)));
   const out = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < count2; i++) {
     let id = source2().toLowerCase();
     if (options.noDashes) id = id.replace(/-/g, "");
     if (options.uppercase) id = id.toUpperCase();
@@ -1422,8 +1422,8 @@ function encodeUlid(timeMs, random) {
   }
   return out;
 }
-function generateUlids(count, now = Date.now(), source2 = (n2) => (0, import_crypto3.randomBytes)(n2)) {
-  const n2 = Math.min(100, Math.max(1, Math.floor(count)));
+function generateUlids(count2, now = Date.now(), source2 = (n2) => (0, import_crypto3.randomBytes)(n2)) {
+  const n2 = Math.min(100, Math.max(1, Math.floor(count2)));
   return Array.from({ length: n2 }, () => encodeUlid(now, source2(10)));
 }
 function decodeUlidTime(ulid) {
@@ -1442,9 +1442,9 @@ var init_ulid = __esm({
 });
 
 // src/tools/generators/generators.ts
-function randomString(length, charset) {
+function randomString(length2, charset) {
   if (charset.length === 0) throw new RangeError("Charset is empty.");
-  const n2 = Math.min(1e4, Math.max(1, Math.floor(length)));
+  const n2 = Math.min(1e4, Math.max(1, Math.floor(length2)));
   let out = "";
   for (let i = 0; i < n2; i++) out += pick(charset);
   return out;
@@ -1457,12 +1457,12 @@ function generatePassword(options) {
     options.symbols && SYMBOLS
   ].filter((c) => typeof c === "string");
   if (classes.length === 0) return { error: "Enable at least one character type." };
-  const length = Math.floor(options.length);
-  if (length < classes.length) return { error: `Length must be at least ${classes.length} for these options.` };
-  if (length > 256) return { error: "Length must be 256 or less." };
+  const length2 = Math.floor(options.length);
+  if (length2 < classes.length) return { error: `Length must be at least ${classes.length} for these options.` };
+  if (length2 > 256) return { error: "Length must be 256 or less." };
   const all = classes.join("");
   const chars = classes.map(pick);
-  while (chars.length < length) chars.push(pick(all));
+  while (chars.length < length2) chars.push(pick(all));
   for (let i = chars.length - 1; i > 0; i--) {
     const j = (0, import_crypto4.randomInt)(i + 1);
     [chars[i], chars[j]] = [chars[j], chars[i]];
@@ -1473,11 +1473,11 @@ function loremIpsum(words2) {
   const n2 = Math.min(5e3, Math.max(1, Math.floor(words2)));
   const out = [];
   for (let i = 0; i < n2; i++) out.push(LOREM[i % LOREM.length]);
-  const text4 = out.join(" ");
-  return text4.charAt(0).toUpperCase() + text4.slice(1) + ".";
+  const text5 = out.join(" ");
+  return text5.charAt(0).toUpperCase() + text5.slice(1) + ".";
 }
-function sampleJson(spec, rows) {
-  const fields = spec.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
+function sampleJson(spec2, rows) {
+  const fields = spec2.split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
     const [name, type = "string"] = s.split(":").map((x) => x.trim());
     return { name, type };
   });
@@ -1501,9 +1501,9 @@ function sampleJson(spec, rows) {
         return randomString(8, CHARSETS.alpha) + i;
     }
   };
-  const count = Math.min(1e3, Math.max(1, Math.floor(rows)));
+  const count2 = Math.min(1e3, Math.max(1, Math.floor(rows)));
   const data = Array.from(
-    { length: count },
+    { length: count2 },
     (_, i) => Object.fromEntries(fields.map((f) => [f.name, make(f.type, i)]))
   );
   return { ok: true, text: JSON.stringify(data, null, 2) };
@@ -1528,8 +1528,8 @@ function sqlInserts(table, json) {
     if (v === null || v === void 0) return "NULL";
     if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
     if (typeof v === "number") return Number.isFinite(v) ? String(v) : "NULL";
-    const text4 = typeof v === "string" ? v : JSON.stringify(v);
-    return `'${text4.replace(/'/g, "''")}'`;
+    const text5 = typeof v === "string" ? v : JSON.stringify(v);
+    return `'${text5.replace(/'/g, "''")}'`;
   };
   const head = `INSERT INTO ${table} (${columns.join(", ")}) VALUES`;
   const lines3 = rows.map((r) => `  (${columns.map((c) => literal(r[c])).join(", ")})`);
@@ -1555,18 +1555,18 @@ var init_generators = __esm({
 });
 
 // src/workbench/magic.ts
-function isPrintable(text4) {
-  if (text4.length === 0) return false;
-  for (let i = 0; i < text4.length; i++) {
-    const c = text4.charCodeAt(i);
+function isPrintable(text5) {
+  if (text5.length === 0) return false;
+  for (let i = 0; i < text5.length; i++) {
+    const c = text5.charCodeAt(i);
     if (c === 65533) return false;
     if (c < 32 && c !== 9 && c !== 10 && c !== 13) return false;
     if (c >= 127 && c < 160) return false;
   }
   return true;
 }
-function looksJson(text4) {
-  const t = text4.trim();
+function looksJson(text5) {
+  const t = text5.trim();
   if (!/^[[{]/.test(t)) return false;
   try {
     JSON.parse(t);
@@ -2013,7 +2013,7 @@ var init_magicTransforms = __esm({
     init_ulid();
     init_magic();
     fail = (message) => ({ ok: false, message });
-    ok = (text4) => ({ ok: true, text: text4 });
+    ok = (text5) => ({ ok: true, text: text5 });
     pretty = (v) => JSON.stringify(v, null, 2);
     UUID_EPOCH_OFFSET_MS = 12219292800000n;
     toIpv4 = (n2) => [n2 >>> 24, n2 >>> 16 & 255, n2 >>> 8 & 255, n2 & 255].join(".");
@@ -2196,8 +2196,8 @@ function splitKey(content) {
   }
   return void 0;
 }
-function parseYaml(text4) {
-  const lines3 = text4.replace(/^\uFEFF/, "").split(/\r?\n/);
+function parseYaml(text5) {
+  const lines3 = text5.replace(/^\uFEFF/, "").split(/\r?\n/);
   let pos = 0;
   const info = (idx) => {
     const raw = lines3[idx];
@@ -2391,17 +2391,17 @@ function render(v, indent2, step2, depth) {
   if (Array.isArray(v)) {
     if (v.length === 0) return [pad + "[]"];
     const out = [];
-    for (const item of v) {
-      if (isBlock(item)) {
-        const sub = render(item, indent2 + 2, step2, depth + 1);
+    for (const item2 of v) {
+      if (isBlock(item2)) {
+        const sub = render(item2, indent2 + 2, step2, depth + 1);
         out.push(pad + "- " + sub[0].trimStart(), ...sub.slice(1));
-      } else if (typeof item === "string") {
-        const block = renderBlockString(item, " ".repeat(indent2 + 2));
+      } else if (typeof item2 === "string") {
+        const block = renderBlockString(item2, " ".repeat(indent2 + 2));
         if (block) out.push(pad + "- " + block[0], ...block.slice(1));
-        else out.push(pad + "- " + scalarText(item));
-      } else if (Array.isArray(item)) out.push(pad + "- []");
-      else if (item !== null && typeof item === "object") out.push(pad + "- {}");
-      else out.push(pad + "- " + scalarText(item));
+        else out.push(pad + "- " + scalarText(item2));
+      } else if (Array.isArray(item2)) out.push(pad + "- []");
+      else if (item2 !== null && typeof item2 === "object") out.push(pad + "- {}");
+      else out.push(pad + "- " + scalarText(item2));
     }
     return out;
   }
@@ -2492,9 +2492,9 @@ var init_yaml = __esm({
           }
           this.i++;
         }
-        const text4 = this.s.slice(start, this.i).trim();
-        if (!isKey) rejectIndicators(text4, this.line);
-        return isKey ? text4 : resolvePlain(text4);
+        const text5 = this.s.slice(start, this.i).trim();
+        if (!isKey) rejectIndicators(text5, this.line);
+        return isKey ? text5 : resolvePlain(text5);
       }
       seq(depth) {
         this.i++;
@@ -2548,26 +2548,26 @@ var init_yaml = __esm({
 });
 
 // src/lab/toml.ts
-function parseToml(text4) {
-  return new Reader(text4.replace(/^\uFEFF/, "")).parse();
+function parseToml(text5) {
+  return new Reader(text5.replace(/^\uFEFF/, "")).parse();
 }
-function scalar(v, path8) {
-  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path8}" is null. Remove it or use a string.`);
+function scalar(v, path13) {
+  if (v === null || v === void 0) throw new Error(`TOML has no null: "${path13}" is null. Remove it or use a string.`);
   if (typeof v === "string") return JSON.stringify(v);
   if (typeof v === "number") return String(v);
   if (typeof v === "boolean") return String(v);
-  throw new Error(`Cannot write "${path8}" as TOML.`);
+  throw new Error(`Cannot write "${path13}" as TOML.`);
 }
-function inlineValue(v, path8, depth) {
+function inlineValue(v, path13, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
-  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path8}[${i}]`, depth + 1)).join(", ") + "]";
+  if (Array.isArray(v)) return "[" + v.map((x, i) => inlineValue(x, `${path13}[${i}]`, depth + 1)).join(", ") + "]";
   if (isObj(v)) {
-    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path8 + "." + k, depth + 1)}`);
+    const parts = Object.entries(v).map(([k, x]) => `${keyText3(k)} = ${inlineValue(x, path13 + "." + k, depth + 1)}`);
     return parts.length ? "{ " + parts.join(", ") + " }" : "{}";
   }
-  return scalar(v, path8);
+  return scalar(v, path13);
 }
-function emitTable(obj3, path8, out, depth) {
+function emitTable(obj3, path13, out, depth) {
   if (depth > MAX_DEPTH3) throw new Error("Data is nested too deeply.");
   const plain2 = [];
   const tables = [];
@@ -2577,19 +2577,19 @@ function emitTable(obj3, path8, out, depth) {
     else if (isTableArray(v)) arrays.push([k, v]);
     else plain2.push([k, v]);
   }
-  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path8, k].join("."), 0)}`);
+  for (const [k, v] of plain2) out.push(`${keyText3(k)} = ${inlineValue(v, [...path13, k].join("."), 0)}`);
   for (const [k, v] of tables) {
-    const p = [...path8, k];
+    const p = [...path13, k];
     if (out.length) out.push("");
     out.push(`[${p.map(keyText3).join(".")}]`);
     emitTable(v, p, out, depth + 1);
   }
-  for (const [k, list] of arrays) {
-    const p = [...path8, k];
-    for (const item of list) {
+  for (const [k, list2] of arrays) {
+    const p = [...path13, k];
+    for (const item2 of list2) {
       if (out.length) out.push("");
       out.push(`[[${p.map(keyText3).join(".")}]]`);
-      emitTable(item, p, out, depth + 1);
+      emitTable(item2, p, out, depth + 1);
     }
   }
 }
@@ -2662,7 +2662,7 @@ var init_toml = __esm({
           if (this.peek() === "[") {
             const isArray = this.s[this.i + 1] === "[";
             this.i += isArray ? 2 : 1;
-            const path8 = this.keyPath();
+            const path13 = this.keyPath();
             this.skipSpace();
             if (isArray) {
               if (this.peek() !== "]" || this.s[this.i + 1] !== "]")
@@ -2672,15 +2672,15 @@ var init_toml = __esm({
               if (this.peek() !== "]") this.err("expected ] to close the table header");
               this.i++;
             }
-            table = this.openTable(root, path8, isArray, defined, inline);
+            table = this.openTable(root, path13, isArray, defined, inline);
           } else {
-            const path8 = this.keyPath();
+            const path13 = this.keyPath();
             this.skipSpace();
             if (this.peek() !== "=") this.err("expected = after the key");
             this.i++;
             this.skipSpace();
             const value = this.value(0);
-            this.assign(table, path8, value, inline);
+            this.assign(table, path13, value, inline);
           }
           this.skipSpace();
           this.skipComment();
@@ -2688,33 +2688,33 @@ var init_toml = __esm({
         }
       }
       keyPath() {
-        const path8 = [];
+        const path13 = [];
         for (; ; ) {
           this.skipSpace();
           const c = this.peek();
-          if (c === '"') path8.push(this.basicString());
-          else if (c === "'") path8.push(this.literalString());
+          if (c === '"') path13.push(this.basicString());
+          else if (c === "'") path13.push(this.literalString());
           else {
             const m = /^[A-Za-z0-9_-]+/.exec(this.s.slice(this.i, this.i + 200));
             if (!m) this.err(c === "" ? "expected a key" : `unexpected "${c}" where a key should be`);
-            path8.push(m[0]);
+            path13.push(m[0]);
             this.i += m[0].length;
           }
           this.skipSpace();
           if (this.peek() === ".") this.i++;
-          else return path8;
+          else return path13;
         }
       }
-      openTable(root, path8, isArray, defined, inline) {
+      openTable(root, path13, isArray, defined, inline) {
         let cur = root;
-        for (let k = 0; k < path8.length; k++) {
-          const key = path8[k];
-          const last2 = k === path8.length - 1;
+        for (let k = 0; k < path13.length; k++) {
+          const key = path13[k];
+          const last2 = k === path13.length - 1;
           const existing = cur[key];
           if (last2 && isArray) {
             if (existing === void 0) cur[key] = [];
             const arr3 = cur[key];
-            if (!Array.isArray(arr3)) this.err(`"${path8.join(".")}" is already defined and is not an array of tables`);
+            if (!Array.isArray(arr3)) this.err(`"${path13.join(".")}" is already defined and is not an array of tables`);
             const fresh = {};
             arr3.push(fresh);
             return fresh;
@@ -2725,28 +2725,28 @@ var init_toml = __esm({
           } else if (Array.isArray(existing) && existing.length && isObj(existing[existing.length - 1]) && !last2) {
             cur = existing[existing.length - 1];
           } else if (isObj(existing)) {
-            if (inline.has(existing)) this.err(`"${path8.join(".")}" is an inline table and cannot be extended`);
+            if (inline.has(existing)) this.err(`"${path13.join(".")}" is an inline table and cannot be extended`);
             cur = existing;
-          } else this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
+          } else this.err(`"${path13.slice(0, k + 1).join(".")}" is already defined as a value`);
           if (last2) {
-            const id = path8.join("\0");
-            if (defined.has(id)) this.err(`table [${path8.join(".")}] is defined twice`);
+            const id = path13.join("\0");
+            if (defined.has(id)) this.err(`table [${path13.join(".")}] is defined twice`);
             defined.add(id);
           }
         }
         return cur;
       }
-      assign(table, path8, value, inline) {
+      assign(table, path13, value, inline) {
         let cur = table;
-        for (let k = 0; k < path8.length - 1; k++) {
-          const existing = cur[path8[k]];
-          if (existing === void 0) cur[path8[k]] = {};
+        for (let k = 0; k < path13.length - 1; k++) {
+          const existing = cur[path13[k]];
+          if (existing === void 0) cur[path13[k]] = {};
           else if (!isObj(existing) || inline.has(existing))
-            this.err(`"${path8.slice(0, k + 1).join(".")}" is already defined as a value`);
-          cur = cur[path8[k]];
+            this.err(`"${path13.slice(0, k + 1).join(".")}" is already defined as a value`);
+          cur = cur[path13[k]];
         }
-        const key = path8[path8.length - 1];
-        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path8.join(".")}"`);
+        const key = path13[path13.length - 1];
+        if (Object.prototype.hasOwnProperty.call(cur, key)) this.err(`duplicate key "${path13.join(".")}"`);
         cur[key] = value;
         if (isObj(value) && this.lastInline === value) inline.add(value);
       }
@@ -2906,13 +2906,13 @@ var init_toml = __esm({
         }
         for (; ; ) {
           this.skipSpace();
-          const path8 = this.keyPath();
+          const path13 = this.keyPath();
           this.skipSpace();
           if (this.peek() !== "=") this.err("expected = in the inline table");
           this.i++;
           this.skipSpace();
           const v = this.value(depth + 1);
-          this.assign(out, path8, v, inl);
+          this.assign(out, path13, v, inl);
           this.skipSpace();
           if (this.peek() === ",") this.i++;
           else if (this.peek() === "}") {
@@ -3062,13 +3062,13 @@ function elementValue(el) {
   for (const [k, v] of el.attrs) out["@" + k] = v;
   const groups = /* @__PURE__ */ new Map();
   for (const kid of el.kids) {
-    const list = groups.get(kid.name) ?? [];
-    list.push(elementValue(kid));
-    groups.set(kid.name, list);
+    const list2 = groups.get(kid.name) ?? [];
+    list2.push(elementValue(kid));
+    groups.set(kid.name, list2);
   }
-  for (const [name, list] of groups) out[name] = list.length === 1 ? list[0] : list;
-  const text4 = el.kids.length ? joined.trim() : joined;
-  if (text4 !== "") out["#text"] = text4;
+  for (const [name, list2] of groups) out[name] = list2.length === 1 ? list2[0] : list2;
+  const text5 = el.kids.length ? joined.trim() : joined;
+  if (text5 !== "") out["#text"] = text5;
   return out;
 }
 function checkName(name) {
@@ -3078,7 +3078,7 @@ function checkName(name) {
 function writeElement(name, v, pad, step2, depth, out) {
   if (depth > MAX_DEPTH4) throw new Error("Data is nested too deeply.");
   if (Array.isArray(v)) {
-    for (const item of v) writeElement(name, item, pad, step2, depth + 1, out);
+    for (const item2 of v) writeElement(name, item2, pad, step2, depth + 1, out);
     return;
   }
   checkName(name);
@@ -3141,13 +3141,13 @@ var init_xml = __esm({
 });
 
 // src/lab/data.ts
-function parseDelimited(text4, delimiter) {
+function parseDelimited(text5, delimiter) {
   const rows = [];
   let row = [];
   let field = "";
   let quoted = false;
   let wasQuoted = false;
-  const src = text4.replace(/^\uFEFF/, "");
+  const src = text5.replace(/^\uFEFF/, "");
   const endRow = () => {
     row.push(field);
     rows.push(row);
@@ -3179,8 +3179,8 @@ function parseDelimited(text4, delimiter) {
   if (field !== "" || row.length > 0) endRow();
   return rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
-function detectDelimiter(text4) {
-  const head = text4.split(/\r?\n/).slice(0, 5).join("\n");
+function detectDelimiter(text5) {
+  const head = text5.split(/\r?\n/).slice(0, 5).join("\n");
   let best = ",";
   let bestCount = -1;
   for (const d of [",", ";", "	", "|"]) {
@@ -3201,8 +3201,8 @@ function inferCell(s) {
   }
   return s;
 }
-function csvToValue(text4, infer) {
-  const rows = parseDelimited(text4, detectDelimiter(text4));
+function csvToValue(text5, infer) {
+  const rows = parseDelimited(text5, detectDelimiter(text5));
   if (rows.length === 0) throw new Error("The CSV is empty.");
   const headers = rows[0].map((h, i) => h.trim() === "" ? `column${i + 1}` : h.trim());
   const seen2 = /* @__PURE__ */ new Map();
@@ -3246,9 +3246,9 @@ function valueToCsv(value) {
   for (const o of objects2) lines3.push(headers.map((h) => csvCell2(o[h])).join(","));
   return lines3.join("\n") + "\n";
 }
-function ndjsonToValue(text4) {
+function ndjsonToValue(text5) {
   const out = [];
-  text4.split(/\r?\n/).forEach((line, i) => {
+  text5.split(/\r?\n/).forEach((line, i) => {
     if (line.trim() === "") return;
     try {
       out.push(JSON.parse(line));
@@ -3543,14 +3543,14 @@ function contrastRatio(fg, bg) {
   const l2 = relativeLuminance(solidBg);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
-function contrastVerdicts(ratio) {
+function contrastVerdicts(ratio2) {
   return {
-    ratio,
-    aaText: ratio >= 4.5,
-    aaLarge: ratio >= 3,
-    aaaText: ratio >= 7,
-    aaaLarge: ratio >= 4.5,
-    ui: ratio >= 3
+    ratio: ratio2,
+    aaText: ratio2 >= 4.5,
+    aaLarge: ratio2 >= 3,
+    aaaText: ratio2 >= 7,
+    aaaLarge: ratio2 >= 4.5,
+    ui: ratio2 >= 3
   };
 }
 function rgbToOklab(c) {
@@ -3634,7 +3634,7 @@ function simulateCvd(c, kind) {
 function formatColor(c) {
   const hsl = rgbToHsl2(c);
   const hsv = rgbToHsv(c);
-  const lch = rgbToOklch(c);
+  const lch2 = rgbToOklch(c);
   const lab2 = rgbToOklab(c);
   const alpha = c.a < 1 ? ` / ${num(c.a, 3)}` : "";
   const sat = (x) => num(x * 100, 1) + "%";
@@ -3643,7 +3643,7 @@ function formatColor(c) {
     rgb: `rgb(${Math.round(c.r)} ${Math.round(c.g)} ${Math.round(c.b)}${alpha})`,
     hsl: `hsl(${num(hsl.h, 1)} ${sat(hsl.s)} ${sat(hsl.l)}${alpha})`,
     hsv: `hsv(${num(hsv.h, 1)} ${sat(hsv.s)} ${sat(hsv.v)})`,
-    oklch: `oklch(${num(lch.L, 4)} ${num(lch.C, 4)} ${num(lch.h, 1)}${alpha})`,
+    oklch: `oklch(${num(lch2.L, 4)} ${num(lch2.C, 4)} ${num(lch2.h, 1)}${alpha})`,
     oklab: `oklab(${num(lab2.L, 4)} ${num(lab2.a, 4)} ${num(lab2.b, 4)}${alpha})`,
     luminance: num(relativeLuminance(c), 4)
   };
@@ -3659,18 +3659,18 @@ function nearestName(c) {
   return best;
 }
 function rampOf(c, steps = 11) {
-  const lch = rgbToOklch(c);
+  const lch2 = rgbToOklch(c);
   const out = [];
   const hi = 0.97;
   const lo = 0.2;
   for (let i = 0; i < steps; i++) {
     const L = hi - (hi - lo) * i / (steps - 1);
-    const hexv = toHex(oklchToRgbFit({ L, C: lch.C, h: lch.h }));
+    const hexv = toHex(oklchToRgbFit({ L, C: lch2.C, h: lch2.h }));
     out.push({ label: String(i === 0 ? 50 : i * 100), hex: hexv, isBase: false, L });
   }
   let at = 0;
   out.forEach((o, i) => {
-    if (Math.abs(o.L - lch.L) < Math.abs(out[at].L - lch.L)) at = i;
+    if (Math.abs(o.L - lch2.L) < Math.abs(out[at].L - lch2.L)) at = i;
   });
   out[at].isBase = true;
   return out.map(({ label, hex, isBase }) => ({ label, hex, isBase }));
@@ -3740,10 +3740,10 @@ function tokenize(line) {
   if (cur) out.push(cur);
   return out;
 }
-function parsePalette(text4) {
+function parsePalette(text5) {
   const entries = [];
   const errors = [];
-  const lines3 = text4.split(/\r?\n/);
+  const lines3 = text5.split(/\r?\n/);
   for (let i = 0; i < lines3.length; i++) {
     let line = lines3[i].replace(/\/\*.*?\*\//g, "").replace(/(^|\s)\/\/.*$/, "").trim();
     if (!line || line === "{" || line === "}" || /^:root\b/.test(line)) continue;
@@ -3813,11 +3813,11 @@ function summarize(checks) {
 }
 function analyzePalette(entries, purpose, mode, surfaceColor) {
   const checks = [];
-  const lch = entries.map((e) => rgbToOklch(e.color));
+  const lch2 = entries.map((e) => rgbToOklch(e.color));
   const n2 = entries.length;
   const surface = toHex(surfaceColor);
   let worst;
-  const need2 = (id, label) => ({
+  const need22 = (id, label) => ({
     id,
     label,
     status: "info",
@@ -3827,15 +3827,15 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
   const ratios = entries.map((e) => contrastRatio(e.color, surfaceColor));
   if (purpose === "categorical") {
     const [lo, hi] = BAND[mode];
-    const outside = lch.map((c, i) => ({ i, off: c.L < lo ? lo - c.L : c.L > hi ? c.L - hi : 0 })).filter((x) => x.off > 0);
+    const outside = lch2.map((c, i) => ({ i, off: c.L < lo ? lo - c.L : c.L > hi ? c.L - hi : 0 })).filter((x) => x.off > 0);
     checks.push({
       id: "band",
       label: "Lightness band",
       status: outside.length ? "fail" : "pass",
       value: outside.length ? `${outside.length} outside` : "all inside",
-      detail: outside.length ? `OKLCH lightness must be ${lo} to ${hi} in ${mode} mode. Furthest out: ${labelOf(entries, outside.sort((a, b) => b.off - a.off)[0].i)} (L ${f2(lch[outside[0].i].L)}).` : `All colours have OKLCH lightness between ${lo} and ${hi}.`
+      detail: outside.length ? `OKLCH lightness must be ${lo} to ${hi} in ${mode} mode. Furthest out: ${labelOf(entries, outside.sort((a, b) => b.off - a.off)[0].i)} (L ${f2(lch2[outside[0].i].L)}).` : `All colours have OKLCH lightness between ${lo} and ${hi}.`
     });
-    const flat = lch.map((c, i) => ({ i, C: c.C })).filter((x) => x.C < CHROMA_FLOOR);
+    const flat = lch2.map((c, i) => ({ i, C: c.C })).filter((x) => x.C < CHROMA_FLOOR);
     checks.push({
       id: "chroma",
       label: "Chroma floor",
@@ -3848,7 +3848,7 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
       const id = "cvd-" + kind;
       const label = `${kind === "protan" ? "Protan" : "Deutan"} separation`;
       if (!w) {
-        checks.push(need2(id, label));
+        checks.push(need22(id, label));
         continue;
       }
       const status = w.value >= CVD_TARGET ? "pass" : w.value >= CVD_FLOOR ? "warn" : "fail";
@@ -3870,10 +3870,10 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
         status: "info",
         value: `worst ${f1(tri.value)}`,
         detail: `Reported only. Worst pair: ${labelOf(entries, tri.i)} and ${labelOf(entries, tri.i + 1)}.`
-      } : need2("cvd-tritan", "Tritan separation (reported)")
+      } : need22("cvd-tritan", "Tritan separation (reported)")
     );
     const nv = worstAdjacent(entries, "normal");
-    if (!nv) checks.push(need2("normal", "Normal vision floor"));
+    if (!nv) checks.push(need22("normal", "Normal vision floor"));
     else {
       const status = nv.value >= NORMAL_FLOOR ? "pass" : "fail";
       checks.push({
@@ -3897,7 +3897,7 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
     });
     if (!worst && low.length) worst = `${labelOf(entries, lowest.i)} on ${surface} (${f2(lowest.r)}:1)`;
   } else {
-    const Ls = lch.map((c) => c.L);
+    const Ls = lch2.map((c) => c.L);
     const dL = Ls.slice(1).map((l, i) => l - Ls[i]);
     if (purpose === "sequential") {
       const dir = Math.sign(Ls[n2 - 1] - Ls[0]) || 1;
@@ -3920,7 +3920,7 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
       });
       if (n2 >= 2 && small.d < STEP_MIN_DL && !worst)
         worst = `${labelOf(entries, small.i)} and ${labelOf(entries, small.i + 1)}`;
-      const chromatic = lch.filter((c) => c.C >= 0.03).map((c) => c.h);
+      const chromatic = lch2.filter((c) => c.C >= 0.03).map((c) => c.h);
       const spread = circularSpread(chromatic);
       checks.push({
         id: "hue",
@@ -3935,11 +3935,11 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
       checks.push({
         id: "midpoint",
         label: "Neutral midpoint",
-        status: !odd ? "fail" : lch[mid].C < 0.04 ? "pass" : "fail",
-        value: !odd ? "no midpoint" : `chroma ${f3(lch[mid].C)}`,
-        detail: !odd ? "A diverging palette needs an odd number of colours (three or more) so one sits in the middle." : lch[mid].C < 0.04 ? `The middle colour ${labelOf(entries, mid)} is neutral.` : `The middle colour ${labelOf(entries, mid)} should be neutral (chroma under 0.04).`
+        status: !odd ? "fail" : lch2[mid].C < 0.04 ? "pass" : "fail",
+        value: !odd ? "no midpoint" : `chroma ${f3(lch2[mid].C)}`,
+        detail: !odd ? "A diverging palette needs an odd number of colours (three or more) so one sits in the middle." : lch2[mid].C < 0.04 ? `The middle colour ${labelOf(entries, mid)} is neutral.` : `The middle colour ${labelOf(entries, mid)} should be neutral (chroma under 0.04).`
       });
-      if (!odd || lch[mid].C >= 0.04) worst = odd ? labelOf(entries, mid) : "palette length";
+      if (!odd || lch2[mid].C >= 0.04) worst = odd ? labelOf(entries, mid) : "palette length";
       if (odd) {
         const armOk = (idx) => {
           const l = idx.map((i) => Ls[i]);
@@ -3957,7 +3957,7 @@ function analyzePalette(entries, purpose, mode, surfaceColor) {
           value: mono && towardSame ? "ok" : "uneven",
           detail: "Each arm must change lightness one way toward the neutral middle, and both ends sit on the same side of it."
         });
-        const hueGap = hueDiff(lch[0].h, lch[n2 - 1].h);
+        const hueGap = hueDiff(lch2[0].h, lch2[n2 - 1].h);
         checks.push({
           id: "poles",
           label: "Two distinct hues",
@@ -4020,8 +4020,8 @@ function fixCategorical(entries, mode, surface) {
   for (let i = 0; i < colors.length; i++) colors[i] = step2(colors[i], i);
   const surfaceDark = contrastRatio({ r: 0, g: 0, b: 0, a: 1 }, surface) > contrastRatio({ r: 255, g: 255, b: 255, a: 1 }, surface);
   for (let i = 0; i < colors.length; i++) {
-    let guard = 0;
-    while (contrastRatio(colors[i], surface) < 3 && guard++ < 30) {
+    let guard2 = 0;
+    while (contrastRatio(colors[i], surface) < 3 && guard2++ < 30) {
       const l = rgbToOklch(colors[i]);
       const nextL = l.L + (surfaceDark ? -0.01 : 0.01);
       if (nextL < lo || nextL > hi) break;
@@ -4072,29 +4072,29 @@ function fixCategorical(entries, mode, surface) {
 }
 function fixSequential(entries, surface) {
   const n2 = entries.length;
-  const lch = entries.map((e) => rgbToOklch(e.color));
-  const dir = lch[n2 - 1].L >= lch[0].L ? 1 : -1;
-  const hue = lch[Math.floor(n2 / 2)].h;
-  const chroma = Math.max(...lch.map((c) => c.C), 0.08);
-  const need2 = STEP_MIN_DL * 1.15 * (n2 - 1);
+  const lch2 = entries.map((e) => rgbToOklch(e.color));
+  const dir = lch2[n2 - 1].L >= lch2[0].L ? 1 : -1;
+  const hue = lch2[Math.floor(n2 / 2)].h;
+  const chroma = Math.max(...lch2.map((c) => c.C), 0.08);
+  const need3 = STEP_MIN_DL * 1.15 * (n2 - 1);
   const lightSurface = rgbToOklch(surface).L > 0.5;
-  const reaches = (L, ratio) => contrastRatio(oklchToRgbFit({ L, C: 0.04, h: hue }), surface) >= ratio;
-  let hiL = Math.min(0.97, Math.max(lch[0].L, lch[n2 - 1].L));
-  let loL = Math.max(0.08, Math.min(lch[0].L, lch[n2 - 1].L));
+  const reaches = (L, ratio2) => contrastRatio(oklchToRgbFit({ L, C: 0.04, h: hue }), surface) >= ratio2;
+  let hiL = Math.min(0.97, Math.max(lch2[0].L, lch2[n2 - 1].L));
+  let loL = Math.max(0.08, Math.min(lch2[0].L, lch2[n2 - 1].L));
   if (lightSurface) {
     while (hiL > 0.3 && !reaches(hiL, 2.05)) hiL -= 5e-3;
     while (loL > 0.08 && !reaches(loL, 3.1)) loL -= 5e-3;
-    if (hiL - loL < need2) loL = Math.max(0.08, hiL - need2);
-    if (hiL - loL < need2) hiL = Math.min(0.97, loL + need2);
+    if (hiL - loL < need3) loL = Math.max(0.08, hiL - need3);
+    if (hiL - loL < need3) hiL = Math.min(0.97, loL + need3);
   } else {
     while (loL < 0.9 && !reaches(loL, 2.05)) loL += 5e-3;
     while (hiL < 0.97 && !reaches(hiL, 3.1)) hiL += 5e-3;
-    if (hiL - loL < need2) hiL = Math.min(0.97, loL + need2);
-    if (hiL - loL < need2) loL = Math.max(0.08, hiL - need2);
+    if (hiL - loL < need3) hiL = Math.min(0.97, loL + need3);
+    if (hiL - loL < need3) loL = Math.max(0.08, hiL - need3);
   }
   const a = dir > 0 ? loL : hiL;
   const b = dir > 0 ? hiL : loL;
-  return lch.map((c, i) => {
+  return lch2.map((c, i) => {
     const L = a + (b - a) * i / (n2 - 1);
     const t = Math.abs(i / (n2 - 1) - 0.5) * 2;
     return oklchToRgbFit({ L, C: Math.min(chroma, Math.max(c.C, 0.04)) * (1 - 0.35 * t), h: hue });
@@ -4104,7 +4104,7 @@ function fixDiverging(entries, mode) {
   const n2 = entries.length;
   if (n2 % 2 === 0 || n2 < 3) return void 0;
   const mid = (n2 - 1) / 2;
-  const lch = entries.map((e) => rgbToOklch(e.color));
+  const lch2 = entries.map((e) => rgbToOklch(e.color));
   const endL = (c) => Math.min(0.72, Math.max(0.36, c));
   const midL = mode === "light" ? 0.94 : 0.3;
   const out = [];
@@ -4113,7 +4113,7 @@ function fixDiverging(entries, mode) {
       out.push(oklchToRgbFit({ L: midL, C: 0, h: 0 }));
       continue;
     }
-    const end = i < mid ? lch[0] : lch[n2 - 1];
+    const end = i < mid ? lch2[0] : lch2[n2 - 1];
     const t = i < mid ? i / mid : (n2 - 1 - i) / mid;
     const L = endL(end.L) + (midL - endL(end.L)) * t;
     const C = Math.max(end.C, 0.1) * (1 - t * 0.9);
@@ -4204,10 +4204,10 @@ extension Color {
 }`;
   return { css, json, ts, android, swift };
 }
-function tokenContrast(text4) {
-  const tokens = [];
+function tokenContrast(text5) {
+  const tokens2 = [];
   const errors = [];
-  text4.split(/\r?\n/).forEach((raw, i) => {
+  text5.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/\/\*.*?\*\//g, "").replace(/(^|\s)\/\/.*$/, "").trim();
     if (!line || /^[{}]$/.test(line) || /^:root\b/.test(line)) return;
     const m = /^([-$@]*[A-Za-z_][\w.-]*)\s*[:=]\s*(.+?);?$/.exec(line.replace(/[{}]/g, ""));
@@ -4220,10 +4220,10 @@ function tokenContrast(text4) {
       errors.push(`Line ${i + 1}: ${r.message}`);
       return;
     }
-    tokens.push({ name: m[1], hex: toHexAlpha(r.color), color: r.color });
+    tokens2.push({ name: m[1], hex: toHexAlpha(r.color), color: r.color });
   });
-  const fgs = tokens.filter((t) => FG_ROLE.test(t.name) && !BG_ROLE.test(t.name));
-  const bgs = tokens.filter((t) => BG_ROLE.test(t.name));
+  const fgs = tokens2.filter((t) => FG_ROLE.test(t.name) && !BG_ROLE.test(t.name));
+  const bgs = tokens2.filter((t) => BG_ROLE.test(t.name));
   const pairs = [];
   let mode = "roles";
   let truncated = false;
@@ -4244,10 +4244,10 @@ function tokenContrast(text4) {
     for (const f of fgs) for (const b of bgs) add(f, b);
   } else {
     mode = "all";
-    for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) add(tokens[i], tokens[j]);
+    for (let i = 0; i < tokens2.length; i++) for (let j = i + 1; j < tokens2.length; j++) add(tokens2[i], tokens2[j]);
   }
   pairs.sort((a, b) => a.verdicts.ratio - b.verdicts.ratio);
-  return { tokens: tokens.map((t) => ({ name: t.name, hex: t.hex })), pairs, mode, errors, truncated };
+  return { tokens: tokens2.map((t) => ({ name: t.name, hex: t.hex })), pairs, mode, errors, truncated };
 }
 var MAX_COLORS, SURFACE, BAND, CHROMA_FLOOR, CVD_TARGET, CVD_FLOOR, NORMAL_FLOOR, STEP_MIN_DL, f1, f2, f3, labelOf, camel, FG_ROLE, BG_ROLE, MAX_PAIRS;
 var init_palette = __esm({
@@ -4284,12 +4284,12 @@ function shapeOf(v, depth) {
     return { kind: "string", fmt, values: /* @__PURE__ */ new Map([[v, 1]]), strCount: 1 };
   }
   if (Array.isArray(v)) {
-    let item;
+    let item2;
     for (const x of v) {
       const s = shapeOf(x, depth + 1);
-      item = item ? merge(item, s) : s;
+      item2 = item2 ? merge(item2, s) : s;
     }
-    return { kind: "array", item };
+    return { kind: "array", item: item2 };
   }
   if (isObj4(v)) {
     const fields = /* @__PURE__ */ new Map();
@@ -4316,8 +4316,8 @@ function merge(a, b) {
     return { kind: "string", nullable, fmt, values, strCount: (a.strCount ?? 0) + (b.strCount ?? 0) };
   }
   if (a.kind === "array") {
-    const item = a.item && b.item ? merge(a.item, b.item) : a.item ?? b.item;
-    return { kind: "array", nullable, item };
+    const item2 = a.item && b.item ? merge(a.item, b.item) : a.item ?? b.item;
+    return { kind: "array", nullable, item: item2 };
   }
   if (a.kind === "object") {
     const fields = /* @__PURE__ */ new Map();
@@ -4484,7 +4484,7 @@ ${variants.join("\n")}
       );
       continue;
     }
-    const fs8 = d.fields.map((f) => {
+    const fs10 = d.fields.map((f) => {
       let name = snakeCase(f.key);
       if (RUST_KEYWORDS.has(name)) name = "r#" + name;
       let ty = rustType(f.type);
@@ -4499,7 +4499,7 @@ ${variants.join("\n")}
     });
     parts.push(`#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ${d.name} {
-${fs8.join("\n")}
+${fs10.join("\n")}
 }`);
   }
   if (stripNull(m.root).type.t !== "ref" || m.root.t === "array")
@@ -4675,7 +4675,7 @@ ${d.values.map((v) => `    @SerialName(${quote(v)}) ${pascalCase(v)}`).join(",\n
       );
       continue;
     }
-    const fs8 = [...d.fields.filter((f) => !f.optional), ...d.fields.filter((f) => f.optional)].map((f) => {
+    const fs10 = [...d.fields.filter((f) => !f.optional), ...d.fields.filter((f) => f.optional)].map((f) => {
       let name = camelCase(f.key);
       if (KT_KEYWORDS.has(name)) name = "`" + name + "`";
       let ty = ktType(f.type);
@@ -4686,7 +4686,7 @@ ${d.values.map((v) => `    @SerialName(${quote(v)}) ${pascalCase(v)}`).join(",\n
     });
     parts.push(`@Serializable
 data class ${d.name}(
-${fs8.join("\n")}
+${fs10.join("\n")}
 )`);
   }
   const root = stripNull(m.root).type;
@@ -4736,7 +4736,7 @@ ${d.values.map((v) => {
       return { name, key: f.key, line: `    let ${name}: ${ty}` };
     });
     const renamed = props.some((p) => p.name.replace(/`/g, "") !== p.key);
-    const keys = renamed ? `
+    const keys2 = renamed ? `
 
     enum CodingKeys: String, CodingKey {
 ${props.map((p) => {
@@ -4745,7 +4745,7 @@ ${props.map((p) => {
     }).join("\n")}
     }` : "";
     parts.push(`struct ${d.name}: Codable {
-${props.map((p) => p.line).join("\n")}${keys}
+${props.map((p) => p.line).join("\n")}${keys2}
 }`);
   }
   const notes = [];
@@ -4785,12 +4785,12 @@ function genZod(m) {
   );
   const parts = [];
   for (const d of objects(m)) {
-    const fs8 = d.fields.map(
+    const fs10 = d.fields.map(
       (f) => `  ${/^[A-Za-z_$][\w$]*$/.test(f.key) ? f.key : quote(f.key)}: ${zodType(f.type, enums)}${f.optional ? ".optional()" : ""},`
     );
     parts.push(
       `export const ${d.name} = z.object({
-${fs8.join("\n")}
+${fs10.join("\n")}
 });
 export type ${d.name} = z.infer<typeof ${d.name}>;`
     );
@@ -5144,20 +5144,20 @@ function records(value) {
 }
 function buildTable(input) {
   if (input.trim() === "") return { ok: false, message: "Paste a JSON array of objects, NDJSON or CSV." };
-  let read2 = readData(input, "auto");
-  if (!read2.ok) {
+  let read3 = readData(input, "auto");
+  if (!read3.ok) {
     const csv = readData(input, "csv");
-    if (csv.ok) read2 = csv;
+    if (csv.ok) read3 = csv;
   }
-  if (!read2.ok) return read2;
-  if (read2.format === "xml" || read2.format === "toml") {
+  if (!read3.ok) return read3;
+  if (read3.format === "xml" || read3.format === "toml") {
     return { ok: false, message: "The table viewer reads JSON, NDJSON, CSV and YAML lists." };
   }
-  const list = records(read2.value);
-  if (!list || list.length === 0) return { ok: false, message: "There are no rows to show. Use an array of objects." };
+  const list2 = records(read3.value);
+  if (!list2 || list2.length === 0) return { ok: false, message: "There are no rows to show. Use an array of objects." };
   const names2 = [];
   const seen2 = /* @__PURE__ */ new Set();
-  const objs = list.map((r) => isObj5(r) ? r : { value: r });
+  const objs = list2.map((r) => isObj5(r) ? r : { value: r });
   for (const o of objs) {
     for (const k of Object.keys(o)) {
       if (!seen2.has(k)) {
@@ -5184,7 +5184,7 @@ function buildTable(input) {
       total: all.length,
       shown: rows.length,
       truncated: all.length > rows.length,
-      source: read2.format
+      source: read3.format
     }
   };
 }
@@ -5682,9 +5682,9 @@ ${unifiedDiff(a, b)}` };
         group: "Inspect",
         hint: "Text to search",
         extra: "Pattern (flags g and m)",
-        run: (text4, pattern = "") => {
+        run: (text5, pattern = "") => {
           if (!pattern) return { ok: true, text: "" };
-          const r = findMatches({ pattern, flags: "gm", text: text4 });
+          const r = findMatches({ pattern, flags: "gm", text: text5 });
           if (r.error) return { ok: false, message: r.error };
           const lines3 = r.matches.map((m, i) => `${i + 1}. at ${m.index}: ${m.match}`);
           return { ok: true, text: [`${r.matches.length}${r.truncated ? "+" : ""} matches`, ...lines3].join("\n") };
@@ -5930,7 +5930,7 @@ function viewSpecFor(id) {
 }
 function describeTools(transforms = TRANSFORMS) {
   return transforms.map((t) => {
-    const spec = viewSpecFor(t.id);
+    const spec2 = viewSpecFor(t.id);
     return {
       id: t.id,
       label: t.label,
@@ -5938,14 +5938,14 @@ function describeTools(transforms = TRANSFORMS) {
       hint: t.hint,
       extra: t.extra,
       generator: t.generator,
-      result: spec.result,
-      options: spec.options
+      result: spec2.result,
+      options: spec2.options
     };
   });
 }
-function fuzzyScore(query, text4) {
+function fuzzyScore(query, text5) {
   const q = query.toLowerCase();
-  const t = text4.toLowerCase();
+  const t = text5.toLowerCase();
   if (q === "") return 0;
   let score = 0;
   let from = 0;
@@ -6022,9 +6022,9 @@ function relativeTime(targetMs, nowMs) {
     ["minute", 6e4],
     ["second", 1e3]
   ];
-  for (const [name, size] of units) {
-    if (abs >= size) {
-      const n2 = Math.floor(abs / size);
+  for (const [name, size2] of units) {
+    if (abs >= size2) {
+      const n2 = Math.floor(abs / size2);
       const label = n2 + " " + name + (n2 === 1 ? "" : "s");
       return diff > 0 ? "in " + label : label + " ago";
     }
@@ -6074,25 +6074,25 @@ var init_registry = __esm({
 });
 
 // src/workbench/jsonLocate.ts
-function findJsonErrorOffset(text4) {
+function findJsonErrorOffset(text5) {
   let i = 0;
-  const n2 = text4.length;
+  const n2 = text5.length;
   const fail3 = () => {
     throw i;
   };
   const ws = () => {
-    while (i < n2 && (text4[i] === " " || text4[i] === "	" || text4[i] === "\n" || text4[i] === "\r")) i++;
+    while (i < n2 && (text5[i] === " " || text5[i] === "	" || text5[i] === "\n" || text5[i] === "\r")) i++;
   };
   const literal = (word) => {
     for (const ch of word) {
-      if (text4[i] !== ch) fail3();
+      if (text5[i] !== ch) fail3();
       i++;
     }
   };
   const string2 = () => {
     i++;
     while (i < n2) {
-      const c = text4[i];
+      const c = text5[i];
       if (c === '"') {
         i++;
         return;
@@ -6100,10 +6100,10 @@ function findJsonErrorOffset(text4) {
       if (c < " ") fail3();
       if (c === "\\") {
         i++;
-        const e = text4[i];
+        const e = text5[i];
         if (e === "u") {
           for (let k = 1; k <= 4; k++)
-            if (!/[0-9a-fA-F]/.test(text4[i + k] ?? "")) {
+            if (!/[0-9a-fA-F]/.test(text5[i + k] ?? "")) {
               i += k;
               fail3();
             }
@@ -6116,46 +6116,46 @@ function findJsonErrorOffset(text4) {
     fail3();
   };
   const number = () => {
-    if (text4[i] === "-") i++;
-    if (text4[i] === "0") i++;
-    else if (/[1-9]/.test(text4[i] ?? "")) while (/[0-9]/.test(text4[i] ?? "")) i++;
+    if (text5[i] === "-") i++;
+    if (text5[i] === "0") i++;
+    else if (/[1-9]/.test(text5[i] ?? "")) while (/[0-9]/.test(text5[i] ?? "")) i++;
     else fail3();
-    if (text4[i] === ".") {
+    if (text5[i] === ".") {
       i++;
-      if (!/[0-9]/.test(text4[i] ?? "")) fail3();
-      while (/[0-9]/.test(text4[i] ?? "")) i++;
+      if (!/[0-9]/.test(text5[i] ?? "")) fail3();
+      while (/[0-9]/.test(text5[i] ?? "")) i++;
     }
-    if (text4[i] === "e" || text4[i] === "E") {
+    if (text5[i] === "e" || text5[i] === "E") {
       i++;
-      if (text4[i] === "+" || text4[i] === "-") i++;
-      if (!/[0-9]/.test(text4[i] ?? "")) fail3();
-      while (/[0-9]/.test(text4[i] ?? "")) i++;
+      if (text5[i] === "+" || text5[i] === "-") i++;
+      if (!/[0-9]/.test(text5[i] ?? "")) fail3();
+      while (/[0-9]/.test(text5[i] ?? "")) i++;
     }
   };
   const value = () => {
     ws();
-    const c = text4[i];
+    const c = text5[i];
     if (c === "{") {
       i++;
       ws();
-      if (text4[i] === "}") {
+      if (text5[i] === "}") {
         i++;
         return;
       }
       for (; ; ) {
         ws();
-        if (text4[i] !== '"') fail3();
+        if (text5[i] !== '"') fail3();
         string2();
         ws();
-        if (text4[i] !== ":") fail3();
+        if (text5[i] !== ":") fail3();
         i++;
         value();
         ws();
-        if (text4[i] === ",") {
+        if (text5[i] === ",") {
           i++;
           continue;
         }
-        if (text4[i] === "}") {
+        if (text5[i] === "}") {
           i++;
           return;
         }
@@ -6164,18 +6164,18 @@ function findJsonErrorOffset(text4) {
     } else if (c === "[") {
       i++;
       ws();
-      if (text4[i] === "]") {
+      if (text5[i] === "]") {
         i++;
         return;
       }
       for (; ; ) {
         value();
         ws();
-        if (text4[i] === ",") {
+        if (text5[i] === ",") {
           i++;
           continue;
         }
-        if (text4[i] === "]") {
+        if (text5[i] === "]") {
           i++;
           return;
         }
@@ -6406,7 +6406,7 @@ function chipsFor(id, input, output2) {
       return void 0;
   }
 }
-function buildView(id, input, extra, text4, options, now) {
+function buildView(id, input, extra, text5, options, now) {
   switch (viewSpecFor(id).result) {
     case "json":
       return { kind: "json", value: JSON.parse(input), valid: true };
@@ -6443,8 +6443,8 @@ function buildView(id, input, extra, text4, options, now) {
     case "magic":
       return buildMagicView(input);
     case "chips": {
-      const chips = chipsFor(id, input, text4);
-      return chips && text4 ? { kind: "chips", chips } : void 0;
+      const chips = chipsFor(id, input, text5);
+      return chips && text5 ? { kind: "chips", chips } : void 0;
     }
     case "color":
     case "palette":
@@ -6503,8 +6503,8 @@ function runToolbox(id, input, extra = "", options = {}, now = /* @__PURE__ */ n
   });
   const file = id === "base64-decode" ? binaryView(input) : void 0;
   if (file) {
-    const text4 = `${file.label}, ${file.size} bytes`;
-    return finish({ ok: true, text: text4, view: file, outputBytes: file.size });
+    const text5 = `${file.label}, ${file.size} bytes`;
+    return finish({ ok: true, text: text5, view: file, outputBytes: file.size });
   }
   let result = runLabTool(id, input, extra, options) ?? runTransform(id, input, extra);
   if (result.ok && id === "json-format" && options.indent !== void 0) {
@@ -6600,11 +6600,11 @@ function validateRecipe(value) {
   }
   return { ok: true, recipe: { name, steps } };
 }
-function parseRecipeJson(text4) {
-  if (text4.length > MAX_RECIPE_JSON) return { ok: false, message: "That recipe text is too large." };
+function parseRecipeJson(text5) {
+  if (text5.length > MAX_RECIPE_JSON) return { ok: false, message: "That recipe text is too large." };
   let value;
   try {
-    value = JSON.parse(text4);
+    value = JSON.parse(text5);
   } catch {
     return { ok: false, message: "That is not valid JSON." };
   }
@@ -6734,8 +6734,8 @@ var init_toolState = __esm({
         const stored = this.store.get(RECIPES_KEY, []);
         if (!Array.isArray(stored)) return [];
         const out = [];
-        for (const item of stored.slice(0, MAX_RECIPES)) {
-          const r = validateRecipe(item);
+        for (const item2 of stored.slice(0, MAX_RECIPES)) {
+          const r = validateRecipe(item2);
           if (r.ok) out.push(r.recipe);
         }
         return out;
@@ -6845,9 +6845,9 @@ var codeLiteral_exports = {};
 __export(codeLiteral_exports, {
   toStringLiteral: () => toStringLiteral
 });
-function toStringLiteral(text4, lang) {
+function toStringLiteral(text5, lang) {
   let out = "";
-  for (const ch of text4) {
+  for (const ch of text5) {
     const cp = ch.codePointAt(0) ?? 0;
     switch (ch) {
       case "\\":
@@ -6984,8 +6984,8 @@ __export(regexTool_exports, {
   usePattern: () => usePattern
 });
 function highlight(editor) {
-  const text4 = editor.document.getText();
-  const { matches, error, truncated } = findMatches({ pattern: state.pattern, flags: state.flags, text: text4 });
+  const text5 = editor.document.getText();
+  const { matches, error, truncated } = findMatches({ pattern: state.pattern, flags: state.flags, text: text5 });
   if (error) {
     editor.setDecorations(matchDecoration, []);
     return;
@@ -7079,15 +7079,15 @@ async function replace() {
     placeHolder: "$2 $1"
   });
   if (replacement === void 0 || !state.doc) return;
-  const text4 = state.doc.getText();
-  const { result, count, error } = replacePreview({ pattern: state.pattern, flags: state.flags, text: text4 }, replacement);
+  const text5 = state.doc.getText();
+  const { result, count: count2, error } = replacePreview({ pattern: state.pattern, flags: state.flags, text: text5 }, replacement);
   if (error) {
     void vscode5.window.showErrorMessage(`Regex error: ${error}`);
     return;
   }
   const preview2 = await vscode5.workspace.openTextDocument({ content: result ?? "", language: "plaintext" });
   await vscode5.window.showTextDocument(preview2, { preview: true });
-  void vscode5.window.showInformationMessage(`Replace preview: ${count} replacement(s).`);
+  void vscode5.window.showInformationMessage(`Replace preview: ${count2} replacement(s).`);
 }
 async function copyRegex() {
   if (!state.pattern) {
@@ -7166,8 +7166,8 @@ var init_dataUri = __esm({
 });
 
 // src/ai/agents.ts
-function isSafePath(path8) {
-  return path8.length > 0 && !/["`$%!^&|<>\r\n]/.test(path8) && !path8.endsWith("\\");
+function isSafePath(path13) {
+  return path13.length > 0 && !/["`$%!^&|<>\r\n]/.test(path13) && !path13.endsWith("\\");
 }
 function chatArgs(cli, referenceFolders2, mode = "read") {
   const dirs = mode === "read" ? referenceFolders2.filter(isSafePath) : [];
@@ -7208,6 +7208,10 @@ function quoteArg(a) {
 function fixRequest(mode, details) {
   const task = mode === "read" ? "Explain this error from my terminal. Find the root cause in the project and show the smallest change that would fix it. Do not change any files." : "Fix this error from my terminal. Find the root cause in the project, make the smallest change that fixes it, then tell me what you changed and how to check it.";
   return [task, "", details].join("\n");
+}
+function sessionArgs(session, referenceFolders2, mode) {
+  const chat = chatArgs("claude", referenceFolders2, mode);
+  return [session.isNew ? "--session-id" : "--resume", session.id, ...chat.slice(chat.indexOf("--permission-mode"))];
 }
 function terminalCommand(cli, executable, extraArgs2, context) {
   const quote2 = quoteArg;
@@ -7261,37 +7265,37 @@ function parseCustomAgents(raw) {
   const problems = [];
   if (raw === void 0 || raw === null) return { agents: agents2, problems };
   if (!Array.isArray(raw)) return { agents: agents2, problems: ["devtool.ai.customAgents must be a list."] };
-  raw.forEach((item, i) => {
-    const name = typeof item?.label === "string" && item.label ? item.label : `entry ${i + 1}`;
+  raw.forEach((item2, i) => {
+    const name = typeof item2?.label === "string" && item2.label ? item2.label : `entry ${i + 1}`;
     try {
-      if (typeof item !== "object" || item === null) throw new Error("Not an object.");
-      const id = String(item.id ?? "");
+      if (typeof item2 !== "object" || item2 === null) throw new Error("Not an object.");
+      const id = String(item2.id ?? "");
       if (!/^[a-z][a-z0-9_-]{0,31}$/.test(id)) throw new Error("id must be 1-32 lowercase letters, digits, - or _.");
       if (isBuiltin(id) || agents2.some((a) => a.id === id)) throw new Error(`id "${id}" is already used.`);
-      const command = String(item.command ?? "").trim();
+      const command = String(item2.command ?? "").trim();
       if (!command) throw new Error("command is missing.");
       if (!isSafePath(command)) throw new Error("command has characters that are not safe on a command line.");
-      const prompt = item.prompt === void 0 ? "stdin" : item.prompt;
+      const prompt = item2.prompt === void 0 ? "stdin" : item2.prompt;
       if (prompt !== "stdin" && prompt !== "file") throw new Error('prompt must be "stdin" or "file".');
-      const output2 = item.output === void 0 ? "text" : item.output;
+      const output2 = item2.output === void 0 ? "text" : item2.output;
       if (output2 !== "text" && output2 !== "claude" && output2 !== "codex") {
         throw new Error('output must be "text", "claude" or "codex".');
       }
-      const env14 = {};
-      for (const [k, v] of Object.entries(item.env ?? {})) {
+      const env15 = {};
+      for (const [k, v] of Object.entries(item2.env ?? {})) {
         if (!ENV_NAME.test(k) || typeof v !== "string") throw new Error(`env.${k} is not valid.`);
-        env14[k] = v;
+        env15[k] = v;
       }
       agents2.push({
         id,
-        label: String(item.label || id).slice(0, 40),
+        label: String(item2.label || id).slice(0, 40),
         command,
-        args: safeArgs(item.args, "args"),
+        args: safeArgs(item2.args, "args"),
         prompt,
         output: output2,
-        terminalArgs: item.terminalArgs === void 0 ? void 0 : safeArgs(item.terminalArgs, "terminalArgs"),
-        cwd: typeof item.cwd === "string" && item.cwd.trim() ? item.cwd.trim() : void 0,
-        env: env14
+        terminalArgs: item2.terminalArgs === void 0 ? void 0 : safeArgs(item2.terminalArgs, "terminalArgs"),
+        cwd: typeof item2.cwd === "string" && item2.cwd.trim() ? item2.cwd.trim() : void 0,
+        env: env15
       });
     } catch (e) {
       problems.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -7328,9 +7332,392 @@ var init_agents = __esm({
   }
 });
 
+// src/ai/events.ts
+function hunk(before, after) {
+  const a = linesOf(before);
+  const b = linesOf(after);
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  const same2 = (lines3) => lines3.map((l) => ` ${l}`);
+  return [
+    ...same2(a.slice(Math.max(0, start - 3), start)),
+    ...a.slice(start, a.length - end).map((l) => `-${l}`),
+    ...b.slice(start, b.length - end).map((l) => `+${l}`),
+    ...same2(a.slice(a.length - end, a.length - end + 3))
+  ];
+}
+function claudeDiff(name, input) {
+  let lines3 = [];
+  if (name === "Edit") lines3 = hunk(input.old_string, input.new_string);
+  else if (name === "Write") lines3 = hunk("", input.content);
+  else if (name === "NotebookEdit") lines3 = hunk("", input.new_source);
+  else if (name === "MultiEdit" && Array.isArray(input.edits)) {
+    lines3 = input.edits.flatMap((e, i) => [...i ? ["@"] : [], ...hunk(e?.old_string, e?.new_string)]);
+  }
+  if (!lines3.length) return void 0;
+  const out = [];
+  let size2 = 0;
+  for (const line of lines3) {
+    const cut = line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}\u2026` : line;
+    size2 += cut.length;
+    if (out.length === MAX_DIFF_LINES || size2 > MAX_DIFF_CHARS) {
+      out.push(`@\u2026 ${lines3.length - out.length} more lines not shown`);
+      break;
+    }
+    out.push(cut);
+  }
+  return out;
+}
+function resultText(content) {
+  if (typeof content === "string") return detail(content);
+  if (!Array.isArray(content)) return "";
+  return detail(
+    content.map((b) => typeof b?.text === "string" ? b.text : "").filter(Boolean).join("\n")
+  );
+}
+function tokens(input, output2) {
+  return input || output2 ? [{ kind: "meta", tokens: { input, output: output2 } }] : [];
+}
+function claudeStep(block) {
+  const input = block.input ?? {};
+  const file = input.file_path ?? input.notebook_path;
+  const actions = {
+    Read: "read",
+    Edit: "edit",
+    MultiEdit: "edit",
+    Write: "edit",
+    NotebookEdit: "edit",
+    Bash: "run",
+    Grep: "search",
+    Glob: "search",
+    WebSearch: "search"
+  };
+  const what = file ?? input.command ?? input.pattern ?? input.query ?? "";
+  const diff = claudeDiff(block.name, input);
+  const given = typeof input.command === "string" ? input.command : !diff && Object.keys(input).length ? JSON.stringify(input, null, 2) : "";
+  return {
+    kind: "step",
+    id: String(block.id),
+    action: actions[block.name] ?? "tool",
+    label: short(`${block.name} ${what}`),
+    file,
+    ...given ? { input: detail(given) } : {},
+    ...diff ? { diff } : {}
+  };
+}
+function claudeEvents(e) {
+  const content = Array.isArray(e.message?.content) ? e.message.content : [];
+  if (e.type === "assistant") {
+    return content.flatMap((b) => {
+      if (b.type === "text") return [{ kind: "text", text: `${b.text}
+` }];
+      return b.type === "tool_use" ? [claudeStep(b)] : [];
+    });
+  }
+  if (e.type === "user") {
+    return content.filter((b) => b.type === "tool_result").map((b) => {
+      const output2 = resultText(b.content);
+      return { kind: "stepDone", id: String(b.tool_use_id), ok: !b.is_error, ...output2 ? { output: output2 } : {} };
+    });
+  }
+  if (e.type === "system" && e.subtype === "init") {
+    const model = typeof e.model === "string" ? e.model : void 0;
+    const session = typeof e.session_id === "string" ? e.session_id : void 0;
+    return model || session ? [{ kind: "meta", model, session }] : [];
+  }
+  if (e.type === "result") {
+    const u = e.usage ?? {};
+    const used = tokens(
+      count(u.input_tokens) + count(u.cache_creation_input_tokens) + count(u.cache_read_input_tokens),
+      count(u.output_tokens)
+    );
+    if (!e.is_error) return used;
+    return [...used, { kind: "error", message: short(e.result ?? e.errors?.[0] ?? e.subtype) }];
+  }
+  return [];
+}
+function fromCodex(e) {
+  if (e.type === "error" || e.type === "turn.failed") {
+    return [{ kind: "error", message: short(e.message ?? e.error?.message ?? "Codex reported an error.") }];
+  }
+  if (e.type === "thread.started") {
+    return typeof e.thread_id === "string" ? [{ kind: "meta", session: e.thread_id }] : [];
+  }
+  if (e.type === "turn.completed") return tokens(count(e.usage?.input_tokens), count(e.usage?.output_tokens));
+  const item2 = e.item;
+  if (!item2 || !String(e.type).startsWith("item.")) return [];
+  const done2 = e.type === "item.completed";
+  if (item2.type === "agent_message") return done2 ? [{ kind: "text", text: `${item2.text ?? ""}
+` }] : [];
+  const ok2 = item2.status !== "failed" && !item2.exit_code;
+  const id = String(item2.id);
+  const steps = [];
+  if (item2.type === "command_execution") {
+    steps.push({ kind: "step", id, action: "run", label: short(item2.command) });
+  } else if (item2.type === "file_change") {
+    for (const [i, c] of (item2.changes ?? []).entries()) {
+      steps.push({ kind: "step", id: `${id}-${i}`, action: "edit", label: short(`${c.kind} ${c.path}`), file: c.path });
+      if (done2) steps.push({ kind: "stepDone", id: `${id}-${i}`, ok: ok2 });
+    }
+    return steps;
+  } else if (item2.type === "mcp_tool_call") {
+    steps.push({ kind: "step", id, action: "tool", label: short(`${item2.server} ${item2.tool}`) });
+  } else if (item2.type === "web_search") {
+    steps.push({ kind: "step", id, action: "search", label: short(item2.query) });
+  } else {
+    return [];
+  }
+  if (done2) {
+    const output2 = detail(String(item2.aggregated_output ?? ""));
+    steps.push({ kind: "stepDone", id, ok: ok2, ...output2 ? { output: output2 } : {} });
+  }
+  return steps;
+}
+function createParser(cli) {
+  if (cli === "copilot" || cli === "text") {
+    return { push: (text5) => [{ kind: "text", text: text5 }], end: () => [] };
+  }
+  const parse = (line) => {
+    if (!line.trim()) return [];
+    try {
+      const event = JSON.parse(line);
+      return cli === "claude" ? claudeEvents(event) : fromCodex(event);
+    } catch {
+      return [{ kind: "text", text: `${line}
+` }];
+    }
+  };
+  let pending2 = "";
+  return {
+    push(chunk) {
+      pending2 += chunk;
+      const lines3 = pending2.split("\n");
+      pending2 = lines3.pop() ?? "";
+      return lines3.flatMap(parse);
+    },
+    end() {
+      const rest = pending2;
+      pending2 = "";
+      return parse(rest);
+    }
+  };
+}
+var short, MAX_DETAIL, MAX_DIFF_LINES, MAX_DIFF_CHARS, MAX_LINE, detail, linesOf, count;
+var init_events = __esm({
+  "src/ai/events.ts"() {
+    "use strict";
+    short = (s) => String(s ?? "").replace(/\s+/g, " ").slice(0, 140);
+    MAX_DETAIL = 4e3;
+    MAX_DIFF_LINES = 200;
+    MAX_DIFF_CHARS = 8e3;
+    MAX_LINE = 500;
+    detail = (text5) => text5.length > MAX_DETAIL ? `${text5.slice(0, MAX_DETAIL)}
+\u2026 cut at ${MAX_DETAIL} characters` : text5;
+    linesOf = (text5) => {
+      const lines3 = typeof text5 === "string" && text5 ? text5.replace(/\r\n?/g, "\n").split("\n") : [];
+      if (lines3.length > 1 && lines3[lines3.length - 1] === "") lines3.pop();
+      return lines3;
+    };
+    count = (n2) => typeof n2 === "number" && Number.isFinite(n2) && n2 > 0 ? n2 : 0;
+  }
+});
+
+// src/claude/validate.ts
+function frontmatterError(lines3, fields) {
+  let key = "";
+  let block = false;
+  let open = "";
+  for (let i = 0; i < lines3.length; i++) {
+    const line = lines3[i];
+    const at = `frontmatter line ${i + 2}`;
+    if (open) {
+      if (closes(line, open)) open = "";
+      continue;
+    }
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    if (/^\s/.test(line)) {
+      if (!key) return `${at}: unexpected indentation`;
+      if (!block && /^ *\t/.test(line) && /^\s*[\w-]+:(\s|$)/.test(line)) return `${at}: tabs cannot indent YAML`;
+      if (!fields.get(key) || block) fields.set(key, `${fields.get(key) ?? ""} ${line.trim()}`.trim());
+      continue;
+    }
+    if (/^-(\s|$)/.test(line) && key && !fields.get(key)) continue;
+    const m = /^([^\s:#"'[{][^:]*|"[^"]*"|'[^']*'):(?:\s+(.*))?$/.exec(line);
+    if (!m) return `${at}: expected "field: value"`;
+    key = m[1].replace(/^["']|["']$/g, "").trim();
+    if (fields.has(key)) return `${at}: the field "${key}" appears twice`;
+    let value = (m[2] ?? "").trim();
+    block = /^[|>][-+0-9]*(\s+#.*)?$/.test(value);
+    if (block || value.startsWith("#")) value = "";
+    const first = value[0];
+    if (first === '"' || first === "'") {
+      const rest = value.slice(1);
+      const end = (first === '"' ? /^(?:\\.|[^"\\])*"/ : /^(?:''|[^'])*'/).exec(rest);
+      if (!end) open = first;
+      else if (!/^\s*(#.*)?$/.test(rest.slice(end[0].length))) return `${at}: text after the closing quote`;
+      value = end ? rest.slice(0, end[0].length - 1) : rest;
+      if (first === '"') value = value.replace(/\\(["\\])/g, "$1").replace(/\\n/g, " ");
+      else value = value.replace(/''/g, "'");
+    } else if (first === "[" || first === "{") {
+      if (!closes(value.slice(1), first)) open = first;
+    } else if (first && /[@`%*&!]/.test(first) && !/^[&!]\S+\s/.test(value)) {
+      return `${at}: a value cannot start with ${first} unless it is in quotes`;
+    } else if (/:(\s|$)/.test(value.replace(/\s#.*$/, ""))) {
+      return `${at}: put the value in quotes, it contains ": "`;
+    }
+    fields.set(key, value);
+  }
+  return open ? "frontmatter: a quote or bracket is never closed" : void 0;
+}
+function closes(text5, open) {
+  if (open === '"') return /(^|[^\\])(\\\\)*"\s*(#.*)?$/.test(text5);
+  if (open === "'") return /'\s*(#.*)?$/.test(text5);
+  return (open === "[" ? /\]\s*(#.*)?$/ : /\}\s*(#.*)?$/).test(text5);
+}
+function checkMarkdown(kind, text5) {
+  const lines3 = text5.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const fields = /* @__PURE__ */ new Map();
+  let body = lines3;
+  let error;
+  if (lines3[0]?.trimEnd() === "---") {
+    const end = lines3.findIndex((l, i) => i > 0 && l.trimEnd() === "---");
+    if (end < 0) error = "the frontmatter is not closed with ---";
+    else {
+      error = frontmatterError(lines3.slice(1, end), fields);
+      body = lines3.slice(end + 1);
+    }
+  } else if (lines3.find((l) => l.trim())?.trimEnd() === "---") {
+    error = "the frontmatter must start on the first line";
+  } else if (kind === "agents") {
+    error = "agents need frontmatter with name and description";
+  }
+  const name = fields.get("name") || void 0;
+  const description = fields.get("description") || (body.find((l) => l.trim()) ?? "").replace(/^#+\s*/, "").trim();
+  if (!error && name && /[<>\p{Cc}\p{Cf}]/u.test(name)) error = "name contains characters Claude Code refuses";
+  if (!error && kind === "agents") {
+    if (!name) error = 'agents need a "name" field';
+    else if (!fields.get("description")) error = 'agents need a "description" field';
+    else if (name.length > 256 || name.includes(":") || name.startsWith("-"))
+      error = 'an agent name cannot contain ":", start with "-" or exceed 256 characters';
+  }
+  const invocable = !/^false(\s|$)/i.test(fields.get("user-invocable") ?? "");
+  return { name, description: description.slice(0, 400), error, ...invocable ? {} : { invocable } };
+}
+function jsonErrorAt(s) {
+  let i = 0;
+  const space = () => {
+    while (/[ \t\r\n]/.test(s[i] ?? "")) i++;
+  };
+  const token = (re) => {
+    re.lastIndex = i;
+    const m = re.exec(s);
+    if (m) i = re.lastIndex;
+    return !!m;
+  };
+  const string2 = () => token(/"(?:[^"\\\p{Cc}]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/uy);
+  const value = (depth) => {
+    space();
+    const open = s[i];
+    if (open !== "{" && open !== "[") {
+      return open === '"' ? string2() : token(/-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?|true|false|null/y);
+    }
+    if (depth > 100) return false;
+    const close = open === "{" ? "}" : "]";
+    i++;
+    space();
+    if (s[i] === close) return ++i > 0;
+    for (; ; ) {
+      if (open === "{") {
+        space();
+        if (!string2()) return false;
+        space();
+        if (s[i] !== ":") return false;
+        i++;
+      }
+      if (!value(depth + 1)) return false;
+      space();
+      if (s[i] === close) return ++i > 0;
+      if (s[i] !== ",") return false;
+      i++;
+    }
+  };
+  if (value(0)) space();
+  return i;
+}
+function parseJson(text5) {
+  const source2 = text5.replace(/^\uFEFF/, "");
+  try {
+    return { value: JSON.parse(source2) };
+  } catch {
+    const before = source2.slice(0, jsonErrorAt(source2)).split("\n");
+    return {
+      error: `not valid JSON at line ${before.length}, column ${before[before.length - 1].length + 1} (comments and trailing commas are not allowed)`
+    };
+  }
+}
+function hooksError(hooks) {
+  if (!isObject3(hooks)) return '"hooks" must be an object';
+  for (const [event, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) return `hooks.${event} must be a list`;
+    for (const group of groups) {
+      if (!isObject3(group) || !Array.isArray(group.hooks)) return `hooks.${event}: each entry needs a "hooks" list`;
+      for (const h of group.hooks) {
+        if (!isObject3(h) || typeof h.type !== "string") return `hooks.${event}: each hook needs a "type"`;
+        const missing = (HANDLER_NEEDS[h.type] ?? []).find((k) => typeof h[k] !== "string");
+        if (missing) return `hooks.${event}: a ${h.type} hook needs "${missing}"`;
+      }
+    }
+  }
+  return void 0;
+}
+function serversError(servers) {
+  if (!isObject3(servers)) return '"mcpServers" must be an object';
+  for (const [name, s] of Object.entries(servers)) {
+    if (!isObject3(s)) return `mcpServers.${name} must be an object`;
+    const type = s.type ?? "stdio";
+    if (typeof type !== "string" || !SERVER_TYPES.includes(type)) return `mcpServers.${name}: unknown "type"`;
+    const needed = type === "stdio" ? "command" : type === "sdk" ? void 0 : "url";
+    if (needed && typeof s[needed] !== "string") return `mcpServers.${name} needs "${needed}" (type ${type})`;
+  }
+  return void 0;
+}
+function settingsError(value, mcp = false) {
+  if (!isObject3(value)) return "the file must hold a JSON object";
+  if (mcp) return serversError(value.mcpServers);
+  const { permissions: permissions2, hooks, env: env15 } = value;
+  if (permissions2 !== void 0) {
+    if (!isObject3(permissions2)) return '"permissions" must be an object';
+    for (const key of ["allow", "ask", "deny"]) {
+      const list2 = permissions2[key];
+      if (list2 !== void 0 && !(Array.isArray(list2) && list2.every((r) => typeof r === "string")))
+        return `permissions.${key} must be a list of rules`;
+    }
+  }
+  if (env15 !== void 0 && !(isObject3(env15) && Object.values(env15).every((v) => typeof v === "string")))
+    return '"env" must be an object of text values';
+  return hooks === void 0 ? void 0 : hooksError(hooks);
+}
+var isObject3, HANDLER_NEEDS, SERVER_TYPES;
+var init_validate = __esm({
+  "src/claude/validate.ts"() {
+    "use strict";
+    isObject3 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    HANDLER_NEEDS = {
+      command: ["command"],
+      http: ["url"],
+      mcp_tool: ["server", "tool"],
+      prompt: ["prompt"],
+      agent: ["prompt"]
+    };
+    SERVER_TYPES = ["stdio", "http", "streamable-http", "sse", "ws", "sdk"];
+  }
+});
+
 // src/ai/redact.ts
-function redact(text4) {
-  return RULES2.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text4);
+function redact(text5) {
+  return RULES2.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text5);
 }
 var RULES2;
 var init_redact = __esm({
@@ -7351,6 +7738,1488 @@ var init_redact = __esm({
         "$1[REDACTED]"
       ]
     ];
+  }
+});
+
+// src/claude/mask.ts
+function maskText(text5) {
+  return RULES3.reduce((out, [pattern, to]) => out.replace(pattern, to), redact(text5));
+}
+function hasSecrets(value, raw) {
+  if (maskText(raw) !== raw) return true;
+  const walk2 = (v, key) => {
+    if (/^(env|headers)$/i.test(key)) return !isObject3(v) || Object.keys(v).length > 0;
+    if (typeof v === "string") return v !== "" && new RegExp(WORD, "i").test(key) && key !== "apiKeyHelper";
+    if (Array.isArray(v)) return v.some((x) => walk2(x, ""));
+    return isObject3(v) && Object.entries(v).some(([k, x]) => walk2(x, k));
+  };
+  return walk2(value, "");
+}
+function serverLine(name, server2) {
+  const s = isObject3(server2) ? server2 : {};
+  const args = Array.isArray(s.args) ? s.args.map(String) : [];
+  const safe = args.map((a, i) => /^(-H|--header)$/.test(args[i - 1] ?? "") ? a.replace(/:.*$/s, `: ${MASK}`) : a);
+  const target2 = text3(s.url) || [text3(s.command), ...safe].join(" ");
+  const hidden = (label, v) => keys(v).length ? ` \xB7 ${label}: ${keys(v).map((k) => `${k}=${MASK}`).join(", ")}` : "";
+  return `${name} (${text3(s.type) || "stdio"}) ${maskText(target2)}${hidden("env", s.env)}${hidden("headers", s.headers)}`;
+}
+function summarize2(value) {
+  if (!isObject3(value)) return [];
+  const out = [];
+  const add = (title, lines3) => {
+    if (lines3.length) out.push({ title, lines: lines3 });
+  };
+  const permissions2 = isObject3(value.permissions) ? value.permissions : {};
+  add(
+    "Permissions",
+    ["allow", "ask", "deny"].flatMap(
+      (k) => (Array.isArray(permissions2[k]) ? permissions2[k] : []).map((r) => `${k}: ${maskText(String(r))}`)
+    )
+  );
+  const hooks = [];
+  for (const [event, groups] of Object.entries(isObject3(value.hooks) ? value.hooks : {})) {
+    for (const group of Array.isArray(groups) ? groups : []) {
+      if (!isObject3(group) || !Array.isArray(group.hooks)) continue;
+      for (const h of group.hooks) {
+        if (!isObject3(h)) continue;
+        const what = text3(h.command) || text3(h.url) || text3(h.prompt) || `${text3(h.server)} ${text3(h.tool)}`;
+        const matcher = text3(group.matcher) ? ` [${text3(group.matcher)}]` : "";
+        hooks.push(`${event}${matcher} ${text3(h.type)}: ${maskText(what).slice(0, 300)}`);
+      }
+    }
+  }
+  add("Hooks", hooks);
+  add("MCP servers", serverLines(value.mcpServers));
+  add(
+    "Environment",
+    keys(value.env).map((k) => `${k}=${MASK}`)
+  );
+  const shown = ["permissions", "hooks", "mcpServers", "env", "$schema"];
+  add(
+    "Other keys",
+    keys(value).filter((k) => !shown.includes(k))
+  );
+  return out;
+}
+var MASK, WORD, RULES3, keys, text3, serverLines;
+var init_mask = __esm({
+  "src/claude/mask.ts"() {
+    "use strict";
+    init_redact();
+    init_validate();
+    MASK = "\u2022\u2022\u2022\u2022";
+    WORD = "(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|access[_-]?key|[_-]key|auth(?!or)|cookie|credential)";
+    RULES3 = [
+      // A header passed to a command: keep its name only.
+      [/((?:-H|--header)(?:\s+|=)(["'])[^"':]+:\s*)(?:(?!\2).)+/g, `$1${MASK}`],
+      [/((?:-H|--header)(?:\s+|=)[\w-]+:\s*)(?!["'•])(?:(?:bearer|basic|token)\s+)?[^\s"']+/gi, `$1${MASK}`],
+      [new RegExp(`(--?[\\w-]*(?:${WORD}|key)[\\w-]*(?:=|\\s+))(?![-\u2022])(["']?)[^\\s"']+`, "gi"), `$1$2${MASK}`],
+      [/((?:^|\s)(?:-u|--user)(?:\s+|=)["']?)[^\s"':]+:[^\s"']+/g, `$1${MASK}`],
+      [
+        new RegExp(
+          `([\\w-]*${WORD}[\\w-]*["']?\\s*[:=]\\s*["']?)(?![\u2022*])(?:(?:bearer|basic|token)\\s+)?[^\\s"',;&]+`,
+          "gi"
+        ),
+        `$1${MASK}`
+      ],
+      [/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${MASK}`],
+      [/(\b[a-z][a-z0-9+.-]*:\/\/)[^/\s"'@]+@/gi, `$1${MASK}@`],
+      [/([?&][^=&\s"'#]+=)[^&\s"'#]+/g, `$1${MASK}`]
+    ];
+    keys = (v) => isObject3(v) ? Object.keys(v) : [];
+    text3 = (v) => typeof v === "string" ? v : "";
+    serverLines = (servers) => isObject3(servers) ? Object.entries(servers).map(([name, s]) => serverLine(name, s)) : [];
+  }
+});
+
+// src/claude/store.ts
+function claudeFolders(home, env15, workspace32) {
+  const custom = env15.CLAUDE_CONFIG_DIR?.trim();
+  const userDir = custom ? path.resolve(custom) : path.join(home, ".claude");
+  return { workspace: workspace32, userDir, userConfig: path.join(custom ? userDir : home, ".claude.json") };
+}
+function realish(p) {
+  const full = path.resolve(p);
+  try {
+    fs2.lstatSync(full);
+  } catch {
+    const parent = path.dirname(full);
+    return parent === full ? full : path.join(realish(parent), path.basename(full));
+  }
+  return fs2.realpathSync(full);
+}
+function isInside(base, target2) {
+  try {
+    const rel = path.relative(realish(base), realish(target2));
+    return rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+  } catch {
+    return false;
+  }
+}
+function scopeDir(f, scope) {
+  if (scope === "user") return f.userDir;
+  if (!f.workspace) return void 0;
+  const dir = path.join(f.workspace, ".claude");
+  if (path.resolve(dir) === path.resolve(f.userDir) || !isInside(f.workspace, dir)) return void 0;
+  return dir;
+}
+function need(f, scope) {
+  const dir = scopeDir(f, scope);
+  if (!dir) throw new Error("There is no .claude folder for this scope. Open a project folder first.");
+  return dir;
+}
+function guard(base, target2) {
+  if (!isInside(base, target2) || path.resolve(base) === path.resolve(target2)) {
+    throw new Error("Refused: the path leads outside its .claude folder.");
+  }
+  return target2;
+}
+function read2(base, file) {
+  if (!isInside(base, file)) return { error: OUTSIDE };
+  try {
+    const stat2 = fs2.statSync(file);
+    if (!stat2.isFile()) return { error: "not a file" };
+    if (stat2.size > LIMIT) return { error: "larger than 1 MB" };
+    return { text: fs2.readFileSync(file, "utf8") };
+  } catch (e) {
+    return { error: `cannot be read (${e.code ?? "error"})` };
+  }
+}
+function slashNames(f) {
+  const seen2 = /* @__PURE__ */ new Set();
+  return scanItems(f).flatMap((i) => {
+    if (!i.enabled || i.kind === "agents" || !i.invocable) return [];
+    const name = i.kind === "commands" ? i.rel.split("/").join(":") : i.name;
+    if (!/^[\w.:-]{1,100}$/.test(name) || seen2.has(name)) return [];
+    seen2.add(name);
+    return [{ name, kind: i.kind === "skills" ? "skill" : "command", scope: i.scope }];
+  });
+}
+function item(base, scope, kind, enabled, rel, target2) {
+  const file = kind === "skills" ? path.join(target2, "SKILL.md") : target2;
+  const found = kind === "skills" && isInside(base, target2) && !fs2.existsSync(file) ? { error: "there is no SKILL.md in this folder" } : read2(base, file);
+  const md = found.text === void 0 ? void 0 : checkMarkdown(kind, found.text);
+  const leaf = rel.split("/").pop() ?? rel;
+  return {
+    id: `${scope}:${kind}:${enabled ? "on" : "off"}:${rel}`,
+    scope,
+    kind,
+    rel,
+    name: md?.name ?? leaf,
+    description: md?.description ?? "",
+    enabled,
+    path: target2,
+    file,
+    error: found.error ?? md?.error,
+    invocable: md?.invocable ?? true
+  };
+}
+function markdownFiles(base, dir, prefix = "", depth = 0) {
+  return list(dir).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (isDir(full)) {
+      return depth < 3 && isInside(base, full) ? markdownFiles(base, full, `${prefix}${e.name}/`, depth + 1) : [];
+    }
+    return e.name.endsWith(".md") ? [[prefix + e.name.slice(0, -3), full]] : [];
+  });
+}
+function scanItems(f) {
+  const out = [];
+  for (const scope of ["project", "user"]) {
+    const base = scopeDir(f, scope);
+    if (!base) continue;
+    for (const kind of KINDS) {
+      for (const enabled of [true, false]) {
+        const dir = kindDir(base, kind, enabled);
+        if (kind === "skills") {
+          for (const e of list(dir)) {
+            const full = path.join(dir, e.name);
+            if (e.name !== "synced" && (e.isSymbolicLink() || e.isDirectory())) {
+              out.push(item(base, scope, kind, enabled, e.name, full));
+            }
+          }
+        } else {
+          for (const [rel, full] of markdownFiles(base, dir)) {
+            out.push(item(base, scope, kind, enabled, rel, full));
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+function nameError(name) {
+  if (name.length > 64 || !NAME2.test(name)) return "Use lower-case letters, digits and single hyphens (64 at most).";
+  return RESERVED.test(name) ? "That name is reserved." : void 0;
+}
+function template(kind, name, description) {
+  const d = JSON.stringify(description);
+  if (kind === "skills") {
+    return `---
+name: ${name}
+description: ${d}
+---
+
+# ${name}
+
+## Instructions
+
+Say what Claude should do when this skill applies.
+`;
+  }
+  if (kind === "agents") {
+    return `---
+name: ${name}
+description: ${d}
+tools: Read, Grep, Glob
+---
+
+You are ${name}. Say how this agent should work and what it should report.
+`;
+  }
+  return `---
+description: ${d}
+argument-hint: "[details]"
+---
+
+Say what Claude should do when you run /${name}.
+
+$ARGUMENTS
+`;
+}
+function createItem(f, scope, kind, name, description) {
+  if (!KINDS.includes(kind)) throw new Error("Unknown kind.");
+  const bad = nameError(name);
+  if (bad) throw new Error(bad);
+  const about = description.trim();
+  if (!about || about.length > 1024) throw new Error("Write a description (1024 characters at most).");
+  const base = need(f, scope);
+  const leaf = kind === "skills" ? name : `${name}.md`;
+  const target2 = guard(base, path.join(kindDir(base, kind, true), leaf));
+  const off = guard(base, path.join(kindDir(base, kind, false), leaf));
+  if (fs2.existsSync(target2) || fs2.existsSync(off)) throw new Error(`"${name}" already exists.`);
+  const file = kind === "skills" ? path.join(target2, "SKILL.md") : target2;
+  fs2.mkdirSync(path.dirname(file), { recursive: true });
+  fs2.writeFileSync(guard(base, file), template(kind, name, about), { flag: "wx" });
+  return file;
+}
+function setEnabled(f, it, enabled) {
+  if (it.enabled === enabled) return;
+  const base = need(f, it.scope);
+  const from = guard(base, it.path);
+  const to = guard(
+    base,
+    path.join(kindDir(base, it.kind, enabled), path.relative(kindDir(base, it.kind, it.enabled), from))
+  );
+  if (fs2.existsSync(to)) throw new Error(`"${it.rel}" already exists on the other side. Rename one of them first.`);
+  fs2.mkdirSync(path.dirname(to), { recursive: true });
+  fs2.renameSync(from, to);
+}
+function deletePath(f, it) {
+  return guard(need(f, it.scope), it.path);
+}
+function write(base, file, text5, version) {
+  guard(base, file);
+  const now = read2(base, file);
+  if (now.text === void 0 || versionOf(now.text) !== version) {
+    throw new Error("The file changed since you opened it. Open it again.");
+  }
+  fs2.writeFileSync(fs2.realpathSync(file), text5);
+}
+function readItem(f, it) {
+  const found = read2(need(f, it.scope), it.file);
+  if (found.text === void 0) throw new Error(found.error);
+  return found.text;
+}
+function saveItem(f, it, text5, version) {
+  const error = checkMarkdown(it.kind, text5).error;
+  if (error) throw new Error(`Not saved: ${error}`);
+  write(need(f, it.scope), it.file, text5, version);
+}
+function specs(f) {
+  const out = [];
+  const project = scopeDir(f, "project");
+  const add = (scope, label, base, file, type = "settings") => out.push({ id: `${scope}:${label}`, scope, label, base, file, type });
+  if (project && f.workspace) {
+    for (const n2 of ["settings.json", "settings.local.json"]) add("project", n2, project, path.join(project, n2));
+    add("project", ".mcp.json", f.workspace, path.join(f.workspace, ".mcp.json"), "mcp");
+  }
+  add("user", "settings.json", f.userDir, path.join(f.userDir, "settings.json"));
+  const local = path.join(f.userDir, "settings.local.json");
+  if (fs2.existsSync(local)) add("user", "settings.local.json", f.userDir, local);
+  add("user", ".claude.json", path.dirname(f.userConfig), f.userConfig, "config");
+  return out;
+}
+function configSections(value, workspace32) {
+  if (!isObject3(value)) return [];
+  const projects = isObject3(value.projects) ? value.projects : {};
+  const here = workspace32 && Object.entries(projects).find(([p]) => samePath(p, workspace32))?.[1];
+  return [
+    { title: "MCP servers (all projects)", lines: serverLines(value.mcpServers) },
+    { title: "MCP servers (this project, only you)", lines: serverLines(isObject3(here) ? here.mcpServers : void 0) }
+  ].filter((s) => s.lines.length);
+}
+function scanSettings(f) {
+  return specs(f).map((s) => {
+    const exists = fs2.existsSync(s.file) || isLink(s.file);
+    const out = {
+      id: s.id,
+      scope: s.scope,
+      label: s.label,
+      path: s.file,
+      exists,
+      readOnly: s.type === "config",
+      editable: false,
+      sections: []
+    };
+    if (!exists) return out;
+    let found;
+    if (s.type === "config") {
+      try {
+        found = { text: fs2.readFileSync(s.file, "utf8") };
+      } catch {
+        found = { error: "cannot be read" };
+      }
+    } else found = read2(s.base, s.file);
+    if (found.text === void 0) return { ...out, error: found.error };
+    const parsed = parseJson(found.text);
+    if (parsed.error) return { ...out, error: parsed.error };
+    if (s.type === "config") return { ...out, sections: configSections(parsed.value, f.workspace) };
+    return {
+      ...out,
+      sections: summarize2(parsed.value),
+      error: settingsError(parsed.value, s.type === "mcp"),
+      editable: !hasSecrets(parsed.value, found.text)
+    };
+  });
+}
+function spec(f, id) {
+  const found = specs(f).find((s) => s.id === id);
+  if (!found || found.type === "config") throw new Error("That file cannot be changed here.");
+  guard(found.base, found.file);
+  return found;
+}
+function createSettings(f, id) {
+  const s = spec(f, id);
+  const empty = s.type === "mcp" ? { mcpServers: {} } : { permissions: { allow: [], ask: [], deny: [] } };
+  fs2.mkdirSync(path.dirname(s.file), { recursive: true });
+  fs2.writeFileSync(s.file, JSON.stringify(empty, null, 2) + "\n", { flag: "wx" });
+  return s.file;
+}
+function readSettings(f, id) {
+  const s = spec(f, id);
+  const found = read2(s.base, s.file);
+  if (found.text === void 0) throw new Error(found.error);
+  const parsed = parseJson(found.text);
+  if (parsed.error || hasSecrets(parsed.value, found.text)) {
+    throw new Error("Open this file in the editor: it is invalid or holds secret values.");
+  }
+  return found.text;
+}
+function saveSettings(f, id, text5, version) {
+  const s = spec(f, id);
+  const parsed = parseJson(text5);
+  const error = parsed.error ?? settingsError(parsed.value, s.type === "mcp");
+  if (error) throw new Error(`Not saved: ${error}`);
+  write(s.base, s.file, text5, version);
+}
+function deleteSettingsPath(f, id) {
+  return spec(f, id).file;
+}
+var fs2, path, import_node_crypto, KINDS, LIMIT, OUTSIDE, kindDir, list, isDir, NAME2, RESERVED, versionOf, samePath, isLink;
+var init_store = __esm({
+  "src/claude/store.ts"() {
+    "use strict";
+    fs2 = __toESM(require("node:fs"));
+    path = __toESM(require("node:path"));
+    import_node_crypto = require("node:crypto");
+    init_validate();
+    init_mask();
+    KINDS = ["skills", "agents", "commands"];
+    LIMIT = 1024 * 1024;
+    OUTSIDE = "a link that leads outside the .claude folder, so it is not read";
+    kindDir = (dir, kind, enabled) => enabled ? path.join(dir, kind) : path.join(dir, "disabled", kind);
+    list = (dir) => {
+      try {
+        return fs2.readdirSync(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 500);
+      } catch {
+        return [];
+      }
+    };
+    isDir = (p) => {
+      try {
+        return fs2.statSync(p).isDirectory();
+      } catch {
+        return false;
+      }
+    };
+    NAME2 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    RESERVED = /^(con|prn|aux|nul|com\d|lpt\d|synced|anthropic-skills)$/;
+    versionOf = (text5) => (0, import_node_crypto.createHash)("sha256").update(text5).digest("hex");
+    samePath = (a, b) => {
+      const norm = (p) => process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p);
+      return norm(a) === norm(b);
+    };
+    isLink = (p) => {
+      try {
+        return fs2.lstatSync(p).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    };
+  }
+});
+
+// src/ai/runCli.ts
+var runCli_exports = {};
+__export(runCli_exports, {
+  aborted: () => aborted,
+  killTree: () => killTree,
+  runCli: () => runCli,
+  safeErrors: () => safeErrors,
+  startCli: () => startCli,
+  startError: () => startError
+});
+function safeErrors(errors, prompt) {
+  const lines3 = errors.split(/\r?\n/).filter((l) => l.trim().length < 12 || !prompt.includes(l.trim()));
+  return redact(lines3.join("\n")).trim();
+}
+function killTree(child, wait = false) {
+  if (!child.pid) return;
+  if (process.platform === "win32") {
+    const taskkill = path2.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    const args = ["/pid", String(child.pid), "/t", "/f"];
+    if (wait) {
+      try {
+        (0, import_child_process.execFileSync)(taskkill, args, { stdio: "ignore", timeout: 5e3 });
+      } catch {
+        child.kill();
+      }
+      return;
+    }
+    (0, import_child_process.execFile)(taskkill, args, (error) => {
+      if (error) child.kill();
+    });
+    return;
+  }
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    child.kill();
+  }
+}
+function startCli(executable, args, cwd, env15, watch) {
+  const windows = process.platform === "win32";
+  if (windows && !isSafePath(executable))
+    throw new Error("The CLI path has characters that are not safe on a command line.");
+  const quote2 = (a) => windows ? `"${a}"` : a;
+  watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
+  const line = [quote2(executable), ...args.map(quote2)].join(" ");
+  const added = Object.keys(env15).join(", ");
+  watch.raw?.(
+    "command",
+    `${line}
+folder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `
+environment added (values hidden): ${added}` : ""}
+`
+  );
+  return (0, import_child_process.spawn)(quote2(executable), args.map(quote2), {
+    cwd,
+    shell: windows,
+    detached: !windows,
+    // its own process group, so that Stop can end all of it
+    env: { ...process.env, ...env15 }
+  });
+}
+function runCli(executable, args, cwd, prompt, onText, signal, env15 = {}, watch = {}) {
+  return new Promise((resolve6, reject) => {
+    if (signal.aborted) {
+      reject(aborted());
+      return;
+    }
+    const child = startCli(executable, args, cwd, env15, watch);
+    const stop = () => {
+      killTree(child);
+      watch.log?.("Stopped before it finished.");
+      watch.raw?.("exit", "stopped before it finished");
+      reject(aborted());
+    };
+    signal.addEventListener("abort", stop, { once: true });
+    let errors = "";
+    child.stdout.setEncoding("utf8").on("data", (d) => {
+      watch.raw?.("stdout", d);
+      onText(d);
+    });
+    child.stderr.setEncoding("utf8").on("data", (d) => {
+      watch.raw?.("stderr", d);
+      errors = (errors + d).slice(-2e3);
+      watch.stderr?.(safeErrors(errors, prompt));
+    });
+    child.on("error", (e) => {
+      signal.removeEventListener("abort", stop);
+      watch.log?.(`Could not start: ${e.code ?? e.message}`);
+      watch.raw?.("exit", `could not start: ${e.message}`);
+      reject(startError(executable, e));
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", stop);
+      if (signal.aborted) return;
+      watch.raw?.("exit", `exit code ${code}`);
+      const said = safeErrors(errors, prompt);
+      watch.log?.(`Exited with code ${code}.${said ? `
+${said}` : ""}`);
+      if (code === 0) resolve6();
+      else reject(new Error(errors.trim() || `${executable} exited with code ${code}`));
+    });
+    child.stdin.on("error", () => void 0);
+    watch.raw?.("stdin", prompt);
+    child.stdin.end(prompt);
+  });
+}
+var import_child_process, path2, startError, aborted;
+var init_runCli = __esm({
+  "src/ai/runCli.ts"() {
+    "use strict";
+    import_child_process = require("child_process");
+    path2 = __toESM(require("path"));
+    init_agents();
+    init_redact();
+    startError = (executable, e) => e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e;
+    aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+  }
+});
+
+// src/ai/session.ts
+var SessionNotFound, isSessionId, NOT_FOUND, ClaudeSession;
+var init_session = __esm({
+  "src/ai/session.ts"() {
+    "use strict";
+    init_runCli();
+    SessionNotFound = class extends Error {
+      constructor() {
+        super("The earlier Claude session could not be found.");
+        this.name = "SessionNotFound";
+      }
+    };
+    isSessionId = (id) => typeof id === "string" && /^[A-Za-z0-9-]{8,80}$/.test(id);
+    NOT_FOUND = /No conversation found with session ID/i;
+    ClaudeSession = class {
+      constructor(options = {}) {
+        this.options = options;
+        this.id = isSessionId(options.sessionId) ? options.sessionId : void 0;
+        this.grace = options.graceMs ?? 5e3;
+      }
+      options;
+      proc;
+      id;
+      controls = 0;
+      /** Settles when the last process that was killed has gone, so that two never write one session. */
+      gone = Promise.resolve();
+      grace;
+      /** The conversation the next message goes to. Undefined before the first one. */
+      get sessionId() {
+        return this.id;
+      }
+      /** Whether a CLI process is up. */
+      get running() {
+        return !!this.proc && !this.proc.exited;
+      }
+      /** Continues another conversation from the next message on. Undefined starts a new one. */
+      resume(id) {
+        if (id !== void 0 && !isSessionId(id)) throw new Error("That is not a session id.");
+        this.kill();
+        this.setId(id);
+      }
+      /** Ends the conversation: the process goes and the next message starts a new session. */
+      reset() {
+        this.resume(void 0);
+      }
+      /** Ends the process and keeps the session id. Settles once it has gone, so that another can take over. */
+      async end() {
+        const proc = this.proc;
+        if (!proc) return this.gone;
+        this.proc = void 0;
+        this.gone = proc.closed;
+        if (proc.active || proc.draining) killTree(proc.child);
+        else proc.child.stdin.end();
+        const timer = setTimeout(() => killTree(proc.child), this.grace);
+        await proc.closed;
+        clearTimeout(timer);
+      }
+      /** Ends the process before returning. For when the extension is shutting down. */
+      dispose() {
+        this.kill(true);
+      }
+      /** Sends one message and settles when the CLI has answered it. Aborting stops only this message. */
+      async send(launch, turn) {
+        if (turn.signal.aborted) throw aborted();
+        while (this.proc?.draining) await this.proc.draining.done;
+        await this.gone;
+        if (turn.signal.aborted) throw aborted();
+        const key = JSON.stringify([launch.executable, launch.args, launch.cwd, launch.env, launch.extra]);
+        if (this.proc && (this.proc.key !== key || this.proc.exited || this.proc.active)) await this.end();
+        if (turn.signal.aborted) throw aborted();
+        const proc = this.proc ??= this.start(launch, key, turn.watch ?? {});
+        await new Promise((resolve6, reject) => {
+          const stop = () => {
+            this.interrupt(proc);
+            reject(aborted());
+          };
+          const settle = () => {
+            turn.signal.removeEventListener("abort", stop);
+            proc.active = void 0;
+          };
+          proc.active = {
+            turn,
+            started: false,
+            done: () => {
+              settle();
+              resolve6();
+            },
+            fail: (e) => {
+              settle();
+              reject(e);
+            }
+          };
+          proc.watch = turn.watch ?? {};
+          proc.errors = "";
+          proc.noise = "";
+          proc.tools.clear();
+          if (proc.ownTurn) proc.skip = 1;
+          turn.signal.addEventListener("abort", stop, { once: true });
+          this.write(proc, { type: "user", message: { role: "user", content: [{ type: "text", text: turn.text }] } });
+          turn.onSent?.();
+        });
+      }
+      setId(id) {
+        if (id === this.id) return;
+        this.id = id;
+        this.options.onSessionId?.(id);
+      }
+      write(proc, message) {
+        const line = `${JSON.stringify(message)}
+`;
+        proc.watch.raw?.("stdin", line);
+        proc.child.stdin.write(line);
+      }
+      start(launch, key, watch) {
+        const resume = this.id;
+        const args = [...launch.args, "--input-format", "stream-json", ...resume ? ["--resume", resume] : []];
+        const child = startCli(launch.executable, args, launch.cwd, launch.env ?? {}, watch);
+        let closed = () => void 0;
+        const proc = {
+          child,
+          key,
+          resumed: !!resume,
+          closed: new Promise((r) => closed = r),
+          exited: false,
+          ownTurn: false,
+          skip: 0,
+          tools: /* @__PURE__ */ new Set(),
+          initSeen: false,
+          pending: "",
+          errors: "",
+          noise: "",
+          watch
+        };
+        let finished = false;
+        const finish = (code, error) => {
+          if (finished) return;
+          finished = true;
+          proc.exited = true;
+          if (proc.pending.trim()) this.line(proc, proc.pending);
+          proc.pending = "";
+          const said = safeErrors(proc.errors, proc.active?.turn.text ?? "");
+          proc.watch.log?.(error ? `Could not start: ${error.message}` : `Exited with code ${code}.${said && `
+${said}`}`);
+          if (proc.active) proc.watch.raw?.("exit", error ? `could not start: ${error.message}` : `exit code ${code}`);
+          if (proc.resumed && !proc.initSeen && NOT_FOUND.test(proc.errors)) this.notFound(proc);
+          const why = proc.errors.trim() || proc.noise.trim() || `${launch.executable} exited with code ${code}`;
+          proc.active?.fail(error ?? new Error(why));
+          proc.draining?.finish();
+          proc.draining = void 0;
+          if (this.proc === proc) this.proc = void 0;
+          closed();
+        };
+        child.stdout.setEncoding("utf8").on("data", (d) => {
+          const lines3 = (proc.pending + d).split("\n");
+          proc.pending = lines3.pop() ?? "";
+          for (const line of lines3) this.line(proc, line);
+        });
+        child.stderr.setEncoding("utf8").on("data", (d) => {
+          proc.watch.raw?.("stderr", d);
+          proc.errors = (proc.errors + d).slice(-2e3);
+          if (proc.active) proc.watch.stderr?.(safeErrors(proc.errors, proc.active.turn.text));
+        });
+        child.stdin.on("error", () => void 0);
+        child.on("error", (e) => finish(null, startError(launch.executable, e)));
+        child.on("close", (code) => finish(code));
+        child.on("exit", (code) => {
+          proc.exited = true;
+          setTimeout(() => finish(code), 2e3).unref();
+        });
+        return proc;
+      }
+      // The session to resume is gone, so it is forgotten and the message can be sent again.
+      notFound(proc) {
+        this.setId(void 0);
+        proc.active?.fail(new SessionNotFound());
+        this.drop(proc);
+      }
+      line(proc, raw) {
+        const text5 = raw.replace(/\r$/, "");
+        if (!text5.trim()) return;
+        let event;
+        try {
+          event = text5.startsWith("{") ? JSON.parse(text5) : void 0;
+        } catch {
+          event = void 0;
+        }
+        const init = event?.type === "system" && event.subtype === "init";
+        proc.watch.raw?.("stdout", `${text5}
+`, init && proc.initSeen);
+        if (!event) {
+          proc.noise = `${proc.noise}${text5}
+`.slice(-2e3);
+          return;
+        }
+        if (event.type === "control_request") return this.refuse(proc, event);
+        if (event.type === "control_response") return;
+        if (event.type === "result" && proc.resumed && NOT_FOUND.test(String(event.errors))) return this.notFound(proc);
+        if (init) {
+          proc.initSeen = true;
+          if (isSessionId(event.session_id)) this.setId(event.session_id);
+        }
+        if (proc.draining) {
+          if (event.type === "result") {
+            proc.draining.finish();
+            proc.draining = void 0;
+          }
+          return;
+        }
+        const active = proc.active;
+        if (!active || proc.skip) {
+          if (event.type === "result") {
+            proc.ownTurn = false;
+            if (proc.skip) proc.skip--;
+          } else if (init || event.type === "assistant") proc.ownTurn = true;
+          return;
+        }
+        active.started ||= init;
+        for (const block of Array.isArray(event.message?.content) ? event.message.content : []) {
+          if (block.type === "tool_use") proc.tools.add(String(block.id));
+          if (block.type === "tool_result") proc.tools.delete(String(block.tool_use_id));
+        }
+        active.turn.onLine(text5);
+        if (event.type === "result") active.done();
+      }
+      // The chat cannot answer the CLI's questions, so anything that asks is turned down instead of left waiting.
+      refuse(proc, event) {
+        const request_id = event.request_id;
+        const response = event.request?.subtype === "can_use_tool" ? {
+          subtype: "success",
+          request_id,
+          response: { behavior: "deny", message: "Dev Chat cannot ask for permission. Choose another mode." }
+        } : { subtype: "error", request_id, error: "Dev Chat does not support this request." };
+        this.write(proc, { type: "control_response", response });
+      }
+      // Stop. The CLI is asked to drop the message and stays up. If a tool is running, or it has not started on
+      // the message, the whole process tree is ended instead, so that nothing it started is left running.
+      interrupt(proc) {
+        const active = proc.active;
+        if (!active) return;
+        proc.active = void 0;
+        proc.watch.log?.("Stopped before it finished.");
+        if (!active.started || proc.tools.size || proc.exited) {
+          proc.watch.raw?.("exit", "stopped before it finished");
+          this.drop(proc);
+          return;
+        }
+        const timer = setTimeout(() => {
+          this.drop(proc);
+          proc.draining?.finish();
+          proc.draining = void 0;
+        }, this.grace);
+        let finish = () => void 0;
+        const done2 = new Promise((resolve6) => {
+          finish = () => {
+            clearTimeout(timer);
+            resolve6();
+          };
+        });
+        proc.draining = { done: done2, finish };
+        const request_id = `devtool-stop-${++this.controls}`;
+        this.write(proc, { type: "control_request", request_id, request: { subtype: "interrupt" } });
+      }
+      kill(wait = false) {
+        const proc = this.proc;
+        if (!proc) return;
+        proc.active?.fail(aborted());
+        proc.draining?.finish();
+        proc.draining = void 0;
+        this.drop(proc, wait);
+      }
+      // Kills a process that will not be used again.
+      drop(proc, wait = false) {
+        if (this.proc === proc) this.proc = void 0;
+        this.gone = proc.closed;
+        killTree(proc.child, wait);
+      }
+    };
+  }
+});
+
+// src/ai/history.ts
+function resolveClaudeFolder(chosen, env15, home) {
+  if (!chosen?.trim()) return path3.resolve(env15.CLAUDE_CONFIG_DIR?.trim() || path3.join(home, ".claude"));
+  const folder = path3.resolve(chosen.trim());
+  if (hasFolder(path3.join(folder, "projects"))) return folder;
+  if (path3.basename(folder).toLowerCase() === "projects") return path3.dirname(folder);
+  const inside = path3.join(folder, ".claude");
+  return hasFolder(path3.join(inside, "projects")) ? inside : folder;
+}
+function hasFolder(folder) {
+  try {
+    return (0, import_fs.statSync)(folder).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function isWithin(folder, root) {
+  const rel = path3.relative(comparable(root), comparable(folder));
+  return !rel.startsWith(`..${path3.sep}`) && rel !== ".." && !path3.isAbsolute(rel);
+}
+function mayHold(dirName, folders) {
+  const name = dirName.toLowerCase();
+  return folders.some((f) => {
+    const wanted = projectDirName(path3.resolve(f)).toLowerCase();
+    if (wanted.length > NAME_LIMIT) return name.startsWith(wanted.slice(0, NAME_LIMIT));
+    return name === wanted || name.startsWith(wanted.endsWith("-") ? wanted : `${wanted}-`);
+  });
+}
+async function sessionFiles(claudeFolder, folders) {
+  const root = path3.join(claudeFolder, "projects");
+  const found = /* @__PURE__ */ new Map();
+  const dirs = await import_fs.promises.readdir(root).catch(() => []);
+  for (const dir of dirs) {
+    if (folders && !mayHold(dir, folders)) continue;
+    const names2 = await import_fs.promises.readdir(path3.join(root, dir)).catch(() => []);
+    await Promise.all(
+      names2.map(async (name) => {
+        const id = name.endsWith(".jsonl") ? name.slice(0, -6) : "";
+        if (!isSessionId(id)) return;
+        const file = path3.join(root, dir, name);
+        const stat2 = await import_fs.promises.stat(file).catch(() => void 0);
+        if (!stat2?.isFile()) return;
+        const other = found.get(id);
+        if (!other || other.modified < stat2.mtimeMs)
+          found.set(id, { id, file, modified: stat2.mtimeMs, size: stat2.size });
+      })
+    );
+  }
+  return [...found.values()].sort((a, b) => b.modified - a.modified);
+}
+async function findSession(claudeFolder, id) {
+  if (!isSessionId(id)) return void 0;
+  const root = path3.join(claudeFolder, "projects");
+  let best;
+  for (const dir of await import_fs.promises.readdir(root).catch(() => [])) {
+    const file = path3.join(root, dir, `${id}.jsonl`);
+    const stat2 = await import_fs.promises.stat(file).catch(() => void 0);
+    if (stat2?.isFile() && (!best || best.modified < stat2.mtimeMs))
+      best = { id, file, modified: stat2.mtimeMs, size: stat2.size };
+  }
+  return best;
+}
+async function continuedIn(session, since) {
+  if (session.modified >= since) return void 0;
+  const dir = path3.dirname(session.file);
+  const later = [];
+  for (const name of await import_fs.promises.readdir(dir).catch(() => [])) {
+    const id = name.endsWith(".jsonl") ? name.slice(0, -6) : "";
+    if (!isSessionId(id) || id === session.id) continue;
+    const file = path3.join(dir, name);
+    const stat2 = await import_fs.promises.stat(file).catch(() => void 0);
+    if (stat2?.isFile() && stat2.mtimeMs >= since) later.push({ id, file, modified: stat2.mtimeMs, size: stat2.size });
+  }
+  if (!later.length) return void 0;
+  let last2 = "";
+  await eachRecord(session.file, void 0, (record) => {
+    if ((record.type === "user" || record.type === "assistant") && typeof record.uuid === "string") last2 = record.uuid;
+  });
+  if (!last2) return void 0;
+  for (const candidate of later.sort((a, b) => b.modified - a.modified)) {
+    let holds = false;
+    await eachRecord(candidate.file, void 0, (record) => void (holds ||= record.uuid === last2));
+    if (holds) return candidate;
+  }
+  return void 0;
+}
+async function eachRecord(file, signal, each) {
+  const seen2 = /* @__PURE__ */ new Set();
+  const line = (text5) => {
+    if (!WANTED.test(text5)) return;
+    let record;
+    try {
+      record = JSON.parse(text5);
+    } catch {
+      return;
+    }
+    if (!record || typeof record !== "object") return;
+    if (typeof record.uuid === "string") {
+      if (seen2.has(record.uuid)) return;
+      seen2.add(record.uuid);
+    }
+    each(record);
+  };
+  let parts = [];
+  for await (const chunk of (0, import_fs.createReadStream)(file, { encoding: "utf8", highWaterMark: 1 << 19 })) {
+    if (signal?.aborted) throw aborted();
+    const text5 = chunk;
+    let start = 0;
+    for (let end = text5.indexOf("\n"); end >= 0; end = text5.indexOf("\n", start)) {
+      parts.push(text5.slice(start, end));
+      line(parts.join(""));
+      parts = [];
+      start = end + 1;
+    }
+    parts.push(text5.slice(start));
+  }
+  line(parts.join(""));
+}
+function userSaid(record) {
+  if (record.type !== "user" || record.isSidechain || record.isMeta) return void 0;
+  if (record.isCompactSummary || record.isVisibleInTranscriptOnly) return void 0;
+  const content = record.message?.content;
+  const raw = typeof content === "string" ? content : Array.isArray(content) ? content.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("\n") : "";
+  let text5 = raw.replace(INSERTED, "").trim();
+  if (!text5 || text5.startsWith("[Request interrupted by user")) return void 0;
+  const name = /<command-name>([\s\S]*?)<\/command-name>/.exec(text5)?.[1].trim();
+  if (name) {
+    const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text5)?.[1].trim() ?? "";
+    return { text: `${name.startsWith("/") ? name : `/${name}`} ${args}`.trim(), command: true };
+  }
+  const shell = /^<bash-input>([\s\S]*?)<\/bash-input>$/.exec(text5)?.[1];
+  if (shell !== void 0) return { text: `! ${shell.trim()}`, command: true };
+  text5 = text5.replace(/<\/?command-message>/g, "").trim();
+  return text5 ? { text: text5, command: text5.startsWith("/") && !text5.includes("\n") } : void 0;
+}
+function match(texts, words2) {
+  const missing = new Set(words2);
+  let best = { text: "", at: 0, hits: 0 };
+  for (const text5 of texts) {
+    const lower = text5.toLowerCase();
+    let hits = 0;
+    let at = -1;
+    for (const word of words2) {
+      const index = lower.indexOf(word);
+      if (index < 0) continue;
+      hits++;
+      missing.delete(word);
+      if (at < 0) at = index;
+    }
+    if (hits > best.hits) best = { text: text5, at, hits };
+    if (!missing.size && best.hits === words2.length) break;
+  }
+  if (missing.size) return void 0;
+  const from = Math.max(0, best.at - 40);
+  const to = best.at + 100;
+  const around = best.text.slice(from, to).replace(/\s+/g, " ").trim();
+  return `${from ? "\u2026" : ""}${around}${to < best.text.length ? "\u2026" : ""}`;
+}
+async function loadTranscript(file, signal) {
+  const heading = new Heading(path3.basename(path3.dirname(file)));
+  const items = [];
+  await eachRecord(file, signal, (record) => {
+    const said = userSaid(record);
+    heading.add(record, said);
+    if (said) items.push({ user: said.text.slice(0, MAX_TEXT) });
+    if (record.isSidechain || record.type !== "assistant" && record.type !== "user") return;
+    if (!said) for (const event of claudeEvents(record)) items.push({ event });
+  });
+  return { title: heading.title, cwd: heading.cwd, items };
+}
+var import_fs, path3, isDirectory, comparable, samePath2, projectDirName, NAME_LIMIT, WANTED, INSERTED, replyText, oneLine, Heading, SessionStore, length, MAX_TEXT;
+var init_history = __esm({
+  "src/ai/history.ts"() {
+    "use strict";
+    import_fs = require("fs");
+    path3 = __toESM(require("path"));
+    init_events();
+    init_runCli();
+    init_session();
+    isDirectory = (folder) => import_fs.promises.stat(folder).then(
+      (s) => s.isDirectory(),
+      () => false
+    );
+    comparable = (p) => {
+      const full = path3.resolve(p);
+      return process.platform === "win32" ? full.toLowerCase() : full;
+    };
+    samePath2 = (a, b) => comparable(a) === comparable(b);
+    projectDirName = (cwd) => cwd.replace(/[^A-Za-z0-9]/g, "-");
+    NAME_LIMIT = 200;
+    WANTED = /"type":"(user|assistant|summary|ai-title|custom-title)"/;
+    INSERTED = /<(system-reminder|local-command-caveat|local-command-stdout|local-command-stderr|bash-stdout|bash-stderr|task-notification|ide_opened_file|ide_selection|ide_diagnostics)>[\s\S]*?<\/\1>/g;
+    replyText = (record) => record.type === "assistant" && !record.isSidechain && Array.isArray(record.message?.content) ? record.message.content.filter((b) => b?.type === "text").map((b) => String(b.text ?? "")).join("\n").trim() : "";
+    oneLine = (text5, length2) => {
+      const flat = text5.replace(/\s+/g, " ").trim();
+      return flat.length > length2 ? `${flat.slice(0, length2 - 1)}\u2026` : flat;
+    };
+    Heading = class {
+      constructor(dirName) {
+        this.dirName = dirName;
+      }
+      dirName;
+      custom = "";
+      summary = "";
+      first = "";
+      command = "";
+      folder;
+      matched = false;
+      add(record, said) {
+        if (record.type === "custom-title") this.custom = String(record.customTitle ?? "") || this.custom;
+        else if (record.type === "ai-title") this.summary = String(record.aiTitle ?? "") || this.summary;
+        else if (record.type === "summary") this.summary = String(record.summary ?? "") || this.summary;
+        if (said) {
+          if (said.command) this.command ||= said.text;
+          else this.first ||= said.text;
+        }
+        if (!this.matched && typeof record.cwd === "string" && record.cwd) {
+          this.matched = projectDirName(record.cwd).toLowerCase() === this.dirName.toLowerCase();
+          if (this.matched || !this.folder) this.folder = record.cwd;
+        }
+      }
+      get title() {
+        return oneLine(this.custom || this.summary || this.first || this.command, 90) || "(no title)";
+      }
+      get cwd() {
+        return this.folder;
+      }
+    };
+    SessionStore = class {
+      constructor(textBudget = 4e7) {
+        this.textBudget = textBudget;
+      }
+      textBudget;
+      cache = /* @__PURE__ */ new Map();
+      held = 0;
+      /** How many files have been read, for tests. */
+      reads = 0;
+      async entry(file, needText, signal) {
+        const known = this.cache.get(file.file);
+        const current = known && known.modified === file.modified && known.size === file.size;
+        if (current && (!needText || known.texts)) return known;
+        const heading = new Heading(path3.basename(path3.dirname(file.file)));
+        const texts = [];
+        const replies = /* @__PURE__ */ new Set();
+        let typed = 0;
+        this.reads++;
+        await eachRecord(file.file, signal, (record) => {
+          const said = userSaid(record);
+          heading.add(record, said);
+          if (said) {
+            typed++;
+            texts.push(said.text);
+          }
+          const reply = replyText(record);
+          if (reply) {
+            replies.add(String(record.message.id ?? record.uuid));
+            texts.push(reply);
+          }
+        });
+        const entry2 = {
+          modified: file.modified,
+          size: file.size,
+          title: heading.title,
+          cwd: heading.cwd,
+          count: typed + replies.size
+        };
+        this.keep(file.file, entry2, texts);
+        return { ...entry2, texts };
+      }
+      keep(file, entry2, texts) {
+        this.held -= length(this.cache.get(file)?.texts);
+        const size2 = length(texts);
+        if (this.held + size2 <= this.textBudget) {
+          entry2.texts = texts;
+          this.held += size2;
+        }
+        this.cache.set(file, entry2);
+      }
+      /** Reports the sessions that match, newest first. Returns true if it stopped at the limit. */
+      async list(claudeFolder, options) {
+        const words2 = (options.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+        const files = await sessionFiles(claudeFolder, options.folders);
+        let found = 0;
+        for (const [index, file] of files.entries()) {
+          if (options.signal?.aborted) throw aborted();
+          let entry2;
+          try {
+            entry2 = await this.entry(file, words2.length > 0, options.signal);
+          } catch (err) {
+            if (options.signal?.aborted) throw err;
+            continue;
+          }
+          options.onProgress?.(index + 1, files.length);
+          if (!entry2.count) continue;
+          const { folders } = options;
+          if (folders && !(entry2.cwd && folders.some((f) => isWithin(entry2.cwd, f)))) continue;
+          const snippet = words2.length ? match([entry2.title, ...entry2.texts ?? []], words2) : "";
+          if (snippet === void 0) continue;
+          options.onRow({
+            id: file.id,
+            file: file.file,
+            title: entry2.title,
+            modified: file.modified,
+            count: entry2.count,
+            cwd: entry2.cwd,
+            snippet: snippet || void 0
+          });
+          if (++found >= (options.limit ?? Infinity)) return true;
+        }
+        return false;
+      }
+    };
+    length = (texts) => texts?.reduce((sum, t) => sum + t.length, 0) ?? 0;
+    MAX_TEXT = 1e5;
+  }
+});
+
+// src/ai/locate.ts
+function expandPath(value, e, workspace32) {
+  let out = value.trim();
+  if (out === "~" || out.startsWith("~/") || out.startsWith("~\\")) out = e.home + out.slice(1);
+  out = out.replace(/\$\{workspaceFolder\}/g, workspace32 ?? "");
+  return out.replace(/\$\{env:([A-Za-z0-9_]+)\}/g, (_, name) => e.env[name] ?? "");
+}
+function names(program, e) {
+  if (e.platform !== "win32") return [program];
+  if (/\.[A-Za-z0-9]{1,4}$/.test(program)) return [program];
+  const extensions2 = (e.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  return extensions2.map((x) => program + x.toLowerCase());
+}
+function pathDirs(e) {
+  const raw = e.env.PATH ?? e.env.Path ?? "";
+  return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
+}
+function knownDirs(e) {
+  const join8 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
+  const home = (...p) => join8(e.home, ...p);
+  const shared = [
+    home(".local", "bin"),
+    home(".claude", "local"),
+    home(".npm-global", "bin"),
+    home(".volta", "bin"),
+    home(".bun", "bin"),
+    home(".cargo", "bin"),
+    home("bin")
+  ];
+  if (e.platform === "darwin") {
+    return [
+      ...shared,
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      "/opt/homebrew/opt/libpq/bin",
+      "/opt/homebrew/opt/mysql-client/bin"
+    ];
+  }
+  if (e.platform === "win32") {
+    const system = e.env.SystemRoot ?? "C:\\Windows";
+    const programs = [
+      e.env.ProgramFiles ?? "C:\\Program Files",
+      e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
+    ];
+    return [
+      e.env.APPDATA ? join8(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
+      e.env.LOCALAPPDATA ? join8(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
+      ...shared,
+      join8(system, "System32", "OpenSSH"),
+      ...programs.flatMap((p) => [
+        join8(p, "Git", "usr", "bin"),
+        join8(p, "Git", "bin"),
+        join8(p, "PuTTY"),
+        ...["17", "16", "15", "14", "13"].map((v) => join8(p, "PostgreSQL", v, "bin")),
+        join8(p, "MySQL", "MySQL Server 8.4", "bin"),
+        join8(p, "MySQL", "MySQL Server 8.0", "bin"),
+        join8(p, "MySQL", "MySQL Shell 8.0", "bin"),
+        join8(p, "sqlite"),
+        join8(p, "sqlite-tools")
+      ])
+    ].filter(Boolean);
+  }
+  return [...shared, "/usr/local/bin", "/usr/bin", "/snap/bin", "/home/linuxbrew/.linuxbrew/bin"];
+}
+function locate(program, e, configured = "", workspace32) {
+  const wanted = configured.trim() ? expandPath(configured, e, workspace32) : "";
+  if (wanted && hasSeparator(wanted)) {
+    return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
+  }
+  const name = wanted || program;
+  const join8 = e.platform === "win32" ? path4.win32.join : path4.posix.join;
+  const search = (dirs, source2) => {
+    for (const dir of dirs) {
+      for (const candidate of names(name, e)) {
+        const full = join8(dir, candidate);
+        if (e.exists(full)) return { path: full, source: source2 };
+      }
+    }
+    return void 0;
+  };
+  return search(pathDirs(e), "path") ?? search(knownDirs(e), "known");
+}
+function commandFor(program, found, configured = "") {
+  return found.source === "path" && !configured.trim() ? program : found.path;
+}
+var path4, hasSeparator;
+var init_locate = __esm({
+  "src/ai/locate.ts"() {
+    "use strict";
+    path4 = __toESM(require("path"));
+    hasSeparator = (p) => p.includes("/") || p.includes("\\");
+  }
+});
+
+// src/mcp/requirements.ts
+function toolForDb(kind) {
+  return kind === "postgres" ? "psql" : kind === "mysql" ? "mysql" : "sqlite3";
+}
+function toolsNeeded(ssh, db) {
+  const needed = /* @__PURE__ */ new Set();
+  if (ssh.length) needed.add("ssh");
+  for (const c of db) needed.add(toolForDb(c.kind));
+  return TOOL_IDS.filter((id) => needed.has(id));
+}
+function installHint(id, platform) {
+  const hints = TOOL_INFO[id].install;
+  return platform === "win32" ? hints.win32 : platform === "darwin" ? hints.darwin : hints.linux;
+}
+function renderCommand(template2, vars) {
+  const known = new Set(Object.keys(vars));
+  const check = (text5) => {
+    for (const m of text5.matchAll(/\{([A-Za-z]+)\}/g)) {
+      if (!known.has(m[1])) throw new Error(`devtool.ssh.command has an unknown placeholder {${m[1]}}.`);
+    }
+  };
+  check(template2);
+  const value = (name) => vars[name];
+  const withGroups = template2.replace(
+    /\[([^[\]]*)\]/g,
+    (_, inner) => [...inner.matchAll(/\{([A-Za-z]+)\}/g)].every((m) => value(m[1])) ? inner : ""
+  );
+  const tokens2 = splitArgs2(withGroups);
+  if (!tokens2.length) throw new Error("devtool.ssh.command is empty.");
+  if (!tokens2.every(isSafeArg)) throw new Error("devtool.ssh.command has a character that is not allowed.");
+  const filled = tokens2.map(
+    (token) => token.replace(/\{([A-Za-z]+)\}/g, (_, name) => {
+      const v = value(name);
+      if (!v)
+        throw new Error(
+          `devtool.ssh.command needs {${name}}, but this server has none. Put it in [ ] to make it optional.`
+        );
+      return v;
+    })
+  );
+  if (!isSafePath(filled[0]))
+    throw new Error("The program in devtool.ssh.command has characters that are not allowed.");
+  return { file: filled[0], args: filled.slice(1) };
+}
+var REQUIREMENTS_URL, TOOL_INFO, TOOL_IDS;
+var init_requirements = __esm({
+  "src/mcp/requirements.ts"() {
+    "use strict";
+    init_agents();
+    REQUIREMENTS_URL = "https://github.com/root-Shubh/sv_devtools#connection-requirements";
+    TOOL_INFO = {
+      ssh: {
+        id: "ssh",
+        label: "SSH client",
+        setting: "ssh.path",
+        use: "Connect to saved servers, and let agents run commands on them.",
+        install: {
+          win32: 'Turn on "OpenSSH Client" in Settings > Apps > Optional features, or install Git for Windows (it includes ssh). To use PuTTY or another client instead, set "devtool.ssh.command".',
+          darwin: "ssh comes with macOS. If it is missing, install the Xcode command line tools: xcode-select --install.",
+          linux: "Install the OpenSSH client, for example: sudo apt install openssh-client"
+        }
+      },
+      psql: {
+        id: "psql",
+        label: "PostgreSQL client (psql)",
+        setting: "db.psqlPath",
+        use: "Open PostgreSQL connections and run read queries.",
+        install: {
+          win32: 'Install the PostgreSQL "Command Line Tools" from postgresql.org/download/windows, then use Locate if it is not found.',
+          darwin: "brew install libpq, then locate /opt/homebrew/opt/libpq/bin/psql.",
+          linux: "Install the client package, for example: sudo apt install postgresql-client"
+        }
+      },
+      mysql: {
+        id: "mysql",
+        label: "MySQL client (mysql)",
+        setting: "db.mysqlPath",
+        use: "Open MySQL connections and run read queries.",
+        install: {
+          win32: "Install MySQL Shell or MySQL Server from dev.mysql.com/downloads, then use Locate if it is not found.",
+          darwin: "brew install mysql-client, then locate /opt/homebrew/opt/mysql-client/bin/mysql.",
+          linux: "Install the client package, for example: sudo apt install mysql-client"
+        }
+      },
+      sqlite3: {
+        id: "sqlite3",
+        label: "SQLite shell (sqlite3)",
+        setting: "db.sqlite3Path",
+        use: "Open SQLite files and run read queries.",
+        install: {
+          win32: 'Download "sqlite-tools" from sqlite.org/download.html and unzip it, then use Locate to pick sqlite3.exe.',
+          darwin: "sqlite3 comes with macOS.",
+          linux: "Install it, for example: sudo apt install sqlite3"
+        }
+      }
+    };
+    TOOL_IDS = Object.keys(TOOL_INFO);
+  }
+});
+
+// src/ui/programs.ts
+function missingText(tool21) {
+  const info = TOOL_INFO[tool21];
+  const custom = setting(info.setting);
+  const lead = custom ? `${info.label} was not found at "${custom}".` : `${info.label} was not found on this computer.`;
+  return `${lead} ${installHint(tool21, process.platform)} If it is installed elsewhere, set devtool.${info.setting}.`;
+}
+function toolProgram(tool21) {
+  const found = findTool(tool21);
+  if (!found) throw new MissingTool(tool21);
+  return { command: commandFor(tool21, found, setting(TOOL_INFO[tool21].setting)), found };
+}
+var vscode8, fs4, os, locateEnv, workspace6, setting, MissingTool, findTool, findProgram;
+var init_programs = __esm({
+  "src/ui/programs.ts"() {
+    "use strict";
+    vscode8 = __toESM(require("vscode"));
+    fs4 = __toESM(require("fs"));
+    os = __toESM(require("os"));
+    init_locate();
+    init_requirements();
+    locateEnv = () => ({
+      platform: process.platform,
+      env: process.env,
+      home: os.homedir(),
+      exists: (file) => {
+        try {
+          return fs4.statSync(file).isFile();
+        } catch {
+          return false;
+        }
+      }
+    });
+    workspace6 = () => vscode8.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    setting = (key) => vscode8.workspace.getConfiguration("devtool").get(key, "").trim();
+    MissingTool = class extends Error {
+      constructor(tool21) {
+        super(missingText(tool21));
+        this.tool = tool21;
+      }
+      tool;
+    };
+    findTool = (tool21) => locate(tool21, locateEnv(), setting(TOOL_INFO[tool21].setting), workspace6());
+    findProgram = (name) => locate(name, locateEnv(), "", workspace6());
+  }
+});
+
+// src/ui/agentConfig.ts
+function agents() {
+  const builtin2 = Object.keys(AGENT_LABELS).map(
+    (id) => id === "api" ? { id, label: AGENT_LABELS[id], kind: "api" } : { id, label: AGENT_LABELS[id], kind: "cli", cli: id }
+  );
+  return [
+    ...builtin2,
+    ...customAgents().agents.map((custom) => ({ id: custom.id, label: custom.label, kind: "custom", custom }))
+  ];
+}
+function findAgent(agent) {
+  if (agent.kind === "api") return void 0;
+  const env15 = locateEnv();
+  if (agent.custom) return locate(agent.custom.command, env15, agent.custom.command, workspace8());
+  const cli = agent.cli;
+  return locate(cli, env15, config().get(pathSetting(cli), ""), workspace8());
+}
+function agentCommand(agent) {
+  const found = findAgent(agent);
+  if (!found) throw new AgentNotFound(agent);
+  const configured = agent.custom ? agent.custom.command : config().get(pathSetting(agent.cli), "");
+  return commandFor(agent.custom?.command ?? agent.cli, found, configured);
+}
+function extraArgs(agent) {
+  return agent.cli ? safeArgs(config().get(`ai.${agent.cli}Args`, []), `devtool.ai.${agent.cli}Args`) : [];
+}
+function agentEnv(agent) {
+  const raw = config().get("ai.env", {});
+  const env15 = {};
+  for (const [name, value] of Object.entries({ ...raw, ...agent.custom?.env })) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== "string") {
+      throw new Error(`devtool.ai.env: "${name}" must be a variable name with a text value.`);
+    }
+    env15[name] = value;
+  }
+  const chosen = agent.cli === "claude" ? claudeConfigSetting() : void 0;
+  if (chosen) {
+    const own = env15.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path5.join(os2.homedir(), ".claude");
+    if (!samePath2(chosen, own)) env15.CLAUDE_CONFIG_DIR = chosen;
+  }
+  return env15;
+}
+function claudeConfigSetting() {
+  const value = config().get("claude.folder", "");
+  return value.trim() ? resolveClaudeFolder(expandPath(value, locateEnv(), workspace8()), {}, os2.homedir()) : void 0;
+}
+function claudeUserFolders(project = workspace8()) {
+  const env15 = {
+    ...process.env,
+    ...config().get("ai.env", {})
+  };
+  if (env15.CLAUDE_CONFIG_DIR) {
+    const known = { env: process.env, home: os2.homedir() };
+    env15.CLAUDE_CONFIG_DIR = expandPath(env15.CLAUDE_CONFIG_DIR, known, workspace8());
+  }
+  const chosen = claudeConfigSetting();
+  if (chosen && !samePath2(chosen, env15.CLAUDE_CONFIG_DIR || path5.join(os2.homedir(), ".claude"))) {
+    env15.CLAUDE_CONFIG_DIR = chosen;
+  }
+  return claudeFolders(os2.homedir(), env15, project);
+}
+function agentCwd(agent) {
+  const value = agent.custom?.cwd ?? config().get("ai.cwd", "");
+  if (!value.trim()) return workspace8();
+  const dir = expandPath(value, locateEnv(), workspace8());
+  if (!isSafePath(dir)) throw new Error("The working folder has characters that are not safe on a command line.");
+  return dir;
+}
+var vscode9, os2, path5, config, workspace8, customAgents, agentById, pathSetting, AgentNotFound;
+var init_agentConfig = __esm({
+  "src/ui/agentConfig.ts"() {
+    "use strict";
+    vscode9 = __toESM(require("vscode"));
+    init_store();
+    init_agents();
+    init_locate();
+    os2 = __toESM(require("os"));
+    path5 = __toESM(require("path"));
+    init_history();
+    init_programs();
+    config = () => vscode9.workspace.getConfiguration("devtool");
+    workspace8 = () => vscode9.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    customAgents = () => parseCustomAgents(config().get("ai.customAgents", []));
+    agentById = (id) => agents().find((a) => a.id === id) ?? agents()[0];
+    pathSetting = (cli) => `ai.${cli}Path`;
+    AgentNotFound = class extends Error {
+      constructor(agent) {
+        const where = agent.custom ? `Check the command of "${agent.label}" in devtool.ai.customAgents.` : `Set its location in Settings (devtool.${pathSetting(agent.cli)}), or install it.`;
+        super(`${agent.label} was not found on this computer. ${where}`);
+        this.agent = agent;
+      }
+      agent;
+    };
   }
 });
 
@@ -7400,11 +9269,11 @@ function dbCommand(c, sql) {
   };
 }
 function assertReadOnlySql(sql) {
-  const text4 = sql.trim().replace(/;\s*$/, "");
-  if (!/^(select|with|show|explain|describe)\b/i.test(text4) || /[;\\]/.test(text4)) {
+  const text5 = sql.trim().replace(/;\s*$/, "");
+  if (!/^(select|with|show|explain|describe)\b/i.test(text5) || /[;\\]/.test(text5)) {
     throw new Error("Only a single read query is allowed (select, with, show, explain, describe).");
   }
-  return text4;
+  return text5;
 }
 function httpsBase(url) {
   const base = url.trim().replace(/\/+$/, "");
@@ -7412,115 +9281,10 @@ function httpsBase(url) {
   return base;
 }
 var isToken;
-var init_validate = __esm({
+var init_validate2 = __esm({
   "src/mcp/validate.ts"() {
     "use strict";
     isToken = (v) => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(v);
-  }
-});
-
-// src/ai/runCli.ts
-var runCli_exports = {};
-__export(runCli_exports, {
-  runCli: () => runCli
-});
-function safeErrors(errors, prompt) {
-  const lines3 = errors.split(/\r?\n/).filter((l) => l.trim().length < 12 || !prompt.includes(l.trim()));
-  return redact(lines3.join("\n")).trim();
-}
-function killTree(child) {
-  if (!child.pid) return;
-  if (process.platform === "win32") {
-    const taskkill = path3.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    (0, import_child_process2.execFile)(taskkill, ["/pid", String(child.pid), "/t", "/f"], (error) => {
-      if (error) child.kill();
-    });
-    return;
-  }
-  try {
-    process.kill(-child.pid, "SIGTERM");
-  } catch {
-    child.kill();
-  }
-}
-function runCli(executable, args, cwd, prompt, onText, signal, env14 = {}, watch = {}) {
-  return new Promise((resolve4, reject) => {
-    const windows = process.platform === "win32";
-    if (windows && !isSafePath(executable)) {
-      reject(new Error("The CLI path has characters that are not safe on a command line."));
-      return;
-    }
-    const aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
-    if (signal.aborted) {
-      reject(aborted());
-      return;
-    }
-    const quote2 = (a) => windows ? `"${a}"` : a;
-    watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
-    const line = [quote2(executable), ...args.map(quote2)].join(" ");
-    const added = Object.keys(env14).join(", ");
-    watch.raw?.(
-      "command",
-      `${line}
-folder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `
-environment added (values hidden): ${added}` : ""}
-`
-    );
-    const child = (0, import_child_process2.spawn)(quote2(executable), args.map(quote2), {
-      cwd,
-      shell: windows,
-      detached: !windows,
-      // its own process group, so that Stop can end all of it
-      env: { ...process.env, ...env14 }
-    });
-    const stop = () => {
-      killTree(child);
-      watch.log?.("Stopped before it finished.");
-      watch.raw?.("exit", "stopped before it finished");
-      reject(aborted());
-    };
-    signal.addEventListener("abort", stop, { once: true });
-    let errors = "";
-    child.stdout.setEncoding("utf8").on("data", (d) => {
-      watch.raw?.("stdout", d);
-      onText(d);
-    });
-    child.stderr.setEncoding("utf8").on("data", (d) => {
-      watch.raw?.("stderr", d);
-      errors = (errors + d).slice(-2e3);
-      watch.stderr?.(safeErrors(errors, prompt));
-    });
-    child.on("error", (e) => {
-      signal.removeEventListener("abort", stop);
-      watch.log?.(`Could not start: ${e.code ?? e.message}`);
-      watch.raw?.("exit", `could not start: ${e.message}`);
-      reject(
-        e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
-      );
-    });
-    child.on("close", (code) => {
-      signal.removeEventListener("abort", stop);
-      if (signal.aborted) return;
-      watch.raw?.("exit", `exit code ${code}`);
-      const said = safeErrors(errors, prompt);
-      watch.log?.(`Exited with code ${code}.${said ? `
-${said}` : ""}`);
-      if (code === 0) resolve4();
-      else reject(new Error(errors.trim() || `${executable} exited with code ${code}`));
-    });
-    child.stdin.on("error", () => void 0);
-    watch.raw?.("stdin", prompt);
-    child.stdin.end(prompt);
-  });
-}
-var import_child_process2, path3;
-var init_runCli = __esm({
-  "src/ai/runCli.ts"() {
-    "use strict";
-    import_child_process2 = require("child_process");
-    path3 = __toESM(require("path"));
-    init_agents();
-    init_redact();
   }
 });
 
@@ -7701,31 +9465,65 @@ var chatHtml_exports = {};
 __export(chatHtml_exports, {
   buildChatHtml: () => buildChatHtml
 });
-function buildChatHtml(nonce2) {
+function buildChatHtml(nonce2, terminal) {
+  const styles = terminal ? `${terminal.cspSource} 'unsafe-inline'` : `'nonce-${nonce2}'`;
+  const links = terminal ? `<link rel="stylesheet" href="${terminal.style}">` + terminal.scripts.map((src) => `<script nonce="${nonce2}" src="${src}"></script>`).join("") : "";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce2}'; script-src 'nonce-${nonce2}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${styles}; script-src 'nonce-${nonce2}';">
 <style nonce="${nonce2}">
   * { box-sizing: border-box; }
-  body { margin:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
+  body { margin:0; padding:0; height:100vh; display:flex; flex-direction:column; font-family:var(--vscode-font-family);
     font-size:var(--vscode-font-size); color:var(--vscode-foreground); }
-  header { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 6px; padding:6px 10px; }
-  header button { background:transparent; color:var(--vscode-descriptionForeground); padding:1px 8px; font-size:.9em; }
-  header button:hover { background:var(--vscode-toolbar-hoverBackground); color:var(--vscode-foreground); }
-  select { flex:1 1 40%; min-width:0; padding:3px 6px; border-radius:6px; color:var(--vscode-dropdown-foreground);
-    background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border); }
-  button { font:inherit; cursor:pointer; border:0; border-radius:6px; padding:5px 12px;
+  header { display:flex; flex-direction:column; gap:4px; padding:6px 8px;
+    border-bottom:1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border))); }
+  .bar { display:flex; align-items:center; gap:4px; min-width:0; }
+  h1 { flex:1; min-width:0; margin:0; font-size:1em; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .icon { flex:none; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0;
+    background:transparent; color:var(--vscode-icon-foreground, var(--vscode-foreground)); }
+  .icon:hover { background:var(--vscode-toolbar-hoverBackground); }
+  .icon svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+  #more svg { stroke-width:2.4; }
+  .icon[aria-pressed="true"], .icon[aria-expanded="true"] { background:var(--vscode-toolbar-activeBackground, var(--vscode-toolbar-hoverBackground));
+    outline:1px solid var(--vscode-contrastActiveBorder, transparent); }
+  .menuwrap { position:relative; flex:none; }
+  #menu { position:absolute; z-index:5; right:0; top:100%; margin-top:2px; min-width:180px; padding:4px; display:flex; flex-direction:column;
+    border-radius:6px; background:var(--vscode-menu-background, var(--vscode-dropdown-background));
+    color:var(--vscode-menu-foreground, var(--vscode-dropdown-foreground));
+    border:1px solid var(--vscode-contrastBorder, var(--vscode-menu-border, var(--vscode-widget-border, var(--vscode-panel-border))));
+    box-shadow:0 2px 8px var(--vscode-widget-shadow, transparent); }
+  #menu button { display:flex; justify-content:space-between; gap:12px; text-align:left; white-space:nowrap; background:transparent;
+    color:inherit; padding:4px 8px; border-radius:4px; }
+  #menu button:hover, #menu button:focus { background:var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground));
+    color:var(--vscode-menu-selectionForeground, inherit); outline:1px solid var(--vscode-contrastActiveBorder, transparent); outline-offset:-1px; }
+  #verbose .check { visibility:hidden; }
+  #verbose[aria-checked="true"] .check { visibility:visible; }
+  select { flex:1 1 0; min-width:0; max-width:220px; padding:2px 1px; border-radius:6px; font:inherit; color:var(--vscode-dropdown-foreground);
+    background:var(--vscode-dropdown-background); border:1px solid var(--vscode-dropdown-border, var(--vscode-contrastBorder, transparent)); }
+  button { font:inherit; cursor:pointer; border-radius:6px; padding:4px 12px;
+    border:1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
     color:var(--vscode-button-secondaryForeground); background:var(--vscode-button-secondaryBackground); }
   button.primary { color:var(--vscode-button-foreground); background:var(--vscode-button-background); }
   button:disabled { opacity:.5; cursor:default; }
-  :focus-visible { outline:1px solid var(--vscode-focusBorder); outline-offset:2px; }
+  #menu button, .icon { border-color:transparent; }
+  .switch { flex:none; display:flex; margin-left:auto; border-radius:6px;
+    border:1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border))); }
+  .switch button { padding:1px 5px; font-size:.9em; background:transparent; color:var(--vscode-descriptionForeground); border:0; }
+  .switch button[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground);
+    outline:1px solid var(--vscode-contrastActiveBorder, transparent); outline-offset:-1px; }
+  #pty { flex:1; min-height:0; overflow:hidden; padding:4px 0 4px 8px; }
+  #pty[hidden] { display:none; }
+  #side-note { margin:6px 10px 0; text-align:center; font-size:.9em; color:var(--vscode-descriptionForeground); }
+  :focus-visible { outline:1px solid var(--vscode-focusBorder); outline-offset:1px; }
+  #agent { flex-grow:1.3; }
   #log { flex:1; overflow:auto; padding:4px 10px; }
   .msg { margin:0 0 10px; padding:8px 10px; border-radius:10px; white-space:pre-wrap; word-break:break-word;
     line-height:1.45; }
-  .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground); }
+  .you { margin-left:24px; background:var(--vscode-button-background); color:var(--vscode-button-foreground);
+    border:1px solid var(--vscode-contrastBorder, transparent); }
   .agent { padding:0 2px; }
   .md { white-space:normal; }
   .md > :first-child { margin-top:0; }
@@ -7768,79 +9566,155 @@ function buildChatHtml(nonce2) {
   #notice { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 10px 0; padding:6px 10px;
     border-radius:8px; border:1px solid var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   #notice[hidden] { display:none; }
+  #notice button { flex:none; white-space:nowrap; }
   .empty { margin:16px 12px; text-align:center; color:var(--vscode-descriptionForeground); }
   .empty h2 { margin:0 0 6px; font-size:1.25em; font-weight:600; color:var(--vscode-foreground); }
-  header { border-bottom:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
-  footer { padding:8px 10px 10px; }
-  .box { border:1px solid var(--vscode-input-border, var(--vscode-widget-border, var(--vscode-panel-border))); border-radius:10px;
-    background:var(--vscode-input-background); padding:8px; }
+  footer { padding:6px 8px; }
+  .box { position:relative; border:1px solid var(--vscode-contrastBorder, var(--vscode-input-border, var(--vscode-widget-border, var(--vscode-panel-border))));
+    border-radius:10px; background:var(--vscode-input-background); padding:6px; }
   .box:focus-within { border-color:var(--vscode-focusBorder); }
-  textarea { width:100%; min-height:56px; resize:vertical; border:0; outline:0; background:transparent;
-    color:var(--vscode-input-foreground); font:inherit; }
-  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
-  .chip { border:1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius:999px; padding:2px 9px; font-size:.85em;
-    background:transparent; color:var(--vscode-descriptionForeground); }
-  .chip[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground); }
+  textarea:focus-visible { outline:0; }
+  textarea { display:block; width:100%; min-height:52px; resize:vertical; border:0; outline:0; margin:0 0 4px; padding:2px;
+    background:transparent; color:var(--vscode-input-foreground); font:inherit; }
+  .chips { display:flex; flex-wrap:wrap; gap:3px; margin-bottom:4px; }
+  .chip { border:1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border))); border-radius:999px;
+    padding:1px 7px; font-size:.85em; white-space:nowrap; background:transparent; color:var(--vscode-descriptionForeground); }
+  .chip[aria-pressed="true"] { background:var(--vscode-badge-background); color:var(--vscode-badge-foreground);
+    border-color:var(--vscode-contrastActiveBorder, transparent); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  #fix { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #send { flex:none; min-width:64px; }
+  #suggest { position:absolute; z-index:4; left:0; right:0; bottom:100%; margin-bottom:4px; max-height:180px; overflow:auto; padding:4px;
+    border-radius:6px; background:var(--vscode-editorSuggestWidget-background, var(--vscode-editorWidget-background));
+    color:var(--vscode-editorSuggestWidget-foreground, var(--vscode-foreground));
+    border:1px solid var(--vscode-contrastBorder, var(--vscode-editorSuggestWidget-border, var(--vscode-widget-border, var(--vscode-panel-border)))); }
+  .option { display:flex; justify-content:space-between; gap:8px; padding:2px 6px; border-radius:4px; cursor:pointer; }
+  .option span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .option small { flex:none; color:inherit; opacity:.8; }
+  .option[aria-selected="true"] { background:var(--vscode-editorSuggestWidget-selectedBackground, var(--vscode-list-activeSelectionBackground));
+    color:var(--vscode-editorSuggestWidget-selectedForeground, var(--vscode-list-activeSelectionForeground));
+    outline:1px solid var(--vscode-contrastActiveBorder, transparent); outline-offset:-1px; }
+  #status { display:flex; gap:10px; padding:0 10px 5px; font-size:.82em; white-space:nowrap; overflow:hidden;
+    color:var(--vscode-descriptionForeground); }
+  #status span { flex:none; }
+  #status span.model { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   small { color:var(--vscode-descriptionForeground); }
-  .step { position:relative; margin:0 0 6px; padding:0 0 0 18px; font-family:var(--vscode-editor-font-family, monospace);
-    font-size:.88em; word-break:break-all; color:var(--vscode-descriptionForeground); }
-  .step::before { content:""; position:absolute; left:2px; top:.4em; width:8px; height:8px; border-radius:50%;
-    background:var(--vscode-progressBar-background); }
-  .step b { color:var(--vscode-foreground); }
-  .step.running::before { animation:pulse 1s infinite alternate; }
-  .step.ok::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
-  .step.failed::before { background:var(--vscode-errorForeground); }
+  .step { margin:0 0 6px; border-radius:6px;
+    border:1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border))); }
+  .step > summary { display:flex; align-items:center; gap:6px; padding:3px 8px; cursor:pointer; list-style:none; font-size:.9em; }
+  .step > summary::-webkit-details-marker { display:none; }
+  .step > summary::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--vscode-progressBar-background); }
+  .step > summary::after { content:"\\203A"; flex:none; color:var(--vscode-descriptionForeground); }
+  .step[open] > summary::after { transform:rotate(90deg); }
+  .step b { flex:none; max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .target { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-family:var(--vscode-editor-font-family, monospace); color:var(--vscode-descriptionForeground); }
+  .state { flex:none; }
+  .step.running > summary::before { animation:pulse 1s infinite alternate; }
+  .step.ok > summary::before { background:var(--vscode-testing-iconPassed, var(--vscode-panel-border)); }
+  .step.failed { border-color:var(--vscode-errorForeground); }
+  .step.failed > summary::before { background:var(--vscode-errorForeground); }
+  .step.failed .state { color:var(--vscode-errorForeground); }
+  .body { padding:0 8px 6px; }
+  .body > * { margin:4px 0 0; }
+  .body pre, .diff { max-height:220px; overflow:auto; padding:4px 6px; border-radius:4px; white-space:pre-wrap; word-break:break-all;
+    font-family:var(--vscode-editor-font-family, monospace); font-size:.85em;
+    background:var(--vscode-textCodeBlock-background, var(--vscode-editorWidget-background)); }
+  .diff .add { background:var(--vscode-diffEditor-insertedLineBackground, var(--vscode-diffEditor-insertedTextBackground)); }
+  .diff .del { background:var(--vscode-diffEditor-removedLineBackground, var(--vscode-diffEditor-removedTextBackground)); }
+  .diff .gap { color:var(--vscode-descriptionForeground); }
+  .body button { font-size:.85em; padding:1px 8px; }
   .files { margin:0 0 10px; color:var(--vscode-descriptionForeground); }
   .files summary { cursor:pointer; }
   @keyframes pulse { to { opacity:.25; } }
-  @media (prefers-reduced-motion: reduce) { .step.running::before { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .step.running > summary::before { animation:none; } }
   .map { display:block; width:100%; max-width:520px; margin-top:4px; }
   .map line { stroke:var(--vscode-widget-border, var(--vscode-panel-border)); }
   .map circle { fill:var(--vscode-progressBar-background); }
   .map .edit circle { fill:var(--vscode-editorWarning-foreground, var(--vscode-panel-border)); }
   .map text { fill:var(--vscode-foreground); font-size:11px; }
   .map g[role="button"] { cursor:pointer; }
+  [hidden] { display:none !important; }
+  #past { flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; padding:8px 10px; }
+  #past input { width:100%; padding:4px 8px; border-radius:6px; font:inherit; color:var(--vscode-input-foreground);
+    background:var(--vscode-input-background); border:1px solid var(--vscode-input-border, var(--vscode-panel-border)); }
+  #past-list { flex:1; overflow:auto; }
+  .session { display:block; width:100%; margin:0 0 4px; padding:6px 8px; text-align:left; background:transparent;
+    color:var(--vscode-foreground); border:1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border))); }
+  .session:hover { background:var(--vscode-list-hoverBackground); }
+  .session span, .session small { display:block; overflow-wrap:anywhere; }
+  .banner { margin:0 0 10px; text-align:center; overflow-wrap:anywhere; color:var(--vscode-descriptionForeground); }
+  .banner.locked { color:var(--vscode-errorForeground); }
+  .earlier { display:block; margin:0 auto 10px; }
 </style>
 </head>
 <body>
 <header>
-  <select id="agent" aria-label="Agent">
-    <option value="claude">Claude Code</option>
-    <option value="codex">Codex CLI</option>
-    <option value="copilot">Copilot CLI</option>
-    <option value="api">API model</option>
-  </select>
-  <select id="mode" aria-label="Mode">
-    <option value="read">Read only</option>
-    <option value="auto">Auto edit</option>
-    <option value="full">Full access</option>
-  </select>
-  <button id="setup" title="Set up agents: where they are installed, their arguments, your own commands">Set up</button>
-  <button id="terminal" title="Open the agent's own terminal">Terminal</button>
-  <button id="verbose" class="chip" aria-pressed="false" title="Show the command sent and every event that comes back">Verbose</button>
-  <button id="popout" title="Open in a new window">Pop out</button>
-  <button id="clear">New</button>
+  <div class="bar">
+    <h1 id="title">New conversation</h1>
+    <button id="past-button" class="icon" aria-pressed="false" aria-label="History" title="History: past Claude Code sessions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg></button>
+    <button id="clear" class="icon" aria-label="New conversation" title="New conversation"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+    <span class="menuwrap" id="menuwrap">
+      <button id="more" class="icon" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="More actions" title="More actions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01"/></svg></button>
+      <div id="menu" role="menu" aria-label="More actions" hidden>
+        <button id="setup" role="menuitem" tabindex="-1" title="Set up agents: where they are installed, their arguments, your own commands">Set up agents</button>
+        <button id="popout" role="menuitem" tabindex="-1" title="Open in a new window">Pop out</button>
+        <button id="verbose" role="menuitemcheckbox" tabindex="-1" aria-checked="false" title="Show the command sent and every event that comes back"><span>Verbose</span><span class="check" aria-hidden="true">&#10003;</span></button>
+        <button id="claude-folder" role="menuitem" tabindex="-1" title="Skills, agents, commands and settings in .claude">Claude folder</button>
+      </div>
+    </span>
+  </div>
+  <div class="bar">
+    <select id="agent" aria-label="Agent">
+      <option value="claude">Claude Code</option>
+      <option value="codex">Codex CLI</option>
+      <option value="copilot">Copilot CLI</option>
+      <option value="api">API model</option>
+    </select>
+    <select id="mode" aria-label="Mode">
+      <option value="read">Read only</option>
+      <option value="auto">Auto edit</option>
+      <option value="full">Full access</option>
+    </select>
+    <span class="switch" role="group" aria-label="Where this conversation is live">
+      <button id="side-chat" aria-pressed="true" title="Carry on here in the chat">Chat</button>
+      <button id="terminal" aria-pressed="false" title="Open the agent's own terminal. Claude Code continues this conversation there">Terminal</button>
+    </span>
+  </div>
 </header>
 <div id="notice" role="status" hidden><span id="notice-text"></span><button id="notice-setup">Set up</button></div>
+<div id="side-note" role="status" hidden></div>
 <div id="log" role="log" aria-live="polite">
-  <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
+  <div class="empty"><h2>What should we work on?</h2><p>Pick what to attach below. Type / for commands and skills.</p><small><b>Read only</b> changes nothing. <b>Auto edit</b> changes project files. <b>Full access</b> runs anything.</small></div>
 </div>
-<footer>
+<div id="pty" aria-label="Terminal" hidden></div>
+<div id="past" hidden>
+  <input id="past-query" type="search" placeholder="Search messages" aria-label="Search past sessions">
+  <div class="row">
+    <button id="past-all" class="chip" aria-pressed="false">All projects</button>
+    <button id="past-folder" class="chip">Choose folder</button>
+  </div>
+  <small id="past-status" role="status"></small>
+  <div id="past-list"></div>
+</div>
+<footer id="composer">
   <div class="box">
-    <div class="chips">
+    <div id="suggest" role="listbox" aria-label="Commands and skills" hidden></div>
+    <div class="chips" role="group" aria-label="Attach as context">
       <button class="chip" data-context="terminal" aria-pressed="false">Terminal</button>
       <button class="chip" data-context="problems" aria-pressed="false">Problems</button>
       <button class="chip" data-context="selection" aria-pressed="false">Selection</button>
       <button class="chip" data-context="diff" aria-pressed="false">Git diff</button>
     </div>
-    <textarea id="input" placeholder="Ask anything (Enter to send)" aria-label="Message"></textarea>
+    <textarea id="input" placeholder="Ask anything, or / for commands" aria-label="Message" aria-controls="suggest" aria-autocomplete="list"></textarea>
     <div class="row">
-      <button id="fix">Fix in terminal</button>
-      <span><button id="stop" disabled>Stop</button> <button id="send" class="primary">Send</button></span>
+      <button id="fix" title="Hand the message and context to the agent in a new terminal">Fix in terminal</button>
+      <button id="send" class="primary" title="Send (Enter)">Send</button>
     </div>
   </div>
 </footer>
+<div id="status" role="status" aria-label="Conversation details" hidden></div>
+${links}
 <script nonce="${nonce2}">
 ${MARKDOWN_SCRIPT}
   const vscode = acquireVsCodeApi();
@@ -7850,7 +9724,7 @@ ${MARKDOWN_SCRIPT}
   const chips = [...document.querySelectorAll(".chip[data-context]")];
   const SVG = "http://www.w3.org/2000/svg";
   // One "turn" is the current reply: text and tool steps, in the order they arrive.
-  let turn, busy = false;
+  let turn, busy = false, locked = false;
   const context = () => chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.context);
   const make = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -7866,15 +9740,152 @@ ${MARKDOWN_SCRIPT}
   };
   const scroll = () => (log.scrollTop = log.scrollHeight);
   function add(el) { log.querySelector(".empty")?.remove(); log.appendChild(el); scroll(); return el; }
-  function setBusy(value) { busy = value; $("send").disabled = value; $("stop").disabled = !value; }
+  // One button: it sends, and while a reply is running it stops it.
+  function setBusy(value) {
+    busy = value;
+    const send = $("send");
+    send.textContent = value ? "Stop" : "Send";
+    send.title = value ? "Stop the reply" : "Send (Enter)";
+    send.className = value ? "" : "primary";
+    send.disabled = !value && locked;
+    updateSide();
+  }
+
+  // Which side of a Claude Code conversation is live. Only that side writes to it.
+  let side = "chat", terminalOpen = false, handedOver = "", embedded = false;
+  // The terminal inside the panel. Output that arrives before it is first shown waits in "early".
+  let screen, fitter, early = "";
+  const cssValue = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function terminalColours() {
+    const colours = {
+      background: cssValue("--vscode-terminal-background") || cssValue("--vscode-sideBar-background") || cssValue("--vscode-editor-background"),
+      foreground: cssValue("--vscode-terminal-foreground") || cssValue("--vscode-foreground"),
+      cursor: cssValue("--vscode-terminalCursor-foreground") || cssValue("--vscode-foreground"),
+      selectionBackground: cssValue("--vscode-terminal-selectionBackground")
+    };
+    ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].forEach((n) => {
+      const title = n[0].toUpperCase() + n.slice(1);
+      colours[n] = cssValue("--vscode-terminal-ansi" + title);
+      colours["bright" + title] = cssValue("--vscode-terminal-ansiBright" + title);
+    });
+    Object.keys(colours).forEach((k) => { if (!colours[k]) delete colours[k]; });
+    return colours;
+  }
+  function fitScreen() {
+    if (!screen || $("pty").hidden) return;
+    fitter.fit();
+    vscode.postMessage({ type: "ptyResize", cols: screen.cols, rows: screen.rows });
+  }
+  function openScreen() {
+    if (screen || !window.Terminal) return;
+    screen = new window.Terminal({
+      cursorBlink: true,
+      scrollback: 5000,
+      fontFamily: cssValue("--vscode-editor-font-family") || "monospace",
+      fontSize: parseInt(cssValue("--vscode-editor-font-size"), 10) || 13,
+      theme: terminalColours()
+    });
+    fitter = new window.FitAddon.FitAddon();
+    screen.loadAddon(fitter);
+    screen.open($("pty"));
+    screen.onData((data) => vscode.postMessage({ type: "ptyInput", data }));
+    // Ctrl+C copies when something is selected and interrupts when nothing is. Ctrl+V is left to the browser.
+    screen.attachCustomKeyEventHandler((e) => {
+      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey)) return true;
+      if (key === "v") return false;
+      if (key !== "c" || !screen.hasSelection()) return true;
+      if (e.type === "keydown") navigator.clipboard.writeText(screen.getSelection());
+      return false;
+    });
+    new ResizeObserver(fitScreen).observe($("pty"));
+    screen.write(early);
+    early = "";
+  }
+  function onPty(data) {
+    if (data.reset) {
+      early = "";
+      if (screen) screen.reset();
+    }
+    if (screen) screen.write(data.data);
+    else early = (early + data.data).slice(-200000);
+  }
+  function updateSide() {
+    const claude = agent.value === "claude";
+    const away = side === "terminal";
+    $("side-chat").hidden = !claude;
+    $("side-chat").setAttribute("aria-pressed", String(!away));
+    $("terminal").setAttribute("aria-pressed", String(claude && away));
+    $("terminal").disabled = claude && busy;
+    $("side-note").hidden = !(claude && (away || terminalOpen));
+    $("side-note").textContent = away
+      ? "Live in the terminal. Choose Chat to see what happened there and carry on here."
+      : "The terminal is still open. Sending a message here closes it.";
+    $("composer").hidden = away || pastOpen();
+    const panel = embedded && claude && away && !pastOpen();
+    const appeared = panel && $("pty").hidden;
+    $("pty").hidden = !panel;
+    log.hidden = panel || pastOpen();
+    if (panel) $("side-note").hidden = true;
+    if (appeared) {
+      openScreen();
+      fitScreen();
+      if (screen) screen.focus();
+    }
+    agent.disabled = away;
+    mode.disabled = away || isCustom();
+    drawStatus();
+  }
+  function onSide(data) {
+    side = data.side;
+    terminalOpen = data.open;
+    embedded = !!data.embedded;
+    if (side === "terminal") {
+      agent.value = "claude";
+      // What was handed to the terminal leaves the box only once it has gone there.
+      if (handedOver && input.value.trim() === handedOver) input.value = "";
+    }
+    handedOver = "";
+    updateSide();
+  }
+  const isCustom = () => !!agentList.find((x) => x.id === agent.value)?.custom;
 
   const openFile = (file) => vscode.postMessage({ type: "open", file });
-  // The tool's name stands out from what it was given.
-  function stepRow(label) {
-    const row = make("div", "step running");
-    const space = label.indexOf(" ");
-    row.append(make("b", "", space < 0 ? label : label.slice(0, space)), make("span", "", space < 0 ? "" : label.slice(space)));
-    return row;
+  // A tool call as a card: its name, what it works on and how it went. The details open below.
+  function stepCard(e) {
+    const card = make("details", "step running");
+    const space = e.label.indexOf(" ");
+    const name = space < 0 ? e.label : e.label.slice(0, space);
+    const rest = space < 0 ? "" : e.label.slice(space + 1);
+    const head = make("summary");
+    head.title = e.file || e.label;
+    const state = make("small", "state", "running");
+    head.append(make("b", "", name), make("span", "target", e.file ? e.file.split(/[\\\\/]/).pop() : rest), state);
+    const body = make("div", "body");
+    if (e.file) {
+      const open = make("button", "", "Open file");
+      open.title = e.file;
+      open.onclick = () => openFile(e.file);
+      body.append(open);
+    }
+    if (e.input) body.append(make("pre", "", e.input));
+    if (e.diff) {
+      const diff = make("div", "diff");
+      e.diff.forEach((line) => {
+        const kind = line[0] === "+" ? "add" : line[0] === "-" ? "del" : line[0] === "@" ? "gap" : "";
+        diff.append(make("div", kind, kind === "gap" ? line.slice(1) || "\u2026" : line || " "));
+      });
+      body.append(diff);
+      card.open = true;
+    }
+    if (!e.input && !e.diff) body.append(make("pre", "", e.file || rest || name));
+    card.append(head, body);
+    return { card, state, body };
+  }
+
+  function endStep(row, status, word) {
+    row.card.className = status;
+    row.state.textContent = word;
   }
 
   // A small map: the agent on the left, one branch for each file it read or edited.
@@ -7898,7 +9909,7 @@ ${MARKDOWN_SCRIPT}
       const g = draw("g", { class: action, role: "button", tabindex: "0" }, turn.map);
       draw("line", { x1: 18, y1: middle, x2: 96, y2: y }, g);
       draw("circle", { cx: 100, cy: y, r: 4 }, g);
-      const name = file.split(/[\\/]/).pop();
+      const name = file.split(/[\\\\/]/).pop();
       draw("text", { x: 110, y: y + 4 }, g).textContent = (action === "edit" ? "edited " : "read ") + name;
       draw("title", {}, g).textContent = file;
       g.onclick = () => vscode.postMessage({ type: "open", file });
@@ -7913,6 +9924,7 @@ ${MARKDOWN_SCRIPT}
   }
 
   function onEvent(e) {
+    if (e.kind === "meta") return onMeta(e);
     if (!turn) return;
     clearNotice();
     if (e.kind === "text") {
@@ -7923,7 +9935,9 @@ ${MARKDOWN_SCRIPT}
     } else if (e.kind === "step") {
       if (!turn.steps.has(e.id)) {
         turn.text = undefined; // what the agent says next goes below this step
-        turn.steps.set(e.id, add(stepRow(e.label)));
+        const row = stepCard(e);
+        add(row.card);
+        turn.steps.set(e.id, row);
         if (e.file && (e.action === "read" || e.action === "edit")) {
           if (turn.files.get(e.file) !== "edit") turn.files.set(e.file, e.action);
           drawMap();
@@ -7931,13 +9945,16 @@ ${MARKDOWN_SCRIPT}
       }
     } else if (e.kind === "stepDone") {
       const row = turn.steps.get(e.id);
-      if (row) row.className = "step " + (e.ok ? "ok" : "failed");
+      if (row) {
+        endStep(row, "step " + (e.ok ? "ok" : "failed"), e.ok ? "done" : "failed");
+        if (e.output) row.body.append(make("pre", "", e.output));
+      }
     } else if (e.kind === "error") {
       turn.text = undefined;
       add(make("div", "msg error", e.message));
       turn.said = true;
     }
-    log.appendChild(turn.wait); // stays at the end while the agent works
+    if (turn.wait) log.appendChild(turn.wait); // stays at the end while the agent works
     scroll();
   }
 
@@ -7946,7 +9963,6 @@ ${MARKDOWN_SCRIPT}
   function onRaw(item) {
     if (!turn.traffic) {
       const box = make("details", "raw");
-      box.open = true;
       const title = make("summary", "", "Verbose");
       const only = make("button", "chip", "Errors only");
       only.setAttribute("aria-pressed", "false");
@@ -7958,7 +9974,7 @@ ${MARKDOWN_SCRIPT}
       const list = make("div", "entries");
       box.append(title, only, list);
       add(box);
-      turn.traffic = { title, list, events: 0, errors: 0 };
+      turn.traffic = { box, title, list, events: 0, errors: 0 };
     }
     const traffic = turn.traffic;
     const row = make("details", item.error ? "entry failed" : "entry");
@@ -7976,38 +9992,293 @@ ${MARKDOWN_SCRIPT}
     scroll();
   }
 
+  // The log of a turn goes below everything the turn produced.
+  function tuck() {
+    if (turn?.traffic) add(turn.traffic.box);
+  }
+
   function finish(note, review) {
     if (!turn) return;
     clearNotice();
-    turn.wait.remove();
-    turn.steps.forEach((row) => { if (row.className === "step running") row.className = "step"; });
+    turn.wait?.remove();
+    turn.steps.forEach((row) => { if (row.card.className === "step running") endStep(row, "step", ""); });
     if (turn.card) add(turn.card);
     if (note || (!turn.said && !turn.steps.size)) add(make("div", "msg agent", note || "No output."));
     if (review && [...turn.files.values()].includes("edit")) {
       const button = add(make("button", "", "Review changes"));
       button.onclick = () => vscode.postMessage({ type: "review" });
     }
+    tuck();
     turn = undefined;
   }
 
   function send() {
     const text = input.value.trim();
-    if (!text || busy) return;
+    if (!text || busy || locked) return;
+    closeSuggest();
     setBusy(true);
     vscode.postMessage({ type: "send", text, agent: agent.value, mode: mode.value, context: context() });
     input.value = "";
   }
-  $("send").onclick = send;
-  $("stop").onclick = () => vscode.postMessage({ type: "stop" });
+  $("send").onclick = (e) => {
+    if (!busy) return send();
+    // The second click of a double click on Send must not stop what the first one started.
+    if (!(e && e.detail > 1)) vscode.postMessage({ type: "stop" });
+  };
+
+  // Suggestions for "/": the names of the commands and skills in the .claude folders.
+  let names, wanted = false, matches = [], active = 0;
+  const typedCommand = () => /^\\/([\\w:.-]*)$/.exec(input.value);
+  function closeSuggest() {
+    names = undefined;
+    wanted = false;
+    matches = [];
+    $("suggest").hidden = true;
+    input.setAttribute("aria-activedescendant", "");
+  }
+  function choose(name) {
+    input.value = "/" + name + " ";
+    closeSuggest();
+    input.focus();
+  }
+  function drawSuggest() {
+    const typed = typedCommand();
+    if (!typed || agent.value !== "claude") return closeSuggest();
+    if (!names) {
+      if (!wanted) {
+        wanted = true;
+        vscode.postMessage({ type: "commands" });
+      }
+      return;
+    }
+    const query = typed[1].toLowerCase();
+    const starts = (n) => (n.name.toLowerCase().startsWith(query) ? 0 : 1);
+    matches = names
+      .filter((n) => n.name.toLowerCase().includes(query))
+      .sort((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name));
+    active = Math.min(active, Math.max(0, matches.length - 1));
+    const list = $("suggest");
+    list.textContent = "";
+    matches.forEach((n, i) => {
+      const option = make("div", "option");
+      option.id = "option-" + i;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(i === active));
+      option.append(make("span", "", "/" + n.name), make("small", "", n.scope + " " + n.kind));
+      // Keeps the focus, and the cursor, in the message box.
+      option.onmousedown = (e) => e.preventDefault();
+      option.onclick = () => choose(n.name);
+      list.appendChild(option);
+    });
+    if (!names.length) list.appendChild(make("small", "", "No commands or skills in your .claude folders."));
+    list.hidden = !matches.length && !!names.length;
+    input.setAttribute("aria-activedescendant", matches.length ? "option-" + active : "");
+    list.children[active]?.scrollIntoView?.({ block: "nearest" });
+  }
+  // Returns true when the key was used by the suggestions.
+  function suggestKey(e) {
+    if ($("suggest").hidden) return false;
+    if (e.key === "Escape") {
+      closeSuggest();
+      return true;
+    }
+    if (!matches.length) return false;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      active = (active + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length;
+      drawSuggest();
+      return true;
+    }
+    if ((e.key === "Enter" && !e.shiftKey && !e.isComposing) || (e.key === "Tab" && !e.shiftKey)) {
+      // A name typed in full is sent by Enter, not completed again.
+      if (e.key === "Enter" && matches[active].name === typedCommand()?.[1]) return false;
+      choose(matches[active].name);
+      return true;
+    }
+    return false;
+  }
+  input.oninput = () => { active = 0; drawSuggest(); };
+  input.onblur = () => closeSuggest();
+
+  // The menu: arrows move between its items, Escape returns to the button.
+  const items = () => ["setup", "popout", "verbose", "claude-folder"].map($);
+  function showMenu(on, from) {
+    $("menu").hidden = !on;
+    $("more").setAttribute("aria-expanded", String(on));
+    if (on) items()[from || 0].focus();
+  }
+  $("more").onclick = () => showMenu($("menu").hidden);
+  $("more").onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); showMenu(true, e.key === "ArrowUp" ? 3 : 0); }
+  };
+  $("menu").onkeydown = (e) => {
+    const list = items();
+    const at = list.indexOf(document.activeElement);
+    const to = { ArrowDown: (at + 1) % list.length, ArrowUp: (at + list.length - 1) % list.length, Home: 0, End: list.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); list[to].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); showMenu(false); $("more").focus(); }
+  };
+  $("menuwrap").addEventListener("focusout", (e) => { if (!$("menuwrap").contains(e.relatedTarget)) showMenu(false); });
+  // Runs the item, closes the menu and puts the focus back on its button.
+  function item(id, message) {
+    $(id).onclick = () => {
+      showMenu(false);
+      $("more").focus();
+      vscode.postMessage(message());
+    };
+  }
+  item("setup", () => ({ type: "configure" }));
+  item("popout", () => ({ type: "popout" }));
+  item("verbose", () => ({ type: "verbose", on: $("verbose").getAttribute("aria-checked") !== "true" }));
+  item("claude-folder", () => ({ type: "claudeFolder" }));
+  $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
+
+  // The status line: only what the agent itself reported.
+  const status = {};
+  let replying = "";
+  const short = (n) => (n < 1000 ? String(n) : (n / 1000).toFixed(n < 100000 ? 1 : 0) + "k");
+  function onMeta(e) {
+    const known = (status[replying || agent.value] ||= {});
+    if (e.session && e.session !== known.session) known.tokens = undefined;
+    for (const key of ["model", "session", "tokens"]) if (e[key]) known[key] = e[key];
+    drawStatus();
+  }
+  function drawStatus() {
+    const known = status[agent.value] || {};
+    const line = $("status");
+    line.textContent = "";
+    const part = (cls, text, title) => {
+      const el = make("span", cls, text);
+      el.title = title;
+      line.appendChild(el);
+    };
+    if (known.model) part("model", known.model, "Model: " + known.model);
+    if (known.session) part("", "session " + known.session.slice(0, 8), "Session id: " + known.session);
+    if (known.tokens) {
+      const t = known.tokens;
+      part("", short(t.input) + " in \xB7 " + short(t.output) + " out", "Tokens used by the last reply: " + t.input + " in (cached included), " + t.output + " out");
+    }
+    line.hidden = !line.children.length || pastOpen();
+  }
+  const forget = () => Object.keys(status).forEach((key) => delete status[key]);
+  const setTitle = (text) => {
+    $("title").textContent = text || "New conversation";
+    $("title").title = text || "";
+    titled = !!text;
+  };
+  let titled = false;
   $("clear").onclick = () => vscode.postMessage({ type: "clear" });
-  $("setup").onclick = $("notice-setup").onclick = () => vscode.postMessage({ type: "configure" });
-  $("popout").onclick = () => vscode.postMessage({ type: "popout" });
-  $("verbose").onclick = () => vscode.postMessage({ type: "verbose", on: $("verbose").getAttribute("aria-pressed") !== "true" });
   $("fix").onclick = () => vscode.postMessage({ type: "fix", text: input.value.trim(), agent: agent.value, context: context() });
   $("terminal").onclick = () => {
-    vscode.postMessage({ type: "terminal", text: input.value.trim(), agent: agent.value, context: context() });
-    input.value = "";
+    const text = input.value.trim();
+    vscode.postMessage({ type: "terminal", text, agent: agent.value, mode: mode.value, context: context() });
+    if (agent.value === "claude") handedOver = text;
+    else input.value = "";
   };
+  $("side-chat").onclick = () => vscode.postMessage({ type: "chat" });
+  // Past sessions. The extension reads them; the page only names one it was given.
+  let asked = 0, typing;
+  const pastOpen = () => $("past-button").getAttribute("aria-pressed") === "true";
+  function showPast(on) {
+    $("past-button").setAttribute("aria-pressed", String(on));
+    $("past").hidden = !on;
+    log.hidden = on;
+    $("composer").hidden = on || side === "terminal";
+    closeSuggest();
+    drawStatus();
+    updateSide();
+    if (on) {
+      askSessions();
+      $("past-query").focus();
+    } else {
+      clearTimeout(typing);
+      vscode.postMessage({ type: "historyClose" });
+    }
+  }
+  function askSessions() {
+    clearTimeout(typing);
+    const all = $("past-all").getAttribute("aria-pressed") === "true";
+    vscode.postMessage({ type: "history", seq: ++asked, query: $("past-query").value || "", all });
+  }
+  function sessionRow(s) {
+    const row = make("button", "session");
+    row.title = s.cwd;
+    const facts = [new Date(s.modified).toLocaleString(), s.count + (s.count === 1 ? " message" : " messages")];
+    if (s.project) facts.push(s.project);
+    row.append(make("span", "", s.title), make("small", "", facts.join(" \xB7 ")));
+    if (s.snippet) row.append(make("small", "snippet", s.snippet));
+    row.onclick = () => {
+      showPast(false);
+      vscode.postMessage({ type: "openSession", id: s.id });
+    };
+    return row;
+  }
+  let listed = 0;
+  function onSessions(data) {
+    if (data.seq !== asked) return;
+    const list = $("past-list");
+    if (data.reset) {
+      list.textContent = "";
+      listed = 0;
+    }
+    data.rows.forEach((s) => list.appendChild(sessionRow(s)));
+    listed += data.rows.length;
+    $("past-folder").title = data.folder;
+    let status = data.note;
+    if (!data.done) status = "Reading sessions... " + data.looked + " of " + data.total;
+    else if (!listed) {
+      status = $("past-query").value ? "No session has all of these words." : "No sessions found in " + data.folder + ". Use Choose folder to pick your .claude folder.";
+      if (!data.all) status += " All projects is off.";
+    }
+    $("past-status").textContent = status;
+  }
+  $("past-button").onclick = () => showPast(!pastOpen());
+  $("past-query").oninput = () => { clearTimeout(typing); typing = setTimeout(askSessions, 250); };
+  $("past-query").onkeydown = (e) => { if (e.key === "Escape") showPast(false); };
+  $("past-all").onclick = () => {
+    $("past-all").setAttribute("aria-pressed", String($("past-all").getAttribute("aria-pressed") !== "true"));
+    askSessions();
+  };
+  $("past-folder").onclick = () => vscode.postMessage({ type: "chooseFolder" });
+
+  // Draws a past conversation the way it looked when it happened.
+  function onHistory(data) {
+    const fromEnd = log.scrollHeight - log.scrollTop;
+    const again = !!log.querySelector(".banner");
+    log.textContent = "";
+    turn = undefined;
+    forget();
+    replying = "claude";
+    if (data.session) onMeta({ session: data.session });
+    setTitle(data.title);
+    locked = !!data.readOnly;
+    setBusy(false);
+    add(make("div", "banner", data.title + (data.cwd ? " \xB7 " + data.cwd : "")));
+    if (data.readOnly) add(make("div", "banner locked", data.readOnly));
+    if (data.earlier) {
+      const more = add(make("button", "earlier", "Show earlier"));
+      more.onclick = () => vscode.postMessage({ type: "earlier" });
+    }
+    const end = () => {
+      if (turn) finish();
+    };
+    const start = () => ({ steps: new Map(), files: new Map(), said: true });
+    data.items.forEach((item) => {
+      if (item.user !== undefined) {
+        end();
+        add(make("div", "msg you", item.user));
+        turn = start();
+      } else {
+        turn = turn || start();
+        onEvent(item.event);
+      }
+    });
+    end();
+    replying = "";
+    // Show earlier keeps the place; a conversation just opened starts at its end.
+    if (again && data.keep) log.scrollTop = log.scrollHeight - fromEnd;
+    else scroll();
+  }
+
   // The list comes from the extension: the built-in agents plus any the person defined in Settings.
   let agentList = [];
   function showAgents(list, selected) {
@@ -8026,34 +10297,50 @@ ${MARKDOWN_SCRIPT}
     const a = agentList.find((x) => x.id === agent.value);
     $("notice").hidden = !(a && a.missing);
     if (a && a.missing) $("notice-text").textContent = a.label + " was not found on this computer.";
-    mode.disabled = !!(a && a.custom);
-    mode.title = mode.disabled ? "A custom agent runs the command you defined. The mode does not apply." : "";
+    mode.title = a && a.custom ? "A custom agent runs the command you defined. The mode does not apply." : "";
+    closeSuggest();
+    updateSide();
   }
   agent.onchange = () => { updateAgent(); vscode.postMessage({ type: "agent", agent: agent.value }); };
   chips.forEach((c) => (c.onclick = () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
-  input.addEventListener("keydown", (e) => {
+  input.onkeydown = (e) => {
+    if (suggestKey(e)) return e.preventDefault();
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
-  });
+  };
   window.addEventListener("message", ({ data }) => {
     if (data.type === "init") showAgents(data.agents, data.agent);
-    if (data.type === "agents") showAgents(data.agents);
+    if (data.type === "agents") showAgents(data.agents, data.selected);
+    if (data.type === "sessions") onSessions(data);
+    if (data.type === "folderChanged") {
+      closeSuggest();
+      if (pastOpen()) askSessions();
+    }
+    if (data.type === "commands" && wanted) {
+      names = data.items;
+      drawSuggest();
+    }
+    if (data.type === "history") onHistory(data);
+    if (data.type === "side") onSide(data);
+    if (data.type === "pty") onPty(data);
     if (data.type === "user") {
       add(make("div", "msg you", data.text));
+      if (!titled) setTitle(data.text.split("\\n")[0].slice(0, 120));
+      replying = data.agent || "";
       turn = { steps: new Map(), files: new Map() };
       turn.wait = add(make("small", "", "Working..."));
       setBusy(true);
     }
     if (data.type === "event") onEvent(data.event);
     if (data.type === "raw" && turn) onRaw(data.entry);
-    if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-pressed", String(!!data.verbose || !!data.on));
+    if (data.type === "verbose" || data.type === "init") $("verbose").setAttribute("aria-checked", String(!!data.verbose || !!data.on));
     if (data.type === "notice" && turn) {
       turn.notice = add(make("div", "msg notice", data.message));
       log.appendChild(turn.wait);
       scroll();
     }
     if (data.type === "done") { finish(data.note, data.review); setBusy(false); }
-    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
-    if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; setBusy(false); }
+    if (data.type === "error") { clearNotice(); turn?.wait?.remove(); tuck(); turn = undefined; add(make("div", "msg error", data.message)); setBusy(false); }
+    if (data.type === "cleared") { log.innerHTML = empty; turn = undefined; locked = false; forget(); setTitle(""); setBusy(false); }
   });
   vscode.postMessage({ type: "ready" });
 </script>
@@ -8116,9 +10403,9 @@ async function streamApi(r, onText, signal, onRaw) {
   const response = await fetch(url, { method: "POST", headers, body, signal, redirect: "error" });
   onRaw?.("exit", `HTTP ${response.status}`);
   if (!response.ok || !response.body) {
-    const text4 = await response.text();
-    onRaw?.("stdout", text4);
-    throw new Error(`API request failed (${response.status}): ${text4.slice(0, 300)}`);
+    const text5 = await response.text();
+    onRaw?.("stdout", text5);
+    throw new Error(`API request failed (${response.status}): ${text5.slice(0, 300)}`);
   }
   const decoder = new TextDecoder();
   let pending2 = "";
@@ -8129,8 +10416,8 @@ async function streamApi(r, onText, signal, onRaw) {
     const lines3 = pending2.split("\n");
     pending2 = lines3.pop() ?? "";
     for (const line of lines3) {
-      const text4 = textFromSseLine(line.trimEnd());
-      if (text4) onText(text4);
+      const text5 = textFromSseLine(line.trimEnd());
+      if (text5) onText(text5);
     }
   }
   const last2 = textFromSseLine(pending2.trimEnd());
@@ -8284,7 +10571,7 @@ __export(codeMap_exports, {
 function openCodeMap(index) {
   if (panel) return panel.reveal();
   let files = [];
-  panel = vscode14.window.createWebviewPanel("devtool.codeMap", "Code Map", vscode14.ViewColumn.Active, {
+  panel = vscode16.window.createWebviewPanel("devtool.codeMap", "Code Map", vscode16.ViewColumn.Active, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -8298,21 +10585,21 @@ function openCodeMap(index) {
     } else if (m.type === "open") {
       const file = files[m.index ?? -1];
       if (!file) return;
-      const editor = await vscode14.window.showTextDocument(vscode14.Uri.file(file.path), { preview: true });
+      const editor = await vscode16.window.showTextDocument(vscode16.Uri.file(file.path), { preview: true });
       if (m.line) {
-        const at = new vscode14.Position(m.line - 1, 0);
-        editor.selection = new vscode14.Selection(at, at);
-        editor.revealRange(new vscode14.Range(at, at), vscode14.TextEditorRevealType.InCenter);
+        const at = new vscode16.Position(m.line - 1, 0);
+        editor.selection = new vscode16.Selection(at, at);
+        editor.revealRange(new vscode16.Range(at, at), vscode16.TextEditorRevealType.InCenter);
       }
     }
   });
   webview.html = buildMapHtml((0, import_crypto8.randomBytes)(16).toString("base64"));
 }
-var vscode14, import_crypto8, panel;
+var vscode16, import_crypto8, panel;
 var init_codeMap = __esm({
   "src/ui/codeMap.ts"() {
     "use strict";
-    vscode14 = __toESM(require("vscode"));
+    vscode16 = __toESM(require("vscode"));
     import_crypto8 = require("crypto");
     init_mapHtml();
   }
@@ -8479,8 +10766,8 @@ function commitSubjectText(subject) {
   return (new RegExp(`^${pattern}$`).exec(subject)?.[1] ?? subject).trim();
 }
 function buildPrBody({ key, commits, tested, jiraUrl, footer }) {
-  const list = commits.map(commitSubjectText).filter(Boolean);
-  const lines3 = ["## What changed", ...list.length ? list.map((c) => `- ${c}`) : ["- _Describe the change._"]];
+  const list2 = commits.map(commitSubjectText).filter(Boolean);
+  const lines3 = ["## What changed", ...list2.length ? list2.map((c) => `- ${c}`) : ["- _Describe the change._"]];
   lines3.push("", "## How tested", tested?.trim() || "_Describe how this was tested._");
   lines3.push("", "## Jira", jiraUrl ? `[${key}](${jiraUrl.replace(/\/+$/, "")}/browse/${key})` : key);
   if (footer?.trim()) lines3.push("", footer.trim());
@@ -8494,7 +10781,7 @@ var init_rules = __esm({
     baseBranch = () => rule("flow.baseBranch");
     promotionChain = () => rule("flow.promotionChain");
     protectedBranches = () => [...rule("flow.protectedBranches"), baseBranch()];
-    escaped = (text4) => text4.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    escaped = (text5) => text5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     branchPrefix = () => rule("flow.branchFormat").replace("{key}", "");
     COAUTHOR_TRAILER = "Co-Authored-By";
     KEY_RE = /^[A-Z][A-Z0-9]{1,9}-\d+$/;
@@ -8506,10 +10793,10 @@ var init_rules = __esm({
 // src/flow/clients.ts
 async function request(f, url, init) {
   const seconds = limit("flow.requestTimeoutSeconds");
-  let res, text4;
+  let res, text5;
   try {
     res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(seconds * 1e3) });
-    text4 = await res.text();
+    text5 = await res.text();
   } catch (e) {
     if (e.name !== "TimeoutError") throw e;
     throw new ApiError(`No answer after ${seconds} seconds (devtool.flow.requestTimeoutSeconds).`, 0);
@@ -8517,11 +10804,11 @@ async function request(f, url, init) {
   if (!res.ok) {
     if (res.status === 401 || res.status === 403)
       throw new ApiError(`Access denied (${res.status}). Check the saved token.`, res.status);
-    throw new ApiError(`Request failed (${res.status}): ${redact(text4).slice(0, 200)}`, res.status);
+    throw new ApiError(`Request failed (${res.status}): ${redact(text5).slice(0, 200)}`, res.status);
   }
-  if (!text4) return {};
+  if (!text5) return {};
   try {
-    return JSON.parse(text4);
+    return JSON.parse(text5);
   } catch {
     throw new ApiError("The server did not return JSON.", res.status);
   }
@@ -8542,16 +10829,16 @@ var init_clients = __esm({
       status;
     };
     enc2 = encodeURIComponent;
-    adf = (text4, link2) => ({
+    adf = (text5, link2) => ({
       type: "doc",
       version: 1,
       content: [
         {
           type: "paragraph",
           content: link2 ? [
-            { type: "text", text: `${text4} ` },
+            { type: "text", text: `${text5} ` },
             { type: "text", text: link2, marks: [{ type: "link", attrs: { href: link2 } }] }
-          ] : [{ type: "text", text: text4 }]
+          ] : [{ type: "text", text: text5 }]
         }
       ]
     });
@@ -8568,8 +10855,8 @@ var init_clients = __esm({
           "content-type": "application/json"
         };
       }
-      call(method, path8, body) {
-        return request(this.f, `${this.base}/rest/api/3${path8}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}/rest/api/3${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8590,8 +10877,8 @@ var init_clients = __esm({
         if (!/^\d+$/.test(id)) throw new Error("Invalid transition id.");
         await this.call("POST", `/issue/${this.key(key)}/transitions`, { transition: { id } });
       }
-      async comment(key, text4, link2) {
-        await this.call("POST", `/issue/${this.key(key)}/comment`, { body: adf(text4, link2) });
+      async comment(key, text5, link2) {
+        await this.call("POST", `/issue/${this.key(key)}/comment`, { body: adf(text5, link2) });
       }
       async createIssue(project, type, summary) {
         const raw = await this.call("POST", "/issue", {
@@ -8615,8 +10902,8 @@ var init_clients = __esm({
           "user-agent": "sv-devtools"
         };
       }
-      call(method, path8, body) {
-        return request(this.f, `${this.base}${path8}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8629,8 +10916,8 @@ var init_clients = __esm({
       /** The newest pull request whose head is `branch` (open ones first), with checks and review state. */
       async findPr(owner, name, branch) {
         const r = this.repo(owner, name);
-        const list = await this.call("GET", `${r}/pulls?state=all&per_page=5&head=${enc2(`${owner}:${branch}`)}`);
-        const hit = (Array.isArray(list) ? list : []).find((p) => p.state === "open") ?? (Array.isArray(list) ? list[0] : void 0);
+        const list2 = await this.call("GET", `${r}/pulls?state=all&per_page=5&head=${enc2(`${owner}:${branch}`)}`);
+        const hit = (Array.isArray(list2) ? list2 : []).find((p) => p.state === "open") ?? (Array.isArray(list2) ? list2[0] : void 0);
         if (!hit?.number) return null;
         const raw = await this.call("GET", `${r}/pulls/${hit.number}`);
         const sha = raw.head?.sha ?? "";
@@ -8694,13 +10981,13 @@ function mapPipelineJobs(raw) {
 }
 function mapMergeRequest(raw, checks, approvals) {
   const mr = obj2(raw);
-  const detail = str2(mr.detailed_merge_status);
+  const detail2 = str2(mr.detailed_merge_status);
   let state4 = "open";
   if (mr.state === "merged") state4 = "merged";
   else if (mr.state === "closed") state4 = "closed";
   else if (mr.draft === true) state4 = "draft";
   let review = arr2(obj2(approvals).approved_by).length ? "approved" : "none";
-  if (detail === "requested_changes") review = "changes_requested";
+  if (detail2 === "requested_changes") review = "changes_requested";
   const pipeline = str2(obj2(mr.head_pipeline).status);
   return {
     number: Number(mr.iid) || 0,
@@ -8708,7 +10995,7 @@ function mapMergeRequest(raw, checks, approvals) {
     url: str2(mr.web_url),
     state: state4,
     sha: str2(mr.sha),
-    mergeable: detail ? MERGE_STATE[detail] ?? "blocked" : "unknown",
+    mergeable: detail2 ? MERGE_STATE[detail2] ?? "blocked" : "unknown",
     review,
     checks,
     checksOverall: checks.length || !pipeline ? overallChecks(checks) : pipelineState(pipeline)
@@ -8768,8 +11055,8 @@ var init_gitlab = __esm({
         this.base = `${o.baseUrl.replace(/\/+$/, "")}/api/v4`;
         this.headers = { "private-token": o.token, accept: "application/json", "content-type": "application/json" };
       }
-      call(method, path8, body) {
-        return request(this.f, `${this.base}${path8}`, {
+      call(method, path13, body) {
+        return request(this.f, `${this.base}${path13}`, {
           method,
           headers: this.headers,
           body: body === void 0 ? void 0 : JSON.stringify(body)
@@ -8783,11 +11070,11 @@ var init_gitlab = __esm({
       /** The newest merge request from `branch` (open ones first), with its pipeline jobs and approvals. */
       async findPr(owner, name, branch) {
         const p = this.project(owner, name);
-        const list = await this.call(
+        const list2 = await this.call(
           "GET",
           `${p}/merge_requests?state=all&order_by=created_at&per_page=20&source_branch=${enc3(branch)}`
         );
-        const own = (Array.isArray(list) ? list : []).filter((m) => m.source_project_id === m.target_project_id);
+        const own = (Array.isArray(list2) ? list2 : []).filter((m) => m.source_project_id === m.target_project_id);
         const hit = own.find((m) => m.state === "opened") ?? own[0];
         if (!hit?.iid) return null;
         const raw = await this.call("GET", `${p}/merge_requests/${Number(hit.iid)}`);
@@ -8845,27 +11132,27 @@ function server(url) {
 function parseGitLabRemote(remote, serverUrl) {
   const base = server(serverUrl);
   if (!base) return null;
-  const text4 = remote.trim();
-  let path8;
-  const scp = /^[\w.-]+@([^/:\s]+):(?!\/)(\S+)$/.exec(text4);
+  const text5 = remote.trim();
+  let path13;
+  const scp = /^[\w.-]+@([^/:\s]+):(?!\/)(\S+)$/.exec(text5);
   if (scp) {
     if (scp[1].toLowerCase() !== base.hostname) return null;
-    path8 = scp[2];
+    path13 = scp[2];
   } else {
     let u;
     try {
-      u = new URL(text4);
+      u = new URL(text5);
     } catch {
       return null;
     }
-    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path8 = u.pathname.slice(1);
+    if (u.protocol === "ssh:" && u.hostname.toLowerCase() === base.hostname) path13 = u.pathname.slice(1);
     else if (u.protocol === "https:" && u.host === base.host) {
       const prefix = `${base.pathname.replace(/\/+$/, "")}/`;
       if (!u.pathname.startsWith(prefix)) return null;
-      path8 = u.pathname.slice(prefix.length);
+      path13 = u.pathname.slice(prefix.length);
     } else return null;
   }
-  const parts = path8.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
+  const parts = path13.replace(/\/+$/, "").replace(/\.git$/i, "").split("/");
   if (parts.length < 2 || parts.some((p) => !/^[\w.-]+$/.test(p) || /^\.+$/.test(p))) return null;
   const name = parts.pop();
   return { owner: parts.join("/"), name };
@@ -8944,20 +11231,20 @@ function chainCard(m) {
     const step2 = c.steps[i];
     if (!step2) return;
     const n2 = step2.ahead;
-    const text4 = n2 === null ? "unknown" : n2 === 0 ? "in sync" : `${n2} commit${n2 === 1 ? "" : "s"} to promote`;
+    const text5 = n2 === null ? "unknown" : n2 === 0 ? "in sync" : `${n2} commit${n2 === 1 ? "" : "s"} to promote`;
     const icon = n2 === null ? "?" : n2 === 0 ? "\u2713" : "\u2191";
     const cls = n2 === null ? "mute" : n2 === 0 ? "ok" : "wait";
     const width = n2 ? Math.min(n2, MAX_BAR) : 0;
     const next = c.next === step2 ? ` <span class="chip">next</span>` : "";
     parts.push(
-      `<li class="edge"><span class="rail" aria-hidden="true"><span class="fill w${width}"></span></span><span class="st ${cls}"><span aria-hidden="true">${icon}</span> ${esc(step2.from)} to ${esc(step2.to)}: ${text4}</span>${next}</li>`
+      `<li class="edge"><span class="rail" aria-hidden="true"><span class="fill w${width}"></span></span><span class="st ${cls}"><span aria-hidden="true">${icon}</span> ${esc(step2.from)} to ${esc(step2.to)}: ${text5}</span>${next}</li>`
     );
   });
   return `<section class="card"><h2>Promotion</h2><ol class="chain" aria-label="Promotion chain">${parts.join("")}</ol></section>`;
 }
 function providerSwitch(m) {
   const items = CHOICES.map(
-    ([cmd, value, text4]) => `<button data-cmd="${cmd}" class="ghost" aria-pressed="${m.providerSetting === value}">${text4}</button>`
+    ([cmd, value, text5]) => `<button data-cmd="${cmd}" class="ghost" aria-pressed="${m.providerSetting === value}">${text5}</button>`
   ).join("");
   const used = m.providerSetting === "auto" && m.repo ? ` <span class="mute small">${WORDS[m.provider].name}</span>` : "";
   return `<div class="providers" role="group" aria-label="Provider">${items}${used}</div>`;
@@ -9014,7 +11301,7 @@ var init_html = __esm({
       const i = ICON[s];
       return `<span class="st ${i.cls}"><span aria-hidden="true">${i.icon}</span> ${i.word}</span>`;
     };
-    link = (url, text4) => /^https:\/\//.test(url) ? `<a href="${esc(url)}">${esc(text4)}</a>` : esc(text4);
+    link = (url, text5) => /^https:\/\//.test(url) ? `<a href="${esc(url)}">${esc(text5)}</a>` : esc(text5);
     MERGE_TEXT = {
       clean: "Ready to merge",
       blocked: "Blocked (checks or reviews)",
@@ -9200,8 +11487,8 @@ function globToRegExp(glob) {
 }
 function parseAllowlist(json) {
   const raw = JSON.parse(json);
-  const list = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  return { paths: list(raw.paths), rules: list(raw.rules), fingerprints: list(raw.fingerprints) };
+  const list2 = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  return { paths: list2(raw.paths), rules: list2(raw.rules), fingerprints: list2(raw.fingerprints) };
 }
 function isAllowed(f, allow) {
   if (allow.rules.includes(f.rule) || allow.fingerprints.includes(f.fingerprint)) return true;
@@ -9210,7 +11497,7 @@ function isAllowed(f, allow) {
 }
 function scanLine(line, lineNo, file) {
   const found = [];
-  for (const rule2 of RULES4) {
+  for (const rule2 of RULES5) {
     for (const m of line.matchAll(rule2.re)) {
       const value = m[1] ?? m[0];
       if (rule2.validate && !rule2.validate(value)) continue;
@@ -9241,15 +11528,15 @@ function scanLine(line, lineNo, file) {
   }
   return kept;
 }
-function scanText(text4, opts = {}) {
+function scanText(text5, opts = {}) {
   const file = opts.file ?? "";
   const allow = opts.allow ?? EMPTY;
-  const lines3 = text4.split(/\r?\n/);
+  const lines3 = text5.split(/\r?\n/);
   const first = opts.firstLine ?? 1;
   const out = [];
   for (let i = 0; i < lines3.length; i++) {
     const line = lines3[i];
-    if (line.length > MAX_LINE || line.length < 6) continue;
+    if (line.length > MAX_LINE2 || line.length < 6) continue;
     if (line.includes(ALLOW_MARKER) || i > 0 && lines3[i - 1].includes(ALLOW_MARKER)) continue;
     for (const f of scanLine(line, first + i, file)) if (!isAllowed(f, allow)) out.push(f);
   }
@@ -9267,18 +11554,18 @@ function scanDiff(diff, allow = EMPTY) {
       continue;
     }
     if (l.startsWith("--- ") || l.startsWith("diff ")) continue;
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(l);
-    if (hunk) {
-      line = Number(hunk[1]);
+    const hunk2 = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(l);
+    if (hunk2) {
+      line = Number(hunk2[1]);
       prevAdded = "";
       continue;
     }
     if (!file) continue;
     if (l.startsWith("+")) {
-      const text4 = l.slice(1);
-      const marked = text4.includes(ALLOW_MARKER) || prevAdded.includes(ALLOW_MARKER);
-      if (!marked) out.push(...scanText(text4, { file, allow, firstLine: line }));
-      prevAdded = text4;
+      const text5 = l.slice(1);
+      const marked = text5.includes(ALLOW_MARKER) || prevAdded.includes(ALLOW_MARKER);
+      if (!marked) out.push(...scanText(text5, { file, allow, firstLine: line }));
+      prevAdded = text5;
       line++;
     } else if (l.startsWith(" ")) {
       prevAdded = "";
@@ -9287,20 +11574,20 @@ function scanDiff(diff, allow = EMPTY) {
   }
   return out;
 }
-function summarize2(findings) {
+function summarize3(findings) {
   const n2 = (s) => findings.filter((f) => f.severity === s).length;
   return `${n2("high")} high, ${n2("medium")} medium, ${n2("low")} low`;
 }
-var import_crypto10, ALLOW_MARKER, MAX_LINE, PLACEHOLDER, looksLikeCode, RULES4, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
+var import_crypto10, ALLOW_MARKER, MAX_LINE2, PLACEHOLDER, looksLikeCode, RULES5, RULE_IDS, fingerprintOf, SEVERITY_ORDER, EMPTY, hasHigh;
 var init_secretScan = __esm({
   "src/flow/secretScan.ts"() {
     "use strict";
     import_crypto10 = require("crypto");
     ALLOW_MARKER = "devtool:allow-secret";
-    MAX_LINE = 2e4;
+    MAX_LINE2 = 2e4;
     PLACEHOLDER = /^(?:\$|<|\{|%|\[|\*+$|x+$|\.+$|-+$)|changeme|change_me|example|placeholder|your[_-]|process\.env|getenv|env\[|dummy|redacted|^(?:password|secret|token|null|none|true|false|undefined)$/i;
     looksLikeCode = (v) => /[([]/.test(v) || /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$/.test(v);
-    RULES4 = [
+    RULES5 = [
       {
         id: "private-key",
         label: "Private key",
@@ -9367,7 +11654,7 @@ var init_secretScan = __esm({
         }
       }
     ];
-    RULE_IDS = RULES4.map((r) => r.id);
+    RULE_IDS = RULES5.map((r) => r.id);
     fingerprintOf = (secret) => (0, import_crypto10.createHash)("sha256").update(secret).digest("hex").slice(0, 8);
     SEVERITY_ORDER = { high: 3, medium: 2, low: 1 };
     EMPTY = { paths: [], rules: [], fingerprints: [] };
@@ -9506,13 +11793,13 @@ __export(controller_exports, {
   syncStatusBar: () => syncStatusBar
 });
 function repoRoot() {
-  const active = vscode16.window.activeTextEditor?.document.uri;
-  const folder = active && vscode16.workspace.getWorkspaceFolder(active) || vscode16.workspace.workspaceFolders?.[0];
+  const active = vscode18.window.activeTextEditor?.document.uri;
+  const folder = active && vscode18.workspace.getWorkspaceFolder(active) || vscode18.workspace.workspaceFolders?.[0];
   if (!folder) throw new Error("Open a folder that is a git repository first.");
   return folder.uri.fsPath;
 }
 function gitIn(cwd) {
-  return (args) => new Promise((resolve4, reject) => {
+  return (args) => new Promise((resolve6, reject) => {
     (0, import_child_process3.execFile)(
       "git",
       args,
@@ -9523,7 +11810,7 @@ function gitIn(cwd) {
         env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
       },
       (err, out, errOut) => {
-        if (!err) return resolve4(out);
+        if (!err) return resolve6(out);
         const late = `git ${args[0]} took longer than ${limit("flow.gitTimeoutSeconds")} seconds (devtool.flow.gitTimeoutSeconds).`;
         reject(new Error(err.killed ? late : (errOut || err.message).trim().split("\n")[0]));
       }
@@ -9539,13 +11826,13 @@ async function run3(context, name) {
     try {
       await fn();
     } catch (e) {
-      if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
-      void vscode16.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
+      if (e instanceof Cancelled || e instanceof vscode18.CancellationError) return;
+      void vscode18.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
   switch (name) {
     case "open":
-      return void await vscode16.commands.executeCommand("devtool.flow.focus");
+      return void await vscode18.commands.executeCommand("devtool.flow.focus");
     case "newTicketBranch":
       return wrap(() => f.newTicketBranch());
     case "commit":
@@ -9562,16 +11849,16 @@ function syncStatusBar(context) {
   void get(context);
   flow.syncStatusBar();
 }
-var import_child_process3, import_crypto11, fs6, path6, vscode16, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
+var import_child_process3, import_crypto11, fs8, path11, vscode18, TOKEN2, cfg, Cancelled, utcLabel, gitlabUrl, chosenProvider, toLines, Flow2, flow, get;
 var init_controller = __esm({
   "src/flow/controller.ts"() {
     "use strict";
     import_child_process3 = require("child_process");
     import_crypto11 = require("crypto");
-    fs6 = __toESM(require("fs"));
-    path6 = __toESM(require("path"));
-    vscode16 = __toESM(require("vscode"));
-    init_validate();
+    fs8 = __toESM(require("fs"));
+    path11 = __toESM(require("path"));
+    vscode18 = __toESM(require("vscode"));
+    init_validate2();
     init_clients();
     init_gitlab();
     init_html();
@@ -9582,7 +11869,7 @@ var init_controller = __esm({
     init_secretScan();
     init_state();
     TOKEN2 = (service) => `devtool.token.${service}`;
-    cfg = () => vscode16.workspace.getConfiguration("devtool");
+    cfg = () => vscode18.workspace.getConfiguration("devtool");
     Cancelled = class extends Error {
     };
     utcLabel = (d) => `${d.toISOString().slice(11, 19)} UTC`;
@@ -9594,8 +11881,8 @@ var init_controller = __esm({
         this.context = context;
         context.subscriptions.push(
           this.diagnostics,
-          vscode16.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
-          vscode16.workspace.onDidChangeConfiguration((e) => {
+          vscode18.window.onDidChangeWindowState((s) => this.poller?.setFocused(s.focused)),
+          vscode18.workspace.onDidChangeConfiguration((e) => {
             if (e.affectsConfiguration("devtool.flow")) this.syncStatusBar();
             if (e.affectsConfiguration("devtool.gitlab.url") || e.affectsConfiguration("devtool.flow.provider"))
               void this.refresh();
@@ -9607,7 +11894,7 @@ var init_controller = __esm({
       model;
       poller;
       status;
-      diagnostics = vscode16.languages.createDiagnosticCollection("Dev Tool Secret Guard");
+      diagnostics = vscode18.languages.createDiagnosticCollection("Dev Tool Secret Guard");
       viewVisible = false;
       // ---- clients ----
       async github() {
@@ -9645,7 +11932,7 @@ var init_controller = __esm({
         return { provider, repo, client };
       }
       async setProvider(value) {
-        await cfg().update("flow.provider", value, vscode16.ConfigurationTarget.Workspace);
+        await cfg().update("flow.provider", value, vscode18.ConfigurationTarget.Workspace);
       }
       // ---- state and view ----
       async gather(light = false) {
@@ -9728,9 +12015,9 @@ var init_controller = __esm({
             case "scan":
               return await this.scanStaged();
             case "setTokens":
-              return void await vscode16.commands.executeCommand("devtool.tokens.set");
+              return void await vscode18.commands.executeCommand("devtool.tokens.set");
             case "openSettings":
-              return void await vscode16.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
+              return void await vscode18.commands.executeCommand("workbench.action.openSettings", "devtool.flow");
             case "providerAuto":
               return await this.setProvider("auto");
             case "providerGitHub":
@@ -9739,8 +12026,8 @@ var init_controller = __esm({
               return await this.setProvider("gitlab");
           }
         } catch (e) {
-          if (e instanceof Cancelled || e instanceof vscode16.CancellationError) return;
-          void vscode16.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
+          if (e instanceof Cancelled || e instanceof vscode18.CancellationError) return;
+          void vscode18.window.showErrorMessage(`Dev Flow: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
       // ---- status bar ----
@@ -9755,7 +12042,7 @@ var init_controller = __esm({
         }
         const seconds = Math.max(15, Number(cfg().get("flow.pollSeconds")) || 60);
         if (this.poller) return this.poller.setInterval(seconds * 1e3);
-        const status = this.status = vscode16.window.createStatusBarItem(vscode16.StatusBarAlignment.Left, 50);
+        const status = this.status = vscode18.window.createStatusBarItem(vscode18.StatusBarAlignment.Left, 50);
         status.command = "devtool.flow.open";
         status.text = "$(git-pull-request) Dev Flow";
         status.show();
@@ -9768,7 +12055,7 @@ var init_controller = __esm({
             if (m.errors.length) throw new Error(m.errors[0]);
           }
         });
-        this.poller.setFocused(vscode16.window.state.focused);
+        this.poller.setFocused(vscode18.window.state.focused);
         this.poller.start();
       }
       paintStatus(m) {
@@ -9782,21 +12069,21 @@ var init_controller = __esm({
       }
       // ---- helpers ----
       async confirm(title, lines3, action) {
-        const pick2 = await vscode16.window.showWarningMessage(title, { modal: true, detail: lines3.join("\n") }, action);
+        const pick2 = await vscode18.window.showWarningMessage(title, { modal: true, detail: lines3.join("\n") }, action);
         if (pick2 !== action) throw new Cancelled();
       }
       async ask(title, value = "", prompt) {
-        const v = await vscode16.window.showInputBox({ title, value, prompt, ignoreFocusOut: true });
+        const v = await vscode18.window.showInputBox({ title, value, prompt, ignoreFocusOut: true });
         if (v === void 0 || !v.trim()) throw new Cancelled();
         return v.trim();
       }
       allowlist(root) {
-        const file = path6.join(root, ".devtool", "secret-allow.json");
+        const file = path11.join(root, ".devtool", "secret-allow.json");
         try {
-          return parseAllowlist(fs6.readFileSync(file, "utf8"));
+          return parseAllowlist(fs8.readFileSync(file, "utf8"));
         } catch (e) {
           if (e.code !== "ENOENT")
-            void vscode16.window.showWarningMessage(
+            void vscode18.window.showWarningMessage(
               `Secret Guard: could not read .devtool/secret-allow.json (${e instanceof Error ? e.message : String(e)}).`
             );
           return { paths: [], rules: [], fingerprints: [] };
@@ -9807,14 +12094,14 @@ var init_controller = __esm({
         const byFile = /* @__PURE__ */ new Map();
         for (const f of findings) {
           if (!f.file) continue;
-          const range = new vscode16.Range(f.line - 1, f.column - 1, f.line - 1, f.column - 1 + f.length);
-          const sev = f.severity === "high" ? vscode16.DiagnosticSeverity.Error : f.severity === "medium" ? vscode16.DiagnosticSeverity.Warning : vscode16.DiagnosticSeverity.Information;
-          const d = new vscode16.Diagnostic(range, f.message, sev);
+          const range = new vscode18.Range(f.line - 1, f.column - 1, f.line - 1, f.column - 1 + f.length);
+          const sev = f.severity === "high" ? vscode18.DiagnosticSeverity.Error : f.severity === "medium" ? vscode18.DiagnosticSeverity.Warning : vscode18.DiagnosticSeverity.Information;
+          const d = new vscode18.Diagnostic(range, f.message, sev);
           d.source = "Dev Tool Secret Guard";
           d.code = f.rule;
           byFile.set(f.file, [...byFile.get(f.file) ?? [], d]);
         }
-        for (const [file, list] of byFile) this.diagnostics.set(vscode16.Uri.file(path6.join(root, file)), list);
+        for (const [file, list2] of byFile) this.diagnostics.set(vscode18.Uri.file(path11.join(root, file)), list2);
       }
       /** Blocks on high-severity findings unless the user explicitly overrides. */
       async gate(what, findings, override) {
@@ -9839,27 +12126,27 @@ var init_controller = __esm({
         const findings = scanDiff(diff, this.allowlist(root));
         this.publish(root, findings);
         if (findings.length) {
-          void vscode16.window.showWarningMessage(
-            `Secret Guard: ${findings.length} finding(s) in staged changes (${summarize2(findings)}). See the Problems panel.`
+          void vscode18.window.showWarningMessage(
+            `Secret Guard: ${findings.length} finding(s) in staged changes (${summarize3(findings)}). See the Problems panel.`
           );
-          void vscode16.commands.executeCommand("workbench.actions.view.problems");
-        } else void vscode16.window.showInformationMessage("Secret Guard: no findings in staged changes.");
+          void vscode18.commands.executeCommand("workbench.actions.view.problems");
+        } else void vscode18.window.showInformationMessage("Secret Guard: no findings in staged changes.");
       }
       async scanTree() {
         const root = repoRoot();
         const allow = this.allowlist(root);
         const files = (await gitIn(root)(["ls-files", "-z"])).split("\0").filter(Boolean).slice(0, 5e3);
-        const findings = await vscode16.window.withProgress(
-          { location: vscode16.ProgressLocation.Notification, title: "Secret Guard: scanning working tree" },
+        const findings = await vscode18.window.withProgress(
+          { location: vscode18.ProgressLocation.Notification, title: "Secret Guard: scanning working tree" },
           async () => {
             const out = [];
             for (const rel of files) {
               try {
-                const full = path6.join(root, rel);
-                if (fs6.statSync(full).size > 1e6) continue;
-                const text4 = fs6.readFileSync(full, "utf8");
-                if (text4.includes("\0")) continue;
-                out.push(...scanText(text4, { file: rel.replace(/\\/g, "/"), allow }));
+                const full = path11.join(root, rel);
+                if (fs8.statSync(full).size > 1e6) continue;
+                const text5 = fs8.readFileSync(full, "utf8");
+                if (text5.includes("\0")) continue;
+                out.push(...scanText(text5, { file: rel.replace(/\\/g, "/"), allow }));
               } catch {
               }
             }
@@ -9867,8 +12154,8 @@ var init_controller = __esm({
           }
         );
         this.publish(root, findings);
-        void vscode16.window.showInformationMessage(
-          `Secret Guard: ${findings.length} finding(s) in ${files.length} files (${summarize2(findings)}).`
+        void vscode18.window.showInformationMessage(
+          `Secret Guard: ${findings.length} finding(s) in ${files.length} files (${summarize3(findings)}).`
         );
       }
       async commit() {
@@ -9899,7 +12186,7 @@ var init_controller = __esm({
           "Commit"
         );
         await git(["commit", "-m", message]);
-        void vscode16.window.showInformationMessage(`Committed: ${message.split("\n")[0]}`);
+        void vscode18.window.showInformationMessage(`Committed: ${message.split("\n")[0]}`);
         await this.refresh();
       }
       async openPr() {
@@ -9916,7 +12203,7 @@ var init_controller = __esm({
           `${words2.Request} summary for ${key}`,
           commits.length ? commitSubjectText(commits[commits.length - 1]) : ""
         );
-        const tested = await vscode16.window.showInputBox({
+        const tested = await vscode18.window.showInputBox({
           title: "How was this tested?",
           ignoreFocusOut: true,
           prompt: `Shown in the ${words2.short} body. Leave empty to fill it in on ${words2.name}.`
@@ -9948,12 +12235,12 @@ ${body}`, { file: "" }), "Open anyway");
         );
         await git(pushArgs);
         const pr = await client.createPr(repo.owner, repo.name, { title, body, head: branch });
-        const pick2 = await vscode16.window.showInformationMessage(
+        const pick2 = await vscode18.window.showInformationMessage(
           `Opened ${words2.request} ${words2.mark}${pr.number}.`,
           `Open on ${words2.name}`,
           "Comment on Jira"
         );
-        if (pick2 === `Open on ${words2.name}`) void vscode16.env.openExternal(vscode16.Uri.parse(pr.url));
+        if (pick2 === `Open on ${words2.name}`) void vscode18.env.openExternal(vscode18.Uri.parse(pr.url));
         if (pick2 === "Comment on Jira") await this.commentPr();
         await this.refresh();
       }
@@ -9970,19 +12257,19 @@ ${body}`, { file: "" }), "Open anyway");
       async commentPr() {
         const { jira: jira2 } = await this.needJira();
         const pr = await this.currentPr();
-        const text4 = `${WORDS[pr.provider].Request} ${WORDS[pr.provider].mark}${pr.number}:`;
-        await this.confirm(`Comment on ${pr.key}?`, [`${text4} ${pr.url}`], "Add comment");
-        await jira2.comment(pr.key, text4, pr.url);
-        void vscode16.window.showInformationMessage(`Commented on ${pr.key}.`);
+        const text5 = `${WORDS[pr.provider].Request} ${WORDS[pr.provider].mark}${pr.number}:`;
+        await this.confirm(`Comment on ${pr.key}?`, [`${text5} ${pr.url}`], "Add comment");
+        await jira2.comment(pr.key, text5, pr.url);
+        void vscode18.window.showInformationMessage(`Commented on ${pr.key}.`);
       }
       async transition() {
         const { jira: jira2 } = await this.needJira();
         const branch = (await gitIn(repoRoot())(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
         const key = parseBranch(branch)?.key ?? await this.ask("Jira key to transition", "", "Example: SVDEV-12");
-        const list = await jira2.getTransitions(key);
-        if (!list.length) throw new Error(`${key} has no available transitions.`);
-        const pick2 = await vscode16.window.showQuickPick(
-          list.map((t) => ({ label: t.name, description: `-> ${t.to}`, id: t.id })),
+        const list2 = await jira2.getTransitions(key);
+        if (!list2.length) throw new Error(`${key} has no available transitions.`);
+        const pick2 = await vscode18.window.showQuickPick(
+          list2.map((t) => ({ label: t.name, description: `-> ${t.to}`, id: t.id })),
           { title: `Transition ${key}` }
         );
         if (!pick2) throw new Cancelled();
@@ -9992,7 +12279,7 @@ ${body}`, { file: "" }), "Open anyway");
           "Transition"
         );
         await jira2.transition(key, pick2.id);
-        void vscode16.window.showInformationMessage(`${key}: ${pick2.label}.`);
+        void vscode18.window.showInformationMessage(`${key}: ${pick2.label}.`);
         await this.refresh();
       }
       async newTicketBranch() {
@@ -10000,7 +12287,7 @@ ${body}`, { file: "" }), "Open anyway");
         const git = gitIn(root);
         const { jira: jira2 } = await this.needJira();
         const current = parseBranch((await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim());
-        const type = await vscode16.window.showQuickPick(["Story", "Bug", "Task"], { title: "Issue type" });
+        const type = await vscode18.window.showQuickPick(["Story", "Bug", "Task"], { title: "Issue type" });
         if (!type) throw new Cancelled();
         const summary = await this.ask(`New ${type} summary`);
         const project = (await this.ask(
@@ -10031,7 +12318,7 @@ ${body}`, { file: "" }), "Open anyway");
             `${key} was created in Jira, but the branch failed: ${e instanceof Error ? e.message : String(e)}`
           );
         }
-        void vscode16.window.showInformationMessage(`Created ${key} and switched to ${branch}.`);
+        void vscode18.window.showInformationMessage(`Created ${key} and switched to ${branch}.`);
         await this.refresh();
       }
     };
@@ -10046,21 +12333,21 @@ __export(diffTool_exports, {
   copyDifferences: () => copyDifferences,
   formatDifferences: () => formatDifferences,
   run: () => run4,
-  summarize: () => summarize3,
+  summarize: () => summarize4,
   swap: () => swap,
   tool: () => tool3
 });
 async function openPair(leftText, rightText) {
-  left = await vscode18.workspace.openTextDocument({ content: leftText, language: "plaintext" });
-  right = await vscode18.workspace.openTextDocument({ content: rightText, language: "plaintext" });
-  await vscode18.commands.executeCommand("vscode.diff", left.uri, right.uri, "Text Diff");
+  left = await vscode20.workspace.openTextDocument({ content: leftText, language: "plaintext" });
+  right = await vscode20.workspace.openTextDocument({ content: rightText, language: "plaintext" });
+  await vscode20.commands.executeCommand("vscode.diff", left.uri, right.uri, "Text Diff");
 }
 async function pickOptions() {
   const items = [
     { label: "Ignore whitespace", picked: false, key: "ignoreWhitespace" },
     { label: "Ignore case", picked: false, key: "ignoreCase" }
   ];
-  const picked = await vscode18.window.showQuickPick(items, {
+  const picked = await vscode20.window.showQuickPick(items, {
     canPickMany: true,
     placeHolder: "Diff options (optional)"
   });
@@ -10076,29 +12363,29 @@ function formatDifferences(lines3) {
   return lines3.filter((l) => l.kind !== "equal").map((l) => l.kind === "added" ? `+ ${l.text}` : `- ${l.text}`).join("\n");
 }
 async function run4() {
-  const seed = vscode18.window.activeTextEditor?.document.getText(vscode18.window.activeTextEditor.selection) ?? "";
+  const seed = vscode20.window.activeTextEditor?.document.getText(vscode20.window.activeTextEditor.selection) ?? "";
   await openPair(seed, "");
-  void vscode18.window.showInformationMessage(
+  void vscode20.window.showInformationMessage(
     "Paste text into both sides to compare. Use Dev Tool: Swap Diff Sides or Clear Diff Inputs as needed."
   );
 }
 async function swap() {
   if (!left || !right) {
-    void vscode18.window.showInformationMessage("Open a Text Diff first.");
+    void vscode20.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   await openPair(right.getText(), left.getText());
 }
 async function clear() {
   if (!left || !right) {
-    void vscode18.window.showInformationMessage("Open a Text Diff first.");
+    void vscode20.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   await openPair("", "");
 }
-async function summarize3() {
+async function summarize4() {
   if (!left || !right) {
-    void vscode18.window.showInformationMessage("Open a Text Diff first.");
+    void vscode20.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   const options = await pickOptions();
@@ -10108,14 +12395,14 @@ async function summarize3() {
   try {
     const lines3 = diffLines(left.getText(), right.getText(), options);
     const s = diffSummary(lines3);
-    void vscode18.window.showInformationMessage(`+${s.added} added, -${s.removed} removed, ${s.equal} unchanged.`);
+    void vscode20.window.showInformationMessage(`+${s.added} added, -${s.removed} removed, ${s.equal} unchanged.`);
   } catch (err) {
-    void vscode18.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
+    void vscode20.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
   }
 }
 async function copyDifferences() {
   if (!left || !right) {
-    void vscode18.window.showInformationMessage("Open a Text Diff first.");
+    void vscode20.window.showInformationMessage("Open a Text Diff first.");
     return;
   }
   const options = await pickOptions();
@@ -10123,18 +12410,18 @@ async function copyDifferences() {
     return;
   }
   try {
-    const text4 = formatDifferences(diffLines(left.getText(), right.getText(), options));
-    await vscode18.env.clipboard.writeText(text4);
-    void vscode18.window.showInformationMessage(text4 ? "Differences copied to clipboard." : "No differences to copy.");
+    const text5 = formatDifferences(diffLines(left.getText(), right.getText(), options));
+    await vscode20.env.clipboard.writeText(text5);
+    void vscode20.window.showInformationMessage(text5 ? "Differences copied to clipboard." : "No differences to copy.");
   } catch (err) {
-    void vscode18.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
+    void vscode20.window.showErrorMessage(err instanceof Error ? err.message : "Diff failed.");
   }
 }
-var vscode18, left, right, tool3;
+var vscode20, left, right, tool3;
 var init_diffTool = __esm({
   "src/tools/text/diffTool.ts"() {
     "use strict";
-    vscode18 = __toESM(require("vscode"));
+    vscode20 = __toESM(require("vscode"));
     init_diff();
     tool3 = { run: run4 };
   }
@@ -10261,7 +12548,7 @@ __export(libraryTool_exports, {
   tool: () => tool4
 });
 async function run5() {
-  const pick2 = await vscode19.window.showQuickPick(
+  const pick2 = await vscode21.window.showQuickPick(
     LIBRARY2.map((p) => ({ label: p.label, description: `/${p.pattern}/${p.flags}`, id: p.id })),
     { placeHolder: "Choose a pattern (engine: JavaScript; check notes for other engines)", matchOnDescription: true }
   );
@@ -10269,11 +12556,11 @@ async function run5() {
   const entry2 = LIBRARY2.find((p) => p.id === pick2.id);
   if (entry2) await usePattern(entry2.pattern, entry2.flags);
 }
-var vscode19, tool4;
+var vscode21, tool4;
 var init_libraryTool = __esm({
   "src/tools/regex/libraryTool.ts"() {
     "use strict";
-    vscode19 = __toESM(require("vscode"));
+    vscode21 = __toESM(require("vscode"));
     init_library();
     init_regexTool();
     tool4 = { run: run5 };
@@ -10287,31 +12574,31 @@ __export(jsonTool_exports, {
   tool: () => tool5
 });
 function source() {
-  const editor = vscode20.window.activeTextEditor;
+  const editor = vscode22.window.activeTextEditor;
   if (editor && !editor.selection.isEmpty) {
     return { text: editor.document.getText(editor.selection), editor, range: editor.selection };
   }
   if (editor) {
-    return { text: editor.document.getText(), editor, range: new vscode20.Range(0, 0, editor.document.lineCount, 0) };
+    return { text: editor.document.getText(), editor, range: new vscode22.Range(0, 0, editor.document.lineCount, 0) };
   }
   return { text: "" };
 }
 async function show2(result, label) {
   if (!result.ok) {
-    void vscode20.window.showErrorMessage(result.message);
+    void vscode22.window.showErrorMessage(result.message);
     return;
   }
   const { editor, range } = source();
-  const doc = await vscode20.workspace.openTextDocument({ content: result.text, language: "json" });
-  await vscode20.window.showTextDocument(doc, { preview: true, viewColumn: vscode20.ViewColumn.Beside });
+  const doc = await vscode22.workspace.openTextDocument({ content: result.text, language: "json" });
+  await vscode22.window.showTextDocument(doc, { preview: true, viewColumn: vscode22.ViewColumn.Beside });
   const replaceLabel = "Replace source";
-  const choice2 = await vscode20.window.showInformationMessage(`${label}: done.`, replaceLabel);
+  const choice2 = await vscode22.window.showInformationMessage(`${label}: done.`, replaceLabel);
   if (choice2 === replaceLabel && editor && range) {
     await editor.edit((b) => b.replace(range, result.text));
   }
 }
 async function run6() {
-  const pick2 = await vscode20.window.showQuickPick(
+  const pick2 = await vscode22.window.showQuickPick(
     [
       { label: "Format", id: "format" },
       { label: "Minify", id: "minify" },
@@ -10320,20 +12607,20 @@ async function run6() {
     { placeHolder: "JSON action" }
   );
   if (!pick2) return;
-  const { text: text4 } = source();
+  const { text: text5 } = source();
   if (pick2.id === "validate") {
-    const r = validateJson(text4);
-    void vscode20.window.showInformationMessage(r.ok ? "Valid JSON." : r.message);
+    const r = validateJson(text5);
+    void vscode22.window.showInformationMessage(r.ok ? "Valid JSON." : r.message);
     return;
   }
-  const result = pick2.id === "format" ? formatJson(text4) : minifyJson(text4);
+  const result = pick2.id === "format" ? formatJson(text5) : minifyJson(text5);
   await show2(result, pick2.label);
 }
-var vscode20, tool5;
+var vscode22, tool5;
 var init_jsonTool = __esm({
   "src/tools/json/jsonTool.ts"() {
     "use strict";
-    vscode20 = __toESM(require("vscode"));
+    vscode22 = __toESM(require("vscode"));
     init_format();
     tool5 = { run: run6 };
   }
@@ -10346,22 +12633,22 @@ __export(compareTool_exports, {
   tool: () => tool6
 });
 async function run7() {
-  const left2 = await vscode21.window.showInputBox({ prompt: "Left JSON (paste or leave blank to use selection)" });
+  const left2 = await vscode23.window.showInputBox({ prompt: "Left JSON (paste or leave blank to use selection)" });
   if (left2 === void 0) return;
-  const right2 = await vscode21.window.showInputBox({ prompt: "Right JSON" });
+  const right2 = await vscode23.window.showInputBox({ prompt: "Right JSON" });
   if (right2 === void 0) return;
-  const orderPick = await vscode21.window.showQuickPick(["Ignore key order (default)", "Key order matters"], {
+  const orderPick = await vscode23.window.showQuickPick(["Ignore key order (default)", "Key order matters"], {
     placeHolder: "Comparison mode"
   });
   if (!orderPick) return;
   const result = compareJsonText(left2, right2, { orderSensitive: orderPick.startsWith("Key order matters") });
   if (result.error) {
-    void vscode21.window.showErrorMessage(result.error);
+    void vscode23.window.showErrorMessage(result.error);
     return;
   }
   const changes = result.changes ?? [];
   if (changes.length === 0) {
-    void vscode21.window.showInformationMessage("The JSON documents are equal.");
+    void vscode23.window.showInformationMessage("The JSON documents are equal.");
     return;
   }
   const lines3 = changes.map((c) => {
@@ -10369,14 +12656,14 @@ async function run7() {
     if (c.kind === "removed") return `- ${c.path}: ${JSON.stringify(c.from)}`;
     return `~ ${c.path}: ${JSON.stringify(c.from)} -> ${JSON.stringify(c.to)}`;
   });
-  const doc = await vscode21.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode21.window.showTextDocument(doc, { preview: true, viewColumn: vscode21.ViewColumn.Beside });
+  const doc = await vscode23.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode23.window.showTextDocument(doc, { preview: true, viewColumn: vscode23.ViewColumn.Beside });
 }
-var vscode21, tool6;
+var vscode23, tool6;
 var init_compareTool = __esm({
   "src/tools/json/compareTool.ts"() {
     "use strict";
-    vscode21 = __toESM(require("vscode"));
+    vscode23 = __toESM(require("vscode"));
     init_compare();
     tool6 = { run: run7 };
   }
@@ -10435,11 +12722,11 @@ __export(uuidTool_exports, {
   tool: () => tool9
 });
 async function run10() {
-  const countPick = await vscode22.window.showQuickPick(["1", "5", "10", "25", "100"], {
+  const countPick = await vscode24.window.showQuickPick(["1", "5", "10", "25", "100"], {
     placeHolder: "How many UUIDs?"
   });
   if (!countPick) return;
-  const format = await vscode22.window.showQuickPick(
+  const format = await vscode24.window.showQuickPick(
     ["Lowercase, with dashes", "Uppercase, with dashes", "Lowercase, no dashes"],
     { placeHolder: "Format" }
   );
@@ -10449,17 +12736,17 @@ async function run10() {
     uppercase: format.startsWith("Uppercase"),
     noDashes: format.endsWith("no dashes")
   });
-  const text4 = ids.join("\n");
-  await vscode22.env.clipboard.writeText(text4);
-  const doc = await vscode22.workspace.openTextDocument({ content: text4, language: "plaintext" });
-  await vscode22.window.showTextDocument(doc, { preview: true, viewColumn: vscode22.ViewColumn.Beside });
-  void vscode22.window.showInformationMessage(`${ids.length} UUID(s) generated and copied.`);
+  const text5 = ids.join("\n");
+  await vscode24.env.clipboard.writeText(text5);
+  const doc = await vscode24.workspace.openTextDocument({ content: text5, language: "plaintext" });
+  await vscode24.window.showTextDocument(doc, { preview: true, viewColumn: vscode24.ViewColumn.Beside });
+  void vscode24.window.showInformationMessage(`${ids.length} UUID(s) generated and copied.`);
 }
-var vscode22, tool9;
+var vscode24, tool9;
 var init_uuidTool = __esm({
   "src/tools/generators/uuidTool.ts"() {
     "use strict";
-    vscode22 = __toESM(require("vscode"));
+    vscode24 = __toESM(require("vscode"));
     init_uuid();
     tool9 = { run: run10 };
   }
@@ -10536,11 +12823,11 @@ async function run12() {
   ]);
 }
 async function findAndReplace() {
-  const find2 = await vscode23.window.showInputBox({ prompt: "Find" });
+  const find2 = await vscode25.window.showInputBox({ prompt: "Find" });
   if (find2 === void 0 || find2 === "") return;
-  const replacement = await vscode23.window.showInputBox({ prompt: "Replace with" });
+  const replacement = await vscode25.window.showInputBox({ prompt: "Replace with" });
   if (replacement === void 0) return;
-  const mode = await vscode23.window.showQuickPick(["Literal", "Regex", "Literal, ignore case"], {
+  const mode = await vscode25.window.showQuickPick(["Literal", "Regex", "Literal, ignore case"], {
     placeHolder: "Match mode"
   });
   if (!mode) return;
@@ -10553,16 +12840,16 @@ async function findAndReplace() {
   });
 }
 async function countStats2() {
-  const editor = vscode23.window.activeTextEditor;
-  const text4 = editor ? editor.document.getText(editor.selection.isEmpty ? void 0 : editor.selection) : "";
-  const s = countStats(text4);
-  void vscode23.window.showInformationMessage(`Characters: ${s.characters}, words: ${s.words}, lines: ${s.lines}`);
+  const editor = vscode25.window.activeTextEditor;
+  const text5 = editor ? editor.document.getText(editor.selection.isEmpty ? void 0 : editor.selection) : "";
+  const s = countStats(text5);
+  void vscode25.window.showInformationMessage(`Characters: ${s.characters}, words: ${s.words}, lines: ${s.lines}`);
 }
-var vscode23, tool11;
+var vscode25, tool11;
 var init_textUtilsTool = __esm({
   "src/tools/text/textUtilsTool.ts"() {
     "use strict";
-    vscode23 = __toESM(require("vscode"));
+    vscode25 = __toESM(require("vscode"));
     init_transform();
     init_textUtils();
     tool11 = { run: run12 };
@@ -10624,14 +12911,14 @@ __export(generatorsTool_exports, {
   run: () => run15,
   tool: () => tool14
 });
-async function output(text4, label) {
-  await vscode24.env.clipboard.writeText(text4);
-  const doc = await vscode24.workspace.openTextDocument({ content: text4, language: "plaintext" });
-  await vscode24.window.showTextDocument(doc, { preview: true, viewColumn: vscode24.ViewColumn.Beside });
-  void vscode24.window.showInformationMessage(`${label} copied to clipboard.`);
+async function output(text5, label) {
+  await vscode26.env.clipboard.writeText(text5);
+  const doc = await vscode26.workspace.openTextDocument({ content: text5, language: "plaintext" });
+  await vscode26.window.showTextDocument(doc, { preview: true, viewColumn: vscode26.ViewColumn.Beside });
+  void vscode26.window.showInformationMessage(`${label} copied to clipboard.`);
 }
 async function askNumber(prompt, fallback) {
-  const v = await vscode24.window.showInputBox({
+  const v = await vscode26.window.showInputBox({
     prompt,
     value: fallback,
     validateInput: (x) => /^\d+$/.test(x) ? void 0 : "Enter a whole number"
@@ -10639,9 +12926,9 @@ async function askNumber(prompt, fallback) {
   return v === void 0 ? void 0 : Number(v);
 }
 async function randomStringFlow() {
-  const length = await askNumber("Length", "24");
-  if (length === void 0) return;
-  const set = await vscode24.window.showQuickPick(
+  const length2 = await askNumber("Length", "24");
+  if (length2 === void 0) return;
+  const set = await vscode26.window.showQuickPick(
     [
       { label: "Letters and digits", value: CHARSETS.alnum },
       { label: "Letters only", value: CHARSETS.alpha },
@@ -10651,12 +12938,12 @@ async function randomStringFlow() {
     { placeHolder: "Character set" }
   );
   if (!set) return;
-  await output(randomString(length, set.value), "Random string");
+  await output(randomString(length2, set.value), "Random string");
 }
 async function passwordFlow() {
-  const length = await askNumber("Password length", "16");
-  if (length === void 0) return;
-  const picks = await vscode24.window.showQuickPick(
+  const length2 = await askNumber("Password length", "16");
+  if (length2 === void 0) return;
+  const picks = await vscode26.window.showQuickPick(
     [
       { label: "Uppercase", picked: true },
       { label: "Lowercase", picked: true },
@@ -10668,14 +12955,14 @@ async function passwordFlow() {
   if (!picks) return;
   const has = (l) => picks.some((p) => p.label === l);
   const result = generatePassword({
-    length,
+    length: length2,
     upper: has("Uppercase"),
     lower: has("Lowercase"),
     digits: has("Digits"),
     symbols: has("Symbols")
   });
   if (typeof result === "object") {
-    void vscode24.window.showErrorMessage(result.error);
+    void vscode26.window.showErrorMessage(result.error);
     return;
   }
   await output(result, "Password");
@@ -10686,36 +12973,36 @@ async function loremFlow() {
   await output(loremIpsum(words2), "Lorem Ipsum");
 }
 async function sampleJsonFlow() {
-  const spec = await vscode24.window.showInputBox({
+  const spec2 = await vscode26.window.showInputBox({
     prompt: "Fields as name:type (types: int, float, string, bool, date, uuid)",
     value: "id:int, name:string, active:bool, created:date"
   });
-  if (!spec) return;
+  if (!spec2) return;
   const rows = await askNumber("Number of objects", "5");
   if (rows === void 0) return;
-  const r = sampleJson(spec, rows);
-  if (!r.ok) return void vscode24.window.showErrorMessage(r.message);
+  const r = sampleJson(spec2, rows);
+  if (!r.ok) return void vscode26.window.showErrorMessage(r.message);
   await output(r.text, "Sample JSON");
 }
 async function ulidFlow() {
-  const count = await askNumber("How many ULIDs?", "1");
-  if (count === void 0) return;
+  const count2 = await askNumber("How many ULIDs?", "1");
+  if (count2 === void 0) return;
   const { generateUlids: generateUlids2 } = await Promise.resolve().then(() => (init_ulid(), ulid_exports));
-  await output(generateUlids2(count).join("\n"), "ULID");
+  await output(generateUlids2(count2).join("\n"), "ULID");
 }
 async function sqlFlow() {
-  const editor = vscode24.window.activeTextEditor;
+  const editor = vscode26.window.activeTextEditor;
   const source2 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
-  const json = source2 || await vscode24.window.showInputBox({ prompt: "JSON array of objects (or select it in the editor first)" });
+  const json = source2 || await vscode26.window.showInputBox({ prompt: "JSON array of objects (or select it in the editor first)" });
   if (!json) return;
-  const table = await vscode24.window.showInputBox({ prompt: "Table name", value: "my_table" });
+  const table = await vscode26.window.showInputBox({ prompt: "Table name", value: "my_table" });
   if (!table) return;
   const r = sqlInserts(table, json);
-  if (!r.ok) return void vscode24.window.showErrorMessage(r.message);
+  if (!r.ok) return void vscode26.window.showErrorMessage(r.message);
   await output(r.text, "SQL INSERT");
 }
 async function run15() {
-  const pick2 = await vscode24.window.showQuickPick(
+  const pick2 = await vscode26.window.showQuickPick(
     [
       { label: "Random string", run: randomStringFlow },
       { label: "Password", run: passwordFlow },
@@ -10728,11 +13015,11 @@ async function run15() {
   );
   if (pick2) await pick2.run();
 }
-var vscode24, tool14;
+var vscode26, tool14;
 var init_generatorsTool = __esm({
   "src/tools/generators/generatorsTool.ts"() {
     "use strict";
-    vscode24 = __toESM(require("vscode"));
+    vscode26 = __toESM(require("vscode"));
     init_generators();
     tool14 = { run: run15 };
   }
@@ -10754,8 +13041,8 @@ function buildUrl(url, query) {
   const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
   const hash = hashAt >= 0 ? url.slice(hashAt) : "";
   const qs = extra.map((q) => `${enc4(q.key)}=${enc4(q.value)}`).join("&");
-  const sep2 = base.includes("?") ? /[?&]$/.test(base) ? "" : "&" : "?";
-  return `${base.trim()}${sep2}${qs}${hash}`;
+  const sep4 = base.includes("?") ? /[?&]$/.test(base) ? "" : "&" : "?";
+  return `${base.trim()}${sep4}${qs}${hash}`;
 }
 function splitUrlQuery(url) {
   const hashAt = url.indexOf("#");
@@ -10780,10 +13067,10 @@ function safeDecode(s) {
     return s;
   }
 }
-function prepareRequest(spec) {
-  const headers = spec.headers.filter((h) => h.enabled && h.key.trim() !== "").map((h) => [h.key.trim(), h.value]);
-  const query = [...spec.query];
-  const a = spec.auth;
+function prepareRequest(spec2) {
+  const headers = spec2.headers.filter((h) => h.enabled && h.key.trim() !== "").map((h) => [h.key.trim(), h.value]);
+  const query = [...spec2.query];
+  const a = spec2.auth;
   if (a.kind === "bearer" && a.token !== "" && !hasHeader(headers, "authorization")) {
     headers.push(["Authorization", `Bearer ${a.token}`]);
   } else if (a.kind === "basic" && !hasHeader(headers, "authorization")) {
@@ -10797,7 +13084,7 @@ function prepareRequest(spec) {
     }
   }
   let body = { type: "none" };
-  const b = spec.body;
+  const b = spec2.body;
   switch (b.kind) {
     case "raw":
       body = { type: "text", text: b.text };
@@ -10826,22 +13113,22 @@ function prepareRequest(spec) {
       break;
   }
   return {
-    method: spec.method.trim().toUpperCase() || "GET",
-    url: buildUrl(spec.url, query),
+    method: spec2.method.trim().toUpperCase() || "GET",
+    url: buildUrl(spec2.url, query),
     headers,
     body,
-    options: spec.options
+    options: spec2.options
   };
 }
 function formEncode(fields) {
   return fields.map(([k, v]) => `${enc4(k).replace(/%20/g, "+")}=${enc4(v).replace(/%20/g, "+")}`).join("&");
 }
-function readUpload(p, read2) {
-  const data = read2(p);
+function readUpload(p, read3) {
+  const data = read3(p);
   if (data.length > MAX_UPLOAD_BYTES) throw new Error(`File is larger than 50 MB: ${p}`);
   return data;
 }
-function encodeBody(body, read2 = defaultReader) {
+function encodeBody(body, read3 = defaultReader) {
   switch (body.type) {
     case "none":
       return { data: null };
@@ -10850,14 +13137,14 @@ function encodeBody(body, read2 = defaultReader) {
     case "form":
       return { data: Buffer.from(formEncode(body.fields), "utf8") };
     case "file":
-      return { data: readUpload(body.path, read2) };
+      return { data: readUpload(body.path, read3) };
     case "multipart": {
-      const boundary = "----DevToolBoundary" + (0, import_node_crypto.randomBytes)(12).toString("hex");
+      const boundary = "----DevToolBoundary" + (0, import_node_crypto2.randomBytes)(12).toString("hex");
       const parts = [];
       for (const f of body.fields) {
         const name = f.name.replace(/[\r\n"]/g, "_");
         if (f.isFile) {
-          const file = path7.basename(f.value).replace(/[\r\n"]/g, "_");
+          const file = path12.basename(f.value).replace(/[\r\n"]/g, "_");
           parts.push(
             Buffer.from(
               `--${boundary}\r
@@ -10866,7 +13153,7 @@ Content-Type: application/octet-stream\r
 \r
 `
             ),
-            readUpload(f.value, read2),
+            readUpload(f.value, read3),
             Buffer.from("\r\n")
           );
         } else {
@@ -10885,15 +13172,15 @@ ${f.value}\r
     }
   }
 }
-var import_node_crypto, fs7, path7, enc4, defaultReader, MAX_UPLOAD_BYTES;
+var import_node_crypto2, fs9, path12, enc4, defaultReader, MAX_UPLOAD_BYTES;
 var init_prepare = __esm({
   "src/http/prepare.ts"() {
     "use strict";
-    import_node_crypto = require("node:crypto");
-    fs7 = __toESM(require("node:fs"));
-    path7 = __toESM(require("node:path"));
+    import_node_crypto2 = require("node:crypto");
+    fs9 = __toESM(require("node:fs"));
+    path12 = __toESM(require("node:path"));
     enc4 = encodeURIComponent;
-    defaultReader = (p) => fs7.readFileSync(p);
+    defaultReader = (p) => fs9.readFileSync(p);
     MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
   }
 });
@@ -10995,9 +13282,9 @@ function tokenize2(input) {
   push();
   return out;
 }
-function safeJson(text4) {
+function safeJson(text5) {
   try {
-    JSON.parse(text4);
+    JSON.parse(text5);
     return true;
   } catch {
     return false;
@@ -11014,9 +13301,9 @@ function parseCurl2(command) {
   const warnings = [];
   const request2 = emptyRequest();
   request2.options.followRedirects = false;
-  let tokens = tokenize2(command.trim());
-  while (tokens.length && (tokens[0] === "$" || tokens[0] === "sudo")) tokens = tokens.slice(1);
-  if (tokens[0] && /^curl(\.exe)?$/i.test(tokens[0])) tokens = tokens.slice(1);
+  let tokens2 = tokenize2(command.trim());
+  while (tokens2.length && (tokens2[0] === "$" || tokens2[0] === "sudo")) tokens2 = tokens2.slice(1);
+  if (tokens2[0] && /^curl(\.exe)?$/i.test(tokens2[0])) tokens2 = tokens2.slice(1);
   let method;
   let url;
   const headers = [];
@@ -11136,10 +13423,10 @@ function parseCurl2(command) {
     "-m",
     "--url"
   ]);
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i];
+  for (let i = 0; i < tokens2.length; i++) {
+    const t = tokens2[i];
     if (t === "--") {
-      if (!url && tokens[i + 1]) url = tokens[++i];
+      if (!url && tokens2[i + 1]) url = tokens2[++i];
       continue;
     }
     if (t.startsWith("--")) {
@@ -11148,7 +13435,7 @@ function parseCurl2(command) {
       let value = eq > 0 ? t.slice(eq + 1) : void 0;
       name = LONG_ALIASES[name] ?? name;
       if (NEEDS_VALUE.has(name)) {
-        if (value === void 0) value = tokens[++i];
+        if (value === void 0) value = tokens2[++i];
         applyOption(name, value);
       } else if (SKIP_WITH_VALUE.has(name)) {
         if (value === void 0) i++;
@@ -11194,7 +13481,7 @@ function parseCurl2(command) {
         const name = "-" + ch;
         if (NEEDS_VALUE.has(name) || SHORT_WITH_VALUE.has(ch)) {
           let value = t.slice(j + 1);
-          if (value === "") value = tokens[++i] ?? "";
+          if (value === "") value = tokens2[++i] ?? "";
           if (NEEDS_VALUE.has(name)) applyOption(name, value);
           break;
         }
@@ -11378,9 +13665,9 @@ function parsedJson(r) {
     return void 0;
   }
 }
-function indent(text4, spaces) {
+function indent(text5, spaces) {
   const pad = " ".repeat(spaces);
-  return text4.split("\n").map((l, i) => i === 0 ? l : pad + l).join("\n");
+  return text5.split("\n").map((l, i) => i === 0 ? l : pad + l).join("\n");
 }
 function toCurl(r) {
   const first = ["curl"];
@@ -11419,7 +13706,7 @@ function toFetch(r) {
   const json = parsedJson(r);
   if (b.type === "text") {
     opts.push(
-      isObject3(json) ? `  body: JSON.stringify(${indent(JSON.stringify(json, null, 2), 2)})` : `  body: ${js(b.text)}`
+      isObject4(json) ? `  body: JSON.stringify(${indent(JSON.stringify(json, null, 2), 2)})` : `  body: ${js(b.text)}`
     );
   } else if (b.type === "form") {
     opts.push(`  body: new URLSearchParams([${b.fields.map(([k, v]) => `[${js(k)}, ${js(v)}]`).join(", ")}])`);
@@ -11462,7 +13749,7 @@ function toAxios(r) {
   const b = r.body;
   const json = parsedJson(r);
   if (b.type === "text") {
-    opts.push(isObject3(json) ? `  data: ${indent(JSON.stringify(json, null, 2), 2)}` : `  data: ${js(b.text)}`);
+    opts.push(isObject4(json) ? `  data: ${indent(JSON.stringify(json, null, 2), 2)}` : `  data: ${js(b.text)}`);
   } else if (b.type === "form") {
     opts.push(`  data: new URLSearchParams([${b.fields.map(([k, v]) => `[${js(k)}, ${js(v)}]`).join(", ")}])`);
   } else if (b.type === "multipart") {
@@ -11530,7 +13817,7 @@ ${r.headers.map(([k, v]) => `        ${py(k)}: ${py(v)}`).join(",\n")}
   const b = r.body;
   const json = parsedJson(r);
   if (b.type === "text") {
-    args.push(isObject3(json) ? `json=${indent(pyLiteral(json, 1), 0)}` : `data=${py(b.text)}`);
+    args.push(isObject4(json) ? `json=${indent(pyLiteral(json, 1), 0)}` : `data=${py(b.text)}`);
   } else if (b.type === "form") {
     const dup = new Set(b.fields.map(([k]) => k)).size !== b.fields.length;
     args.push(
@@ -11664,7 +13951,7 @@ function toCSharp(r) {
   );
   return lines3.join("\n");
 }
-var CODEGEN_TARGETS, hasBody, isObject3, shq, js, py, ps, psMethod, cs;
+var CODEGEN_TARGETS, hasBody, isObject4, shq, js, py, ps, psMethod, cs;
 var init_codegen = __esm({
   "src/http/codegen.ts"() {
     "use strict";
@@ -11678,7 +13965,7 @@ var init_codegen = __esm({
       { id: "csharp", label: "C# HttpClient" }
     ];
     hasBody = (r) => r.body.type !== "none";
-    isObject3 = (v) => v !== null && typeof v === "object";
+    isObject4 = (v) => v !== null && typeof v === "object";
     shq = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
     js = (s) => JSON.stringify(s);
     py = (s) => JSON.stringify(s);
@@ -11689,8 +13976,8 @@ var init_codegen = __esm({
 });
 
 // src/http/redact.ts
-function redactKeepingVariables(text4) {
-  return text4.split(/(\{\{\s*[A-Za-z0-9_.$-]+\s*\}\})/).map((part, idx) => idx % 2 === 1 ? part : redact(part)).join("");
+function redactKeepingVariables(text5) {
+  return text5.split(/(\{\{\s*[A-Za-z0-9_.$-]+\s*\}\})/).map((part, idx) => idx % 2 === 1 ? part : redact(part)).join("");
 }
 function isSensitiveHeader(name) {
   const n2 = name.trim().toLowerCase();
@@ -11699,37 +13986,37 @@ function isSensitiveHeader(name) {
 function redactUrl(url) {
   let out = url.replace(
     /^([a-z][a-z0-9+.-]*:\/\/)([^/?#@\s]*):([^/?#@\s]*)@/i,
-    (_m, scheme, user) => `${scheme}${user}:${MASK}@`
+    (_m, scheme, user) => `${scheme}${user}:${MASK2}@`
   );
-  out = out.replace(/([?&])([^=&#]+)=([^&#]*)/g, (m, sep2, key, value) => {
+  out = out.replace(/([?&])([^=&#]+)=([^&#]*)/g, (m, sep4, key, value) => {
     let decoded = key;
     try {
       decoded = decodeURIComponent(key);
     } catch {
     }
-    return SENSITIVE_PARAM.test(decoded) && value !== "" && !isVariableReference(value) ? `${sep2}${key}=${MASK}` : m;
+    return SENSITIVE_PARAM.test(decoded) && value !== "" && !isVariableReference(value) ? `${sep4}${key}=${MASK2}` : m;
   });
   return redactKeepingVariables(out);
 }
-function sanitizeRequest(spec, replacement = "") {
+function sanitizeRequest(spec2, replacement = "") {
   let removed = 0;
   const scrub = (v) => {
     if (v === "" || isVariableReference(v)) return v;
     removed++;
     return replacement;
   };
-  const headers = spec.headers.map((h) => isSensitiveHeader(h.key) ? { ...h, value: scrub(h.value) } : h);
-  const query = spec.query.map((q) => SENSITIVE_PARAM.test(q.key) ? { ...q, value: scrub(q.value) } : q);
-  let auth = spec.auth;
+  const headers = spec2.headers.map((h) => isSensitiveHeader(h.key) ? { ...h, value: scrub(h.value) } : h);
+  const query = spec2.query.map((q) => SENSITIVE_PARAM.test(q.key) ? { ...q, value: scrub(q.value) } : q);
+  let auth = spec2.auth;
   if (auth.kind === "bearer") auth = { ...auth, token: scrub(auth.token) };
   else if (auth.kind === "basic") auth = { ...auth, password: scrub(auth.password) };
   else if (auth.kind === "apikey") auth = { ...auth, value: scrub(auth.value) };
-  const url = redactUrl(spec.url);
-  if (url !== spec.url) removed++;
-  return { request: { ...spec, url, headers, query, auth }, removed };
+  const url = redactUrl(spec2.url);
+  if (url !== spec2.url) removed++;
+  return { request: { ...spec2, url, headers, query, auth }, removed };
 }
-function sanitizeForHistory(spec) {
-  const { request: request2 } = sanitizeRequest(spec, MASK);
+function sanitizeForHistory(spec2) {
+  const { request: request2 } = sanitizeRequest(spec2, MASK2);
   const body = request2.body;
   if (body.kind === "raw" || body.kind === "json") {
     request2.body = { ...body, text: redactKeepingVariables(body.text) };
@@ -11737,44 +14024,44 @@ function sanitizeForHistory(spec) {
     request2.body = {
       ...body,
       fields: body.fields.map(
-        (f) => SENSITIVE_PARAM.test(f.key) && !isVariableReference(f.value) && f.value !== "" ? { ...f, value: MASK } : f
+        (f) => SENSITIVE_PARAM.test(f.key) && !isVariableReference(f.value) && f.value !== "" ? { ...f, value: MASK2 } : f
       )
     };
   } else if (body.kind === "multipart") {
     request2.body = {
       ...body,
       fields: body.fields.map(
-        (f) => !f.file && SENSITIVE_PARAM.test(f.key) && !isVariableReference(f.value) && f.value !== "" ? { ...f, value: MASK } : f
+        (f) => !f.file && SENSITIVE_PARAM.test(f.key) && !isVariableReference(f.value) && f.value !== "" ? { ...f, value: MASK2 } : f
       )
     };
   }
   return request2;
 }
-function toHistoryEntry(id, at, spec, outcome, env14) {
-  const request2 = sanitizeForHistory(spec);
+function toHistoryEntry(id, at, spec2, outcome, env15) {
+  const request2 = sanitizeForHistory(spec2);
   return {
     id,
     at,
-    method: spec.method,
+    method: spec2.method,
     url: request2.url,
     status: outcome.status,
     statusText: outcome.statusText,
     ms: outcome.ms,
     bytes: outcome.bytes,
     error: outcome.error ? redact(outcome.error) : void 0,
-    env: env14,
+    env: env15,
     request: request2
   };
 }
-function pushHistory(list, entry2) {
-  return [entry2, ...list].slice(0, HISTORY_LIMIT);
+function pushHistory(list2, entry2) {
+  return [entry2, ...list2].slice(0, HISTORY_LIMIT);
 }
-var MASK, SENSITIVE_EXACT, SENSITIVE_PATTERN, SENSITIVE_PARAM, VARIABLE_ONLY, isVariableReference, HISTORY_LIMIT;
+var MASK2, SENSITIVE_EXACT, SENSITIVE_PATTERN, SENSITIVE_PARAM, VARIABLE_ONLY, isVariableReference, HISTORY_LIMIT;
 var init_redact2 = __esm({
   "src/http/redact.ts"() {
     "use strict";
     init_redact();
-    MASK = "[REDACTED]";
+    MASK2 = "[REDACTED]";
     SENSITIVE_EXACT = /* @__PURE__ */ new Set(["authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key"]);
     SENSITIVE_PATTERN = /token|secret|key|password/i;
     SENSITIVE_PARAM = /token|secret|key|password|passwd|pwd|sig|signature|auth|credential|session/i;
@@ -11787,7 +14074,7 @@ var init_redact2 = __esm({
 // src/http/collections.ts
 function kvList(v, max = 200) {
   if (!Array.isArray(v)) return [];
-  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str3(x.key), value: str3(x.value, MAX_TEXT), enabled: x.enabled !== false }));
+  return v.slice(0, max).filter(isObj6).map((x) => ({ key: str3(x.key), value: str3(x.value, MAX_TEXT2), enabled: x.enabled !== false }));
 }
 function sanitizeSpec(v, errors, where) {
   if (!isObj6(v)) {
@@ -11811,12 +14098,12 @@ function sanitizeSpec(v, errors, where) {
       case "raw":
         body = {
           kind: "raw",
-          text: str3(b.text, MAX_TEXT),
+          text: str3(b.text, MAX_TEXT2),
           contentType: b.contentType ? str3(b.contentType, 200) : void 0
         };
         break;
       case "json":
-        body = { kind: "json", text: str3(b.text, MAX_TEXT) };
+        body = { kind: "json", text: str3(b.text, MAX_TEXT2) };
         break;
       case "form":
         body = { kind: "form", fields: kvList(b.fields) };
@@ -11826,7 +14113,7 @@ function sanitizeSpec(v, errors, where) {
           kind: "multipart",
           fields: (Array.isArray(b.fields) ? b.fields.slice(0, 200) : []).filter(isObj6).map((f) => ({
             key: str3(f.key),
-            value: str3(f.value, MAX_TEXT),
+            value: str3(f.value, MAX_TEXT2),
             enabled: f.enabled !== false,
             file: f.file === true
           }))
@@ -11889,13 +14176,13 @@ function sanitizeItems(v, errors, depth, counter, where) {
     if (raw.type === "folder") {
       out.push({
         type: "folder",
-        id: (0, import_node_crypto2.randomUUID)(),
+        id: (0, import_node_crypto3.randomUUID)(),
         name,
         items: sanitizeItems(raw.items ?? [], errors, depth + 1, counter, `${here}.items`)
       });
     } else if (raw.type === "request") {
-      const spec = sanitizeSpec(raw.request, errors, here);
-      if (spec) out.push({ type: "request", id: (0, import_node_crypto2.randomUUID)(), name, request: spec });
+      const spec2 = sanitizeSpec(raw.request, errors, here);
+      if (spec2) out.push({ type: "request", id: (0, import_node_crypto3.randomUUID)(), name, request: spec2 });
     } else {
       errors.push(`${here}: type must be "request" or "folder"`);
     }
@@ -11912,13 +14199,13 @@ function sanitizeEnvironments(v) {
     })
   }));
 }
-function validateCollection(text4) {
-  if (Buffer.byteLength(text4, "utf8") > MAX_IMPORT_BYTES) {
+function validateCollection(text5) {
+  if (Buffer.byteLength(text5, "utf8") > MAX_IMPORT_BYTES) {
     return { ok: false, errors: [`File is larger than ${MAX_IMPORT_BYTES / 1024 / 1024} MB`] };
   }
   let data;
   try {
-    data = JSON.parse(text4);
+    data = JSON.parse(text5);
   } catch (e) {
     return { ok: false, errors: [`Not valid JSON: ${e instanceof Error ? e.message : String(e)}`] };
   }
@@ -11961,10 +14248,10 @@ function serializeStore(data) {
   const { data: clean, removed } = scrubStore(data);
   return { text: JSON.stringify({ format: "devtool-http-store", ...clean }, null, 2) + "\n", removed };
 }
-function parseStore(text4) {
-  if (!text4) return emptyStore();
+function parseStore(text5) {
+  if (!text5) return emptyStore();
   try {
-    const d = JSON.parse(text4);
+    const d = JSON.parse(text5);
     if (!isObj6(d)) return emptyStore();
     const errors = [];
     return {
@@ -11992,14 +14279,14 @@ function exportCollection(name, data, includeEnvironments) {
   ) + "\n";
 }
 function addRequest(items, name, request2, folderId) {
-  const entry2 = { type: "request", id: (0, import_node_crypto2.randomUUID)(), name, request: request2 };
+  const entry2 = { type: "request", id: (0, import_node_crypto3.randomUUID)(), name, request: request2 };
   if (!folderId) return [...items, entry2];
   return items.map(
     (it) => it.type === "folder" ? it.id === folderId ? { ...it, items: [...it.items, entry2] } : { ...it, items: addRequest(it.items, name, request2, folderId) } : it
   );
 }
 function addFolder(items, name) {
-  return [...items, { type: "folder", id: (0, import_node_crypto2.randomUUID)(), name, items: [] }];
+  return [...items, { type: "folder", id: (0, import_node_crypto3.randomUUID)(), name, items: [] }];
 }
 function removeItem(items, id) {
   return items.filter((it) => it.id !== id).map((it) => it.type === "folder" ? { ...it, items: removeItem(it.items, id) } : it);
@@ -12017,46 +14304,46 @@ function findItem(items, id) {
 function countRequests(items) {
   return items.reduce((n2, it) => n2 + (it.type === "folder" ? countRequests(it.items) : 1), 0);
 }
-async function buildVariables(env14, getSecret, fileVars2 = {}) {
+async function buildVariables(env15, getSecret, fileVars2 = {}) {
   const vars = {};
   const secretNames = /* @__PURE__ */ new Set();
-  for (const v of env14?.variables ?? []) {
+  for (const v of env15?.variables ?? []) {
     if (!v.key) continue;
     if (v.secret) {
       secretNames.add(v.key);
-      const value = await getSecret(secretKey(env14.name, v.key));
+      const value = await getSecret(secretKey(env15.name, v.key));
       if (value !== void 0) vars[v.key] = value;
     } else vars[v.key] = v.value;
   }
   for (const [k, v] of Object.entries(fileVars2)) if (!secretNames.has(k)) vars[k] = v;
   return { vars, secretNames };
 }
-function maskSecrets(text4, vars, secretNames) {
-  let out = text4;
+function maskSecrets(text5, vars, secretNames) {
+  let out = text5;
   for (const name of secretNames) {
     const value = vars[name];
     if (value) out = out.split(value).join("\u2022\u2022\u2022\u2022");
   }
   return out;
 }
-var import_node_crypto2, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT, MAX_FIELD, emptyStore, isObj6, str3, METHOD_TOKEN, secretKey;
+var import_node_crypto3, COLLECTION_FORMAT, MAX_IMPORT_BYTES, MAX_ITEMS, MAX_DEPTH6, MAX_TEXT2, MAX_FIELD, emptyStore, isObj6, str3, METHOD_TOKEN, secretKey;
 var init_collections = __esm({
   "src/http/collections.ts"() {
     "use strict";
-    import_node_crypto2 = require("node:crypto");
+    import_node_crypto3 = require("node:crypto");
     init_redact2();
     init_types2();
     COLLECTION_FORMAT = "devtool-http-collection";
     MAX_IMPORT_BYTES = 5 * 1024 * 1024;
     MAX_ITEMS = 5e3;
     MAX_DEPTH6 = 8;
-    MAX_TEXT = 1e6;
+    MAX_TEXT2 = 1e6;
     MAX_FIELD = 8192;
     emptyStore = () => ({ version: 1, items: [], environments: [] });
     isObj6 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     str3 = (v, max = MAX_FIELD, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
     METHOD_TOKEN = /^[A-Za-z]{1,16}$/;
-    secretKey = (env14, key) => `devtool.http.secret.${env14}.${key}`;
+    secretKey = (env15, key) => `devtool.http.secret.${env15}.${key}`;
   }
 });
 
@@ -12622,14 +14909,14 @@ var init_client = __esm({
 });
 
 // src/lab/picker.ts
-function wheelAt(x, y, size) {
-  const r = size / 2;
+function wheelAt(x, y, size2) {
+  const r = size2 / 2;
   const dx = x - r;
   const dy = y - r;
   return { h: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, s: Math.min(1, Math.hypot(dx, dy) / r) };
 }
-function wheelPoint(h, s, size) {
-  const r = size / 2;
+function wheelPoint(h, s, size2) {
+  const r = size2 / 2;
   const t = h * Math.PI / 180;
   return { x: r + Math.cos(t) * s * r, y: r + Math.sin(t) * s * r };
 }
@@ -12746,6 +15033,23 @@ function pickerClientSource() {
     $('pk-for-colour').setAttribute('aria-pressed', String(target === 'colour'));
     $('pk-for-back').setAttribute('aria-pressed', String(target === 'back'));
     paintPicker();
+  }
+
+  // ---- Try the colour as a VS Code theme ----
+  var themeKind = 'dark';
+  function setThemeKind(kind) {
+    themeKind = kind;
+    $('pk-theme-dark').setAttribute('aria-pressed', String(kind === 'dark'));
+    $('pk-theme-light').setAttribute('aria-pressed', String(kind === 'light'));
+  }
+  function initTheme() {
+    $('pk-theme-dark').addEventListener('click', function () { setThemeKind('dark'); });
+    $('pk-theme-light').addEventListener('click', function () { setThemeKind('light'); });
+    $('pk-theme-try').addEventListener('click', function () {
+      vscode.postMessage({ type: 'themeTry', input: input.value.trim() || PICKER_DEFAULT, mode: themeKind });
+    });
+    $('pk-theme-reset').addEventListener('click', function () { vscode.postMessage({ type: 'themeReset' }); });
+    setThemeKind(document.body.classList.contains('vscode-light') ? 'light' : 'dark');
   }
 
   // Calls move(x, y, width, height) while the pointer is held down on the element.
@@ -12901,6 +15205,7 @@ function pickerClientSource() {
       e.preventDefault();
       setPicked(pixelHsva(pick.at));
     });
+    initTheme();
     setPickerMode('wheel');
     paintPicker();
   }
@@ -12916,12 +15221,12 @@ var init_pickerClient = __esm({
 });
 
 // src/tools/developer/cronBuilder.ts
-function cronChoice(text4, min, max) {
-  const c = { mode: "custom", step: 2, from: min, to: max, list: [], text: text4 };
+function cronChoice(text5, min, max) {
+  const c = { mode: "custom", step: 2, from: min, to: max, list: [], text: text5 };
   const inRange = (n2) => n2 >= min && n2 <= max;
-  const step2 = /^\*\/(\d+)$/.exec(text4);
-  const range = /^(\d+)-(\d+)$/.exec(text4);
-  if (text4 === "*") c.mode = "every";
+  const step2 = /^\*\/(\d+)$/.exec(text5);
+  const range = /^(\d+)-(\d+)$/.exec(text5);
+  if (text5 === "*") c.mode = "every";
   else if (step2 && Number(step2[1]) >= 1 && Number(step2[1]) <= max) {
     c.mode = "step";
     c.step = Number(step2[1]);
@@ -12929,9 +15234,9 @@ function cronChoice(text4, min, max) {
     c.mode = "range";
     c.from = Number(range[1]);
     c.to = Number(range[2]);
-  } else if (/^\d+(,\d+)*$/.test(text4) && text4.split(",").map(Number).every(inRange)) {
+  } else if (/^\d+(,\d+)*$/.test(text5) && text5.split(",").map(Number).every(inRange)) {
     c.mode = "list";
-    c.list = text4.split(",").map(Number);
+    c.list = text5.split(",").map(Number);
   }
   return c;
 }
@@ -15551,12 +17856,12 @@ function cookiesFrom(headers) {
 function prettyMarkup(src, html) {
   if (src.length > 1e6) return void 0;
   const re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![\s\S]*?>|<\/[^>]+>|<[^<>]+>|[^<]+|</g;
-  const tokens = src.match(re) ?? [];
+  const tokens2 = src.match(re) ?? [];
   const lines3 = [];
   let depth = 0;
   let raw;
   let rawBuf = "";
-  for (const tok of tokens) {
+  for (const tok of tokens2) {
     if (raw) {
       const close = new RegExp(`^</${raw}\\s*>`, "i");
       if (close.test(tok)) {
@@ -15621,26 +17926,26 @@ function buildBodyView(body, contentTypeHeader, truncated) {
   const textual = mime.startsWith("text/") || /json|xml|javascript|html|x-www-form-urlencoded|yaml|csv|svg/.test(mime) || mime === "";
   if (!textual && looksBinary(body)) return { kind: "binary", hex: hexPreview(body) };
   if (textual && looksBinary(body)) return { kind: "binary", hex: hexPreview(body) };
-  const text4 = decodeText(body, ct);
-  const jsonish = /json/.test(mime) || (mime === "" || mime === "text/plain") && /^\s*[[{]/.test(text4);
+  const text5 = decodeText(body, ct);
+  const jsonish = /json/.test(mime) || (mime === "" || mime === "text/plain") && /^\s*[[{]/.test(text5);
   if (jsonish) {
     try {
-      const value = JSON.parse(text4);
-      return { kind: "json", value, text: text4, pretty: JSON.stringify(value, null, 2) };
+      const value = JSON.parse(text5);
+      return { kind: "json", value, text: text5, pretty: JSON.stringify(value, null, 2) };
     } catch {
     }
   }
-  const html = /html/.test(mime) || mime === "" && /^\s*<(!doctype html|html)/i.test(text4);
-  const xml = !html && (/xml/.test(mime) || /^\s*<\?xml/i.test(text4));
+  const html = /html/.test(mime) || mime === "" && /^\s*<(!doctype html|html)/i.test(text5);
+  const xml = !html && (/xml/.test(mime) || /^\s*<\?xml/i.test(text5));
   if (html || xml) {
     return {
       kind: "text",
-      text: text4,
-      pretty: truncated ? void 0 : prettyMarkup(text4, html),
+      text: text5,
+      pretty: truncated ? void 0 : prettyMarkup(text5, html),
       lang: html ? "html" : "xml"
     };
   }
-  return { kind: "text", text: text4, lang: "text" };
+  return { kind: "text", text: text5, lang: "text" };
 }
 function buildResponseView(r) {
   const contentType = getHeader(r.headers, "content-type") ?? "";
@@ -15816,8 +18121,8 @@ function makeLookup(allowMetadata2) {
   return (hostname, options, callback) => {
     dns.lookup(hostname, options, (err, address, family) => {
       if (err) return callback(err, address, family);
-      const list = Array.isArray(address) ? address.map((a) => a.address) : [String(address)];
-      if (!allowMetadata2 && list.some(isBlockedAddress)) {
+      const list2 = Array.isArray(address) ? address.map((a) => a.address) : [String(address)];
+      if (!allowMetadata2 && list2.some(isBlockedAddress)) {
         const e = Object.assign(new Error(`${hostname} resolves to a blocked link-local or metadata address`), {
           code: "EDEVTOOLBLOCKED"
         });
@@ -15841,7 +18146,7 @@ function decoderFor(encoding) {
   }
 }
 function sendOnce(req, url, data, headers, s, signal, deadline) {
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve6, reject) => {
     const started = performance.now();
     let tLookup;
     let tConnect;
@@ -15867,7 +18172,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
       (res) => {
         tResponse = performance.now();
         const chunks = [];
-        let size = 0;
+        let size2 = 0;
         let truncated = false;
         const declared = Number(res.headers["content-length"]);
         const decoder = decoderFor(res.headers["content-encoding"]);
@@ -15880,7 +18185,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
           const hdrs = [];
           for (let i = 0; i < res.rawHeaders.length; i += 2) hdrs.push([res.rawHeaders[i], res.rawHeaders[i + 1]]);
           const base = tSecure ?? tConnect ?? tLookup ?? started;
-          resolve4({
+          resolve6({
             status: res.statusCode ?? 0,
             statusText: res.statusMessage ?? "",
             httpVersion: res.httpVersion,
@@ -15899,10 +18204,10 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
         };
         source2.on("data", (chunk) => {
           if (truncated) return;
-          const room = s.maxBodyBytes - size;
+          const room = s.maxBodyBytes - size2;
           if (chunk.length > room) {
             if (room > 0) chunks.push(chunk.subarray(0, room));
-            size += Math.max(room, 0);
+            size2 += Math.max(room, 0);
             truncated = true;
             res.destroy();
             decoder?.destroy();
@@ -15910,7 +18215,7 @@ function sendOnce(req, url, data, headers, s, signal, deadline) {
             return;
           }
           chunks.push(chunk);
-          size += chunk.length;
+          size2 += chunk.length;
         });
         source2.on("end", finish);
         source2.on("error", (e) => fail3(new SendError(`Could not read the response: ${e.message}`, "network")));
@@ -16069,7 +18374,7 @@ function builtin(name, dyn) {
   if (name === "$isoTimestamp") return dyn.now().toISOString();
   return void 0;
 }
-function resolveText(text4, vars, dyn = realDynamic) {
+function resolveText(text5, vars, dyn = realDynamic) {
   const used = /* @__PURE__ */ new Set();
   const missing = /* @__PURE__ */ new Set();
   const cyclic = /* @__PURE__ */ new Set();
@@ -16092,18 +18397,18 @@ function resolveText(text4, vars, dyn = realDynamic) {
     }
     return expand(vars[name], [...stack, name]);
   });
-  const out = expand(text4, []);
+  const out = expand(text5, []);
   return { text: out, used: [...used], missing: [...missing], cyclic: [...cyclic] };
 }
-function findVariables(text4) {
+function findVariables(text5) {
   const names2 = [];
-  for (const m of text4.matchAll(TOKEN3)) {
+  for (const m of text5.matchAll(TOKEN3)) {
     if (m[1] || m[2].startsWith("$")) continue;
     if (!names2.includes(m[2])) names2.push(m[2]);
   }
   return names2;
 }
-function resolveRequest(spec, vars, dyn = realDynamic) {
+function resolveRequest(spec2, vars, dyn = realDynamic) {
   const used = /* @__PURE__ */ new Set();
   const missing = /* @__PURE__ */ new Set();
   const cyclic = /* @__PURE__ */ new Set();
@@ -16114,8 +18419,8 @@ function resolveRequest(spec, vars, dyn = realDynamic) {
     res.cyclic.forEach((u) => cyclic.add(u));
     return res.text;
   };
-  const kv = (list) => list.map((x) => x.enabled ? { ...x, key: r(x.key), value: r(x.value) } : x);
-  let body = spec.body;
+  const kv = (list2) => list2.map((x) => x.enabled ? { ...x, key: r(x.key), value: r(x.value) } : x);
+  let body = spec2.body;
   switch (body.kind) {
     case "raw":
       body = { ...body, text: r(body.text), contentType: body.contentType ? r(body.contentType) : void 0 };
@@ -16136,7 +18441,7 @@ function resolveRequest(spec, vars, dyn = realDynamic) {
       body = { ...body, path: r(body.path) };
       break;
   }
-  let auth = spec.auth;
+  let auth = spec2.auth;
   switch (auth.kind) {
     case "bearer":
       auth = { ...auth, token: r(auth.token) };
@@ -16149,11 +18454,11 @@ function resolveRequest(spec, vars, dyn = realDynamic) {
       break;
   }
   const request2 = {
-    ...spec,
-    method: r(spec.method),
-    url: r(spec.url),
-    query: kv(spec.query),
-    headers: kv(spec.headers),
+    ...spec2,
+    method: r(spec2.method),
+    url: r(spec2.url),
+    query: kv(spec2.query),
+    headers: kv(spec2.headers),
     body,
     auth
   };
@@ -16165,32 +18470,32 @@ function resolveRequest(spec, vars, dyn = realDynamic) {
   }
   return { request: request2, used: [...used] };
 }
-function requestVariables(spec) {
+function requestVariables(spec2) {
   const probe = /* @__PURE__ */ new Set();
   const add = (s) => findVariables(s).forEach((n2) => probe.add(n2));
-  add(spec.method);
-  add(spec.url);
+  add(spec2.method);
+  add(spec2.url);
   const on = (l) => l.forEach((x) => {
     if (x.enabled) [x.key, x.value].forEach(add);
   });
-  on(spec.query);
-  on(spec.headers);
-  const b = spec.body;
+  on(spec2.query);
+  on(spec2.headers);
+  const b = spec2.body;
   if (b.kind === "raw" || b.kind === "json") add(b.text);
   if (b.kind === "form") on(b.fields);
   if (b.kind === "multipart") on(b.fields);
   if (b.kind === "file") add(b.path);
-  const a = spec.auth;
+  const a = spec2.auth;
   if (a.kind === "bearer") add(a.token);
   if (a.kind === "basic") [a.username, a.password].forEach(add);
   if (a.kind === "apikey") [a.name, a.value].forEach(add);
   return [...probe];
 }
-var import_node_crypto3, VariableError, TOKEN3, MAX_DEPTH7, realDynamic;
+var import_node_crypto4, VariableError, TOKEN3, MAX_DEPTH7, realDynamic;
 var init_variables = __esm({
   "src/http/variables.ts"() {
     "use strict";
-    import_node_crypto3 = require("node:crypto");
+    import_node_crypto4 = require("node:crypto");
     VariableError = class extends Error {
       constructor(message, missing, cyclic = []) {
         super(message);
@@ -16203,7 +18508,7 @@ var init_variables = __esm({
     };
     TOKEN3 = /(\\)?\{\{\s*([A-Za-z0-9_.$-]+)\s*\}\}/g;
     MAX_DEPTH7 = 10;
-    realDynamic = { uuid: () => (0, import_node_crypto3.randomUUID)(), now: () => /* @__PURE__ */ new Date() };
+    realDynamic = { uuid: () => (0, import_node_crypto4.randomUUID)(), now: () => /* @__PURE__ */ new Date() };
   }
 });
 
@@ -16232,6 +18537,7 @@ var init_styles2 = __esm({
   .pk-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px 2px; }
   .pk-body > * { flex: none; }
   .pk-tabs { align-self: flex-start; }
+  .pk-theme { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .pk-area { position: relative; width: 100%; max-width: 240px; align-self: center; }
   .pk-area canvas, .pk-square { display: block; width: 100%; aspect-ratio: 1; cursor: crosshair; touch-action: none; forced-color-adjust: none; }
   .pk-wheel canvas { border-radius: 50%; }
@@ -16383,6 +18689,11 @@ var init_pickerHtml = __esm({
             <span id="pk-chip" class="swatch pk-chip" aria-hidden="true"></span>
             <input id="pk-hex" class="pk-hex mono" type="text" spellcheck="false" autocomplete="off" aria-label="Colour value. You can paste HEX, rgb(), hsl() or a name">
             <button id="pk-nobg" class="btn" type="button" hidden>Remove background</button>
+          </div>
+          <div class="pk-theme">
+            <span class="seg" role="group" aria-label="Theme kind">${tab("pk-theme-dark", "Dark", true)}${tab("pk-theme-light", "Light", false)}</span>
+            <button id="pk-theme-try" class="btn" type="button" title="Changes your VS Code user settings until you reset">Try as theme</button>
+            <button id="pk-theme-reset" class="btn" type="button">Reset theme</button>
           </div>
         </div>
       </section>`;
@@ -16547,15 +18858,15 @@ function delimiterOf(ls) {
   }
   return void 0;
 }
-function detect(text4) {
-  const raw = text4.length > MAX_DETECT_CHARS ? text4.slice(0, MAX_DETECT_CHARS) : text4;
+function detect(text5) {
+  const raw = text5.length > MAX_DETECT_CHARS ? text5.slice(0, MAX_DETECT_CHARS) : text5;
   const s = raw.trim();
   if (s.length === 0) return [];
   const out = [];
   const add = (toolId, confidence, reason, more = {}) => {
     out.push({ toolId, confidence: round(confidence), reason, ...more });
   };
-  const oneLine2 = !/\r?\n/.test(s);
+  const oneLine3 = !/\r?\n/.test(s);
   const first = s[0];
   if (first === "{" || first === "[") {
     const v = tryJson(s);
@@ -16580,7 +18891,7 @@ function detect(text4) {
       ok2 ? "JSON Web Token (header decodes)" : "Three dotted parts that start like a JWT"
     );
   }
-  if (oneLine2) {
+  if (oneLine3) {
     const compact = s.replace(/\s+/g, "");
     const query = s.replace(/^\?/, "");
     if (/^[^\s=&?#]+=[^\s&=]*(?:&[^\s=&]+(?:=[^\s&=]*)?)*$/.test(query) && !/^[A-Za-z0-9+/]+={1,2}$/.test(s)) {
@@ -16683,7 +18994,7 @@ function detect(text4) {
     if (body.length >= 2 && hits >= body.length * 0.7 && hits >= 2 && !d) {
       add("yaml-to-json", /^---\s*$/m.test(s) ? 0.78 : 0.68, "YAML-style key: value lines");
     }
-  } else if (oneLine2 && /^[\w.-]+:\s+\S/.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !SQL_START.test(s) && !jwt) {
+  } else if (oneLine3 && /^[\w.-]+:\s+\S/.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !SQL_START.test(s) && !jwt) {
     add("yaml-to-json", 0.35, "A single YAML-style key: value line");
   }
   if (s.length <= 2e4 && out.some(
@@ -16699,9 +19010,9 @@ function detect(text4) {
   }
   return [...best.values()].sort((a, b) => b.confidence - a.confidence).slice(0, MAX_CANDIDATES);
 }
-function suggestTools(text4) {
+function suggestTools(text5) {
   const out = [];
-  for (const c of detect(text4)) {
+  for (const c of detect(text5)) {
     const t = findTransform(c.toolId);
     if (t) out.push({ ...c, label: t.label });
   }
@@ -16720,6 +19031,564 @@ var init_detect = __esm({
     lines2 = (s) => s.split(/\r?\n/).filter((l) => l.trim() !== "");
     SQL_START = /^\s*(?:select\b|insert\s+into\b|update\b|delete\s+from\b|create\s+(?:or\s+replace\s+)?(?:table|index|view|unique)\b|alter\s+table\b|drop\s+(?:table|index|view)\b|with\s+\w+\s+as\b|merge\s+into\b)/i;
     SQL_PART = /\b(?:from|where|set|values|into|join|table|group\s+by|order\s+by|as)\b/i;
+  }
+});
+
+// src/lab/themeGen.ts
+function generateTheme(hex, mode) {
+  const parsed = parseColor(hex);
+  if (!parsed.ok) throw new Error(parsed.message);
+  const base = toHex(parsed.color);
+  const seed = rgbToOklch(parsed.color);
+  const dark = mode === "dark";
+  const grey = seed.C < 0.02;
+  const H = grey ? 250 : seed.h;
+  const tint = grey ? 0 : seed.C;
+  const chroma = grey ? 0.08 : clamp2(seed.C, 0.08, 0.15);
+  const surface = (darkL, lightL, extra = 1, h = H) => lch(dark ? darkL : lightL, Math.min(tint * (dark ? 0.25 : 0.12) * extra, (dark ? 0.04 : 0.02) * extra), h);
+  const editor = surface(0.21, 0.985);
+  const side = surface(0.19, 0.965);
+  const chrome = surface(0.17, 0.945);
+  const widget = surface(0.24, 0.975);
+  const inputBg = surface(0.25, 0.995);
+  const line = surface(0.24, 0.955);
+  const hover = surface(0.28, 0.93, 1.5);
+  const selection = surface(0.33, 0.89, 3);
+  const inactive = surface(0.29, 0.92, 2);
+  const word = surface(0.3, 0.915, 2, H + 30);
+  const find2 = surface(0.34, 0.89, 3, H + 180);
+  const border = surface(0.33, 0.87, 2);
+  const status = surface(0.29, 0.9, 3);
+  const colors = {};
+  const pairs = [];
+  const readable = (h, c, bgs, darkL = 0.78, lightL = 0.5) => {
+    for (let L = dark ? darkL : lightL; L > 0 && L < 1; L += dark ? 0.01 : -0.01) {
+      const out = lch(L, c, h);
+      if (bgs.every((bg) => ratio(out, bg) >= MIN_CONTRAST)) return out;
+    }
+    return dark ? "#ffffff" : "#000000";
+  };
+  const fill = (keys2, value) => {
+    for (const k of keys2.split(" ")) colors[k] = value;
+  };
+  const text5 = (keys2, on, h, c, darkL, lightL) => {
+    const bgKeys = on.split(" ");
+    const value = readable(
+      h,
+      c,
+      bgKeys.map((k) => colors[k]),
+      darkL,
+      lightL
+    );
+    for (const k of keys2.split(" ")) {
+      colors[k] = value;
+      for (const b of bgKeys) pairs.push([k, b]);
+    }
+  };
+  fill(
+    "editor.background tab.activeBackground tab.selectedBackground peekViewEditor.background terminal.background breadcrumb.background editorGutter.background",
+    editor
+  );
+  fill(
+    "sideBar.background sideBarSectionHeader.background panel.background editorGroupHeader.tabsBackground tab.inactiveBackground peekViewResult.background editorGroupHeader.connectedTabsBackground notebook.selectedCellBackground",
+    side
+  );
+  fill(
+    "activityBar.background titleBar.activeBackground titleBar.inactiveBackground notificationCenterHeader.background peekViewTitle.background",
+    chrome
+  );
+  fill(
+    "editorWidget.background editorSuggestWidget.background editorHoverWidget.background quickInput.background menu.background notifications.background debugToolBar.background welcomePage.tileBackground textCodeBlock.background textBlockQuote.background diffEditor.unchangedRegionBackground",
+    widget
+  );
+  fill(
+    "input.background dropdown.background dropdown.listBackground checkbox.background settings.dropdownBackground settings.textInputBackground settings.numberInputBackground textPreformat.background editorInlayHint.background",
+    inputBg
+  );
+  fill("editor.lineHighlightBackground", line);
+  fill(
+    "list.hoverBackground tab.hoverBackground tab.unfocusedHoverBackground toolbar.hoverBackground statusBarItem.hoverBackground statusBarItem.compactHoverBackground modernActivityBarItem.hoverBackground",
+    hover
+  );
+  fill(
+    "editor.selectionBackground list.activeSelectionBackground menu.selectionBackground quickInputList.focusBackground editorSuggestWidget.selectedBackground terminal.selectionBackground list.dropBackground",
+    selection
+  );
+  fill(
+    "editor.inactiveSelectionBackground list.inactiveSelectionBackground list.focusBackground terminal.inactiveSelectionBackground actionBar.toggledBackground inputOption.activeBackground modernActivityBarItem.activeBackground",
+    inactive
+  );
+  fill("editor.selectionHighlightBackground editor.wordHighlightBackground editor.wordHighlightStrongBackground", word);
+  fill(
+    "editor.findMatchBackground editor.findMatchHighlightBackground peekViewEditor.matchHighlightBackground peekViewResult.matchHighlightBackground peekViewResult.selectionBackground",
+    find2
+  );
+  fill(
+    "statusBar.background statusBar.noFolderBackground statusBar.inactiveBackground statusBar.debuggingBackground",
+    status
+  );
+  fill("statusBarItem.prominentBackground", hover);
+  fill("chat.slashCommandBackground", inactive);
+  const accentL = clamp2(seed.L, 0.45, 0.7);
+  const accent = lch(accentL, seed.C, H);
+  const accentText = onColor(accent);
+  const accentHover = lch(accentL + (accentText === "#ffffff" ? -0.05 : 0.05), seed.C, H);
+  const solid = (bgKeys, fgKeys, bg) => {
+    fill(bgKeys, bg);
+    fill(fgKeys, onColor(bg));
+    for (const f of fgKeys.split(" ")) for (const b of bgKeys.split(" ")) pairs.push([f, b]);
+  };
+  solid(
+    "button.background activityBarBadge.background badge.background statusBarItem.remoteBackground",
+    "button.foreground activityBarBadge.foreground badge.foreground statusBarItem.remoteForeground",
+    accent
+  );
+  colors["button.hoverBackground"] = accentHover;
+  pairs.push(["button.foreground", "button.hoverBackground"]);
+  solid("button.secondaryBackground button.secondaryHoverBackground", "button.secondaryForeground", inactive);
+  solid("statusBarItem.errorBackground", "statusBarItem.errorForeground", lch(0.5, 0.17, 27));
+  solid("statusBarItem.warningBackground", "statusBarItem.warningForeground", lch(0.75, 0.14, 80));
+  fill(
+    "activityBar.border sideBar.border sideBarSectionHeader.border panel.border editorGroup.border titleBar.border statusBar.border tab.border editorGroupHeader.tabsBorder widget.border input.border dropdown.border checkbox.border menu.border menu.separatorBackground notifications.border pickerGroup.border settings.dropdownBorder settings.numberInputBorder settings.textInputBorder searchEditor.textInputBorder panelInput.border textBlockQuote.border notebook.cellBorderColor editorOverviewRuler.border editorIndentGuide.background1 surface.border modernActivityBar.border browser.border agentsChatInput.border agentsNewSessionButton.border agentsPanel.border button.border",
+    border
+  );
+  fill(
+    "focusBorder statusBar.focusBorder statusBarItem.focusBorder agentsChatInput.focusBorder activityBar.activeBorder tab.activeBorderTop tab.selectedBorderTop panelTitle.activeBorder progressBar.background inputOption.activeBorder list.focusAndSelectionOutline terminal.tab.activeBorder settings.modifiedItemIndicator welcomePage.progress.foreground tab.lastPinnedBorder",
+    accent
+  );
+  fill("tab.activeBorder tab.unfocusedActiveBorder tab.unfocusedActiveBorderTop", editor);
+  fill("editorIndentGuide.activeBackground1", lch(dark ? 0.5 : 0.7, Math.min(tint, 0.04), H));
+  fill("editorGutter.addedBackground", lch(0.65, 0.13, 145));
+  fill("editorGutter.modifiedBackground", accent);
+  fill("editorGutter.deletedBackground", lch(0.6, 0.17, 27));
+  const soft = Math.min(tint * 0.3, 0.03);
+  const editorBgs = "editor.background editor.lineHighlightBackground editor.selectionBackground editor.inactiveSelectionBackground editor.selectionHighlightBackground editor.findMatchBackground";
+  const surfaces = "editor.background sideBar.background activityBar.background editorWidget.background input.background list.hoverBackground list.activeSelectionBackground";
+  text5("editor.foreground", editorBgs + " editorWidget.background", H, soft, 0.88, 0.28);
+  text5("foreground icon.foreground", surfaces, H, soft, 0.86, 0.32);
+  text5("descriptionForeground disabledForeground", surfaces, H, soft, 0.72, 0.48);
+  text5(
+    "sideBar.foreground sideBarTitle.foreground sideBarSectionHeader.foreground",
+    "sideBar.background list.hoverBackground",
+    H,
+    soft,
+    0.84,
+    0.33
+  );
+  text5("activityBar.foreground", "activityBar.background", H, soft, 0.92, 0.25);
+  text5("activityBar.inactiveForeground", "activityBar.background", H, soft, 0.68, 0.5);
+  text5(
+    "modernActivityBarItem.activeForeground modernActivityBarItem.hoverForeground",
+    "modernActivityBarItem.activeBackground modernActivityBarItem.hoverBackground",
+    H,
+    soft,
+    0.92,
+    0.25
+  );
+  text5("titleBar.activeForeground", "titleBar.activeBackground", H, soft, 0.86, 0.32);
+  text5("titleBar.inactiveForeground", "titleBar.inactiveBackground", H, soft, 0.68, 0.5);
+  text5(
+    "statusBar.foreground statusBar.debuggingForeground statusBarItem.hoverForeground",
+    "statusBar.background statusBarItem.hoverBackground statusBarItem.prominentBackground",
+    H,
+    soft,
+    0.9,
+    0.28
+  );
+  text5("tab.activeForeground tab.selectedForeground", "tab.activeBackground tab.hoverBackground", H, soft, 0.93, 0.22);
+  text5("tab.inactiveForeground", "tab.inactiveBackground tab.hoverBackground", H, soft, 0.7, 0.48);
+  text5(
+    "breadcrumb.foreground panelTitle.inactiveForeground",
+    "breadcrumb.background panel.background",
+    H,
+    soft,
+    0.72,
+    0.48
+  );
+  text5("panelTitle.activeForeground terminal.foreground", "panel.background terminal.background", H, soft, 0.88, 0.28);
+  text5("terminalCursor.foreground editorCursor.foreground", "terminal.background editor.background", H, chroma);
+  text5(
+    "list.activeSelectionForeground list.activeSelectionIconForeground",
+    "list.activeSelectionBackground",
+    H,
+    soft,
+    0.95,
+    0.2
+  );
+  text5("list.inactiveSelectionForeground", "list.inactiveSelectionBackground", H, soft, 0.9, 0.25);
+  text5("list.hoverForeground", "list.hoverBackground", H, soft, 0.9, 0.28);
+  text5("list.highlightForeground", "sideBar.background list.hoverBackground list.activeSelectionBackground", H, chroma);
+  text5("menu.foreground", "menu.background", H, soft, 0.86, 0.32);
+  text5("menu.selectionForeground", "menu.selectionBackground", H, soft, 0.95, 0.2);
+  text5("quickInput.foreground", "quickInput.background list.hoverBackground", H, soft, 0.86, 0.32);
+  text5(
+    "quickInputList.focusForeground quickInputList.focusIconForeground",
+    "quickInputList.focusBackground",
+    H,
+    soft,
+    0.95,
+    0.2
+  );
+  text5("quickInputList.focusHighlightForeground", "quickInputList.focusBackground", H, chroma, 0.85, 0.4);
+  text5(
+    "editorSuggestWidget.foreground editorHoverWidget.foreground editorWidget.foreground",
+    "editorWidget.background",
+    H,
+    soft,
+    0.86,
+    0.32
+  );
+  text5("editorSuggestWidget.selectedForeground", "editorSuggestWidget.selectedBackground", H, soft, 0.95, 0.2);
+  text5(
+    "editorSuggestWidget.highlightForeground editorSuggestWidget.focusHighlightForeground",
+    "editorWidget.background editorSuggestWidget.selectedBackground",
+    H,
+    chroma
+  );
+  text5(
+    "input.foreground dropdown.foreground settings.headerForeground keybindingLabel.foreground",
+    "input.background editorWidget.background",
+    H,
+    soft,
+    0.9,
+    0.28
+  );
+  text5("input.placeholderForeground", "input.background", H, soft, 0.68, 0.5);
+  text5("inputOption.activeForeground", "inputOption.activeBackground", H, soft, 0.95, 0.2);
+  text5(
+    "notifications.foreground notificationCenterHeader.foreground",
+    "notifications.background notificationCenterHeader.background",
+    H,
+    soft,
+    0.88,
+    0.3
+  );
+  const linkBgs = "editor.background sideBar.background editorWidget.background";
+  text5(
+    "textLink.foreground textLink.activeForeground notificationLink.foreground editorLink.activeForeground pickerGroup.foreground",
+    linkBgs,
+    H,
+    chroma
+  );
+  text5("textPreformat.foreground", "textPreformat.background editor.background", H + 30, chroma);
+  text5("textSeparator.foreground", "editor.background", H, soft, 0.68, 0.5);
+  text5("chat.slashCommandForeground", "chat.slashCommandBackground", H, chroma, 0.85, 0.4);
+  text5("chat.editedFileForeground", linkBgs, 80, 0.11);
+  text5("editorLineNumber.foreground", "editor.background", H, soft, 0.64, 0.54);
+  text5("editorLineNumber.activeForeground", "editor.background editor.lineHighlightBackground", H, soft, 0.9, 0.25);
+  text5("editorCodeLens.foreground editorGhostText.foreground", "editor.background", H, soft, 0.66, 0.52);
+  text5("editorInlayHint.foreground", "editorInlayHint.background", H, soft, 0.72, 0.48);
+  text5("errorForeground editorError.foreground", surfaces, 27, 0.16, 0.7, 0.52);
+  text5("editorWarning.foreground", linkBgs, 80, 0.12);
+  text5("editorInfo.foreground ports.iconRunningProcessForeground", linkBgs, H, chroma);
+  const listBgs = "sideBar.background list.hoverBackground list.inactiveSelectionBackground";
+  text5("gitDecoration.addedResourceForeground gitDecoration.untrackedResourceForeground", listBgs, 145, 0.11);
+  text5("gitDecoration.modifiedResourceForeground", listBgs, 80, 0.11);
+  text5("gitDecoration.deletedResourceForeground gitDecoration.conflictingResourceForeground", listBgs, 27, 0.14);
+  text5("gitDecoration.ignoredResourceForeground", listBgs, H, soft, 0.62, 0.55);
+  const termBgs = "terminal.background terminal.selectionBackground panel.background";
+  const ansi = [
+    ["Red", 27, 0.15],
+    ["Green", 145, 0.13],
+    ["Yellow", 90, 0.12],
+    ["Blue", 255, 0.13],
+    ["Magenta", 325, 0.14],
+    ["Cyan", 205, 0.1]
+  ];
+  for (const [name, h, c] of ansi) {
+    text5(`terminal.ansi${name}`, termBgs, h, c, 0.72, 0.5);
+    text5(`terminal.ansiBright${name}`, termBgs, h, c, 0.82, 0.42);
+  }
+  text5("terminal.ansiBlack", termBgs, H, soft, 0.6, 0.25);
+  text5("terminal.ansiBrightBlack", termBgs, H, soft, 0.7, 0.45);
+  text5("terminal.ansiWhite", termBgs, H, soft, 0.85, 0.45);
+  text5("terminal.ansiBrightWhite", termBgs, H, soft, 0.97, 0.35);
+  [0, 180, 30, -30, 150, 210].forEach(
+    (turn, i) => text5(`editorBracketHighlight.foreground${i + 1}`, editorBgs, H + turn, chroma)
+  );
+  text5("editorBracketHighlight.unexpectedBracket.foreground", editorBgs, 27, 0.17);
+  const codeBgs = [editor, line, selection, inactive, word, find2, widget];
+  const code = (h, c = chroma, darkL = 0.78, lightL = 0.48) => readable(h, c, codeBgs, darkL, lightL);
+  const plain2 = colors["editor.foreground"];
+  const roles = {
+    plain: plain2,
+    operator: code(H, soft, 0.8, 0.4),
+    comment: code(H, Math.min(tint * 0.4, 0.04), 0.66, 0.52),
+    keyword: code(H),
+    control: code(H + 30),
+    function: code(H + 180),
+    type: code(H - 30),
+    string: code(H + 150),
+    number: code(H + 210),
+    variable: code(H + 30, chroma * 0.45, 0.86, 0.36),
+    constant: code(H - 60),
+    property: code(H - 30, chroma * 0.7, 0.83, 0.4),
+    tag: code(H, chroma, 0.72, 0.42),
+    selector: code(H + 180, chroma * 0.8, 0.82, 0.42),
+    regexp: code(H + 120),
+    escape: code(H + 180, chroma, 0.86, 0.42),
+    invalid: code(27, 0.17, 0.7, 0.52),
+    heading: code(H),
+    italic: code(H + 30),
+    inserted: code(145, 0.12),
+    deleted: code(27, 0.14),
+    changed: code(H)
+  };
+  const rules = Object.entries(SCOPES).map(([role, scopes]) => ({
+    name: `${RULE_PREFIX}${base} ${mode}: ${role}`,
+    scope: scopes.split("|"),
+    settings: { foreground: roles[role] }
+  }));
+  return { base, mode, colors, rules, pairs };
+}
+var MIN_CONTRAST, BASE_THEME, RULE_PREFIX, SCOPES, clamp2, rgb, ratio, lch, onColor;
+var init_themeGen = __esm({
+  "src/lab/themeGen.ts"() {
+    "use strict";
+    init_color();
+    MIN_CONTRAST = 4.5;
+    BASE_THEME = { dark: "Default Dark Modern", light: "Default Light Modern" };
+    RULE_PREFIX = "Dev Tool try ";
+    SCOPES = {
+      plain: "meta.embedded|source.groovy.embedded|string meta.image.inline.markdown|variable.legacy.builtin.python|meta.template.expression|storage.modifier.import.java|variable.language.wildcard.java|storage.modifier.package.java|entity.name.label",
+      operator: "keyword.operator|keyword.operator.quantifier.regexp|punctuation.definition.tag",
+      comment: "comment|punctuation.definition.quote.begin.markdown",
+      keyword: "keyword|storage|storage.type|storage.modifier|constant.language|variable.language|meta.preprocessor|entity.name.function.preprocessor|keyword.operator.noexcept|keyword.operator.new|keyword.operator.expression|keyword.operator.cast|keyword.operator.sizeof|keyword.operator.alignof|keyword.operator.typeid|keyword.operator.alignas|keyword.operator.instanceof|keyword.operator.logical.python|keyword.operator.wordlike|constant.character|constant.other.option|punctuation.definition.template-expression.begin|punctuation.definition.template-expression.end|punctuation.section.embedded|punctuation.section.embedded.begin.php|punctuation.section.embedded.end.php",
+      control: "keyword.control|source.cpp keyword.operator.new|source.cpp keyword.operator.delete|keyword.operator.delete|keyword.other.using|keyword.other.directive.using|keyword.other.operator|entity.name.operator|punctuation.definition.list.begin.markdown",
+      function: "entity.name.function|support.function|support.constant.handlebars|source.powershell variable.other.member|entity.name.operator.custom-literal",
+      type: "support.class|support.type|entity.name.type|entity.name.namespace|entity.other.attribute|entity.name.scope-resolution|entity.name.class|storage.type.numeric.go|storage.type.byte.go|storage.type.boolean.go|storage.type.string.go|storage.type.uintptr.go|storage.type.error.go|storage.type.rune.go|storage.type.cs|storage.type.generic.cs|storage.type.modifier.cs|storage.type.variable.cs|storage.type.annotation.java|storage.type.generic.java|storage.type.java|storage.type.object.array.java|storage.type.primitive.array.java|storage.type.primitive.java|storage.type.token.java|storage.type.groovy|storage.type.annotation.groovy|storage.type.parameters.groovy|storage.type.generic.groovy|storage.type.object.array.groovy|storage.type.primitive.array.groovy|storage.type.primitive.groovy|meta.type.cast.expr|meta.type.new.expr|support.constant.math|support.constant.dom|support.constant.json|entity.other.inherited-class|punctuation.separator.namespace.ruby",
+      string: "string|meta.embedded.assembly|string.tag|string.value|meta.preprocessor.string|markup.inline.raw|support.constant.property-value|support.constant.font-name|support.constant.media-type|support.constant.media|constant.other.color.rgb-value|constant.other.rgb-value|support.constant.color|string.comment.buffered.block.pug|string.quoted.pug|string.interpolated.pug|string.unquoted.plain.in.yaml|string.unquoted.plain.out.yaml|string.unquoted.block.yaml|string.quoted.single.yaml|string.quoted.double.xml|string.quoted.single.xml|string.unquoted.cdata.xml|string.quoted.double.html|string.quoted.single.html|string.unquoted.html|string.quoted.single.handlebars|string.quoted.double.handlebars",
+      number: "constant.numeric|variable.other.enummember|keyword.operator.plus.exponent|keyword.operator.minus.exponent|keyword.other.unit|meta.preprocessor.numeric|constant.sha.git-rebase",
+      variable: "variable|meta.definition.variable.name|support.variable|entity.name.variable|constant.other.placeholder|meta.object-literal.key|source.css variable|source.coffee.embedded",
+      constant: "variable.other.constant|variable.other.enummember",
+      property: "support.type.property-name|support.type.vendored.property-name|support.type.property-name.json|meta.structure.dictionary.key.python|entity.other.attribute-name|support.function.git-rebase",
+      tag: "entity.name.tag|entity.name.selector|entity.name.tag.css|entity.name.tag.less|header",
+      selector: "entity.other.attribute-name.class.css|source.css entity.other.attribute-name.class|entity.other.attribute-name.id.css|entity.other.attribute-name.parent-selector.css|entity.other.attribute-name.parent.less|source.css entity.other.attribute-name.pseudo-class|entity.other.attribute-name.pseudo-element.css|source.css.less entity.other.attribute-name.id|entity.other.attribute-name.scss",
+      regexp: "constant.regexp|string.regexp|punctuation.definition.group.regexp|punctuation.definition.group.assertion.regexp|punctuation.definition.character-class.regexp|punctuation.character.set.begin.regexp|punctuation.character.set.end.regexp|keyword.operator.negation.regexp|support.other.parenthesis.regexp|constant.character.character-class.regexp|constant.other.character-class.set.regexp|constant.other.character-class.regexp|constant.character.set.regexp",
+      escape: "constant.character.escape|keyword.operator.or.regexp|keyword.control.anchor.regexp",
+      invalid: "invalid",
+      heading: "markup.heading|markup.bold|meta.diff.header",
+      italic: "markup.italic",
+      inserted: "markup.inserted",
+      deleted: "markup.deleted",
+      changed: "markup.changed"
+    };
+    clamp2 = (n2, lo, hi) => Math.min(hi, Math.max(lo, n2));
+    rgb = (hex) => parseColor(hex).color;
+    ratio = (a, b) => contrastRatio(rgb(a), rgb(b));
+    lch = (L, C, h) => toHex(oklchToRgbFit({ L, C, h: (h + 360) % 360 }));
+    onColor = (bg) => ratio("#ffffff", bg) >= ratio("#000000", bg) ? "#ffffff" : "#000000";
+  }
+});
+
+// src/lab/themeTrial.ts
+function same(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (!isPlain(a) || !isPlain(b)) return false;
+  const keys2 = Object.keys(a);
+  return keys2.length === Object.keys(b).length && keys2.every((k) => k in b && same(a[k], b[k]));
+}
+function restoreValue(current, ours, previous) {
+  if (same(current, previous) || ours.some((o) => same(current, o))) return previous;
+  if (Array.isArray(current)) {
+    const kept = current.filter((r) => !isOurRule(r));
+    if (same(kept, previous) || kept.length === 0 && previous === void 0) return previous;
+    return kept;
+  }
+  if (!isPlain(current)) return current;
+  const before = isPlain(previous) ? previous : {};
+  const written = ours.map((o) => isPlain(o) ? o : {});
+  const out = {};
+  for (const key of /* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(current)])) {
+    const value = restoreValue(
+      current[key],
+      written.map((o) => o[key]),
+      before[key]
+    );
+    if (value !== void 0) out[key] = value;
+  }
+  return Object.keys(out).length === 0 && previous === void 0 ? void 0 : out;
+}
+function restoreAll(current, applied, previous) {
+  const out = {};
+  for (const key of THEME_SETTINGS) {
+    const value = current[key] === void 0 ? previous[key] : restoreValue(
+      current[key],
+      applied.map((a) => a[key]),
+      previous[key]
+    );
+    if (value !== void 0) out[key] = value;
+  }
+  return out;
+}
+function composeValues(user, theme) {
+  const object2 = (key) => isPlain(user[key]) ? user[key] : {};
+  const tokens2 = object2("editor.tokenColorCustomizations");
+  const rules = Array.isArray(tokens2.textMateRules) ? tokens2.textMateRules : [];
+  const out = {
+    ...user,
+    // Their own theme-scoped blocks ("[Name]") are other keys, so they are kept as they are.
+    "workbench.colorCustomizations": { ...object2("workbench.colorCustomizations"), ...theme.colors },
+    "editor.tokenColorCustomizations": { ...tokens2, textMateRules: [...rules, ...theme.rules] },
+    // Semantic colours come from the base theme and would override ours.
+    "editor.semanticTokenColorCustomizations": {
+      ...object2("editor.semanticTokenColorCustomizations"),
+      enabled: false
+    },
+    // The built-in theme of the same kind, so that whatever we do not set still fits dark or light.
+    "workbench.colorTheme": BASE_THEME[theme.mode]
+  };
+  if (user["window.autoDetectColorScheme"] === true) out["window.autoDetectColorScheme"] = false;
+  return out;
+}
+function withoutLeftovers(current) {
+  const tokens2 = current["editor.tokenColorCustomizations"];
+  const rules = isPlain(tokens2) && Array.isArray(tokens2.textMateRules) ? tokens2.textMateRules : [];
+  const found = new RegExp("^" + RULE_PREFIX + "(#[0-9a-f]{6}) (dark|light):").exec(
+    String(rules.find(isOurRule)?.name)
+  );
+  if (!found) return void 0;
+  const written = composeValues({}, generateTheme(found[1], found[2]));
+  const out = { ...current };
+  for (const key of ["workbench.colorCustomizations", "editor.tokenColorCustomizations"]) {
+    out[key] = restoreValue(current[key], [written[key]], void 0);
+  }
+  const semantic = "editor.semanticTokenColorCustomizations";
+  out[semantic] = restoreValue(current[semantic], [written[semantic]], void 0);
+  return out;
+}
+var THEME_SETTINGS, isPlain, isOurRule, ThemeTrial;
+var init_themeTrial = __esm({
+  "src/lab/themeTrial.ts"() {
+    "use strict";
+    init_themeGen();
+    THEME_SETTINGS = [
+      "workbench.colorCustomizations",
+      "editor.tokenColorCustomizations",
+      "editor.semanticTokenColorCustomizations",
+      "window.autoDetectColorScheme",
+      "workbench.colorTheme"
+    ];
+    isPlain = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+    isOurRule = (r) => isPlain(r) && String(r.name).startsWith(RULE_PREFIX);
+    ThemeTrial = class {
+      constructor(store) {
+        this.store = store;
+      }
+      store;
+      queue = Promise.resolve();
+      // One change at a time: a second click must not read half-written settings.
+      run(job) {
+        const next = this.queue.then(job, job);
+        this.queue = next.catch(() => void 0);
+        return next;
+      }
+      read() {
+        const out = {};
+        for (const key of THEME_SETTINGS) {
+          const value = this.store.read(key);
+          if (value !== void 0) out[key] = value;
+        }
+        return out;
+      }
+      async write(values) {
+        for (const key of THEME_SETTINGS) {
+          if (!same(this.store.read(key), values[key])) await this.store.write(key, values[key]);
+        }
+      }
+      // The person's own settings, without any theme of ours.
+      own(backup) {
+        const current = this.read();
+        if (backup) return restoreAll(current, backup.applied, backup.previous);
+        return withoutLeftovers(current) ?? current;
+      }
+      apply(theme) {
+        return this.run(async () => {
+          const backup = this.store.getBackup();
+          const previous = this.own(backup);
+          const next = composeValues(previous, theme);
+          await this.store.setBackup({ previous, applied: [...backup?.applied ?? [], next] });
+          try {
+            await this.write(next);
+          } catch (error) {
+            const why = error instanceof Error ? error.message : String(error);
+            const undone = await this.restore().then(
+              () => true,
+              () => false
+            );
+            throw new Error(
+              `Could not apply the theme: ${why} ` + (undone ? "Your settings were put back." : "Fix that, then press Reset theme to put your settings back.")
+            );
+          }
+          await this.store.setBackup({ previous, applied: [next] });
+        });
+      }
+      async restore() {
+        const backup = this.store.getBackup();
+        if (!backup && !withoutLeftovers(this.read())) return false;
+        await this.write(this.own(backup));
+        await this.store.setBackup(void 0);
+        return true;
+      }
+      // False when there was nothing to reset.
+      reset() {
+        return this.run(() => this.restore());
+      }
+    };
+  }
+});
+
+// src/ui/themeTry.ts
+function trialFor(memento2) {
+  trial ??= new ThemeTrial({
+    read: (key) => vscode27.workspace.getConfiguration().inspect(key)?.globalValue,
+    write: (key, value) => vscode27.workspace.getConfiguration().update(key, value, vscode27.ConfigurationTarget.Global),
+    getBackup: () => memento2.get(BACKUP_KEY),
+    setBackup: (backup) => memento2.update(BACKUP_KEY, backup)
+  });
+  return trial;
+}
+function workspaceNote() {
+  const config5 = vscode27.workspace.getConfiguration();
+  const overridden = THEME_SETTINGS.some((key) => {
+    const found = config5.inspect(key);
+    return found?.workspaceValue !== void 0 || found?.workspaceFolderValue !== void 0;
+  });
+  return overridden ? " This workspace has its own colour settings, which win over these." : "";
+}
+async function tryTheme(memento2, colour2, mode) {
+  try {
+    const theme = generateTheme(colour2, mode === "light" ? "light" : "dark");
+    await trialFor(memento2).apply(theme);
+    return {
+      message: `Trying a ${theme.mode} theme from ${theme.base}. Reset theme brings yours back.` + workspaceNote(),
+      error: false
+    };
+  } catch (error) {
+    return { message: error instanceof Error ? error.message : String(error), error: true };
+  }
+}
+async function resetTheme(memento2) {
+  try {
+    const done2 = await trialFor(memento2).reset();
+    return {
+      message: done2 ? "Your theme and colours are back." : "No theme is being tried, so there is nothing to reset.",
+      error: false
+    };
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    return { message: `Could not reset the theme: ${why} Your backup is kept; try again.`, error: true };
+  }
+}
+var vscode27, BACKUP_KEY, trial;
+var init_themeTry = __esm({
+  "src/ui/themeTry.ts"() {
+    "use strict";
+    vscode27 = __toESM(require("vscode"));
+    init_themeTrial();
+    init_themeGen();
+    BACKUP_KEY = "devtool.themeTrial.backup";
   }
 });
 
@@ -16746,18 +19615,18 @@ function say(message, error = false) {
   if (panel2) void panel2.webview.postMessage({ type: "status", message, error });
 }
 async function offerClipboard() {
-  if (!panel2 || !vscode25.workspace.getConfiguration("devtool.magic").get("watchClipboard", false)) return;
-  const text4 = await vscode25.env.clipboard.readText();
-  if (!text4 || text4.length > 2e6) return;
-  const key = `${text4.length}:${text4.slice(0, 200)}`;
+  if (!panel2 || !vscode28.workspace.getConfiguration("devtool.magic").get("watchClipboard", false)) return;
+  const text5 = await vscode28.env.clipboard.readText();
+  if (!text5 || text5.length > 2e6) return;
+  const key = `${text5.length}:${text5.slice(0, 200)}`;
   if (key === lastHintKey) return;
   lastHintKey = key;
-  const top = suggestTools(text4)[0];
+  const top = suggestTools(text5)[0];
   if (!top || top.confidence < 0.8) {
     pendingClip = void 0;
     return;
   }
-  pendingClip = { text: text4, top };
+  pendingClip = { text: text5, top };
   void panel2?.webview.postMessage({ type: "clipboardHint", reason: top.reason, label: top.label });
 }
 function selectedText(editor) {
@@ -16769,6 +19638,13 @@ function nonce() {
 async function onMessage(msg2) {
   if (!panel2) return;
   switch (msg2.type) {
+    case "themeTry":
+    case "themeReset": {
+      if (!memento) return;
+      const done2 = msg2.type === "themeTry" ? await tryTheme(memento, msg2.input ?? "", msg2.mode ?? "") : await resetTheme(memento);
+      say(done2.message, done2.error);
+      return;
+    }
     case "transform": {
       const result = runToolbox(msg2.id ?? "", msg2.input ?? "", msg2.extra ?? "", msg2.options ?? {});
       void panel2.webview.postMessage({ type: "result", result });
@@ -16819,7 +19695,7 @@ async function onMessage(msg2) {
         say(checked.message, true);
         return;
       }
-      await vscode25.env.clipboard.writeText(exportRecipe(checked.recipe));
+      await vscode28.env.clipboard.writeText(exportRecipe(checked.recipe));
       say("Recipe copied to the clipboard as JSON.");
       return;
     }
@@ -16858,23 +19734,23 @@ async function onMessage(msg2) {
     }
     case "saveFile": {
       const ext = /^[a-z0-9]{1,5}$/.test(msg2.ext ?? "") ? msg2.ext : "bin";
-      const folder = vscode25.workspace.workspaceFolders?.[0]?.uri;
-      const uri = await vscode25.window.showSaveDialog({
-        defaultUri: folder && vscode25.Uri.joinPath(folder, `decoded.${ext}`),
+      const folder = vscode28.workspace.workspaceFolders?.[0]?.uri;
+      const uri = await vscode28.window.showSaveDialog({
+        defaultUri: folder && vscode28.Uri.joinPath(folder, `decoded.${ext}`),
         filters: { [ext.toUpperCase()]: [ext], "All files": ["*"] }
       });
       if (!uri) return;
-      await vscode25.workspace.fs.writeFile(uri, Buffer.from(msg2.data ?? "", "base64"));
+      await vscode28.workspace.fs.writeFile(uri, Buffer.from(msg2.data ?? "", "base64"));
       void panel2.webview.postMessage({ type: "status", message: "File saved." });
       return;
     }
     case "copy": {
-      await vscode25.env.clipboard.writeText(msg2.text ?? "");
+      await vscode28.env.clipboard.writeText(msg2.text ?? "");
       void panel2.webview.postMessage({ type: "status", message: "Copied to clipboard." });
       return;
     }
     case "replace": {
-      const editor = target && vscode25.window.visibleTextEditors.includes(target) ? target : void 0;
+      const editor = target && vscode28.window.visibleTextEditors.includes(target) ? target : void 0;
       if (!editor || editor.selection.isEmpty) {
         void panel2.webview.postMessage({
           type: "status",
@@ -16895,11 +19771,12 @@ async function onMessage(msg2) {
 }
 function openWorkbench(context, tool21, opts = {}) {
   state3 = new ToolState(context.globalState);
-  const active = vscode25.window.activeTextEditor;
+  memento = context.globalState;
+  const active = vscode28.window.activeTextEditor;
   target = active;
   const seed = opts.input ?? selectedText(active);
   if (panel2) {
-    panel2.reveal(vscode25.ViewColumn.Beside, true);
+    panel2.reveal(vscode28.ViewColumn.Beside, true);
     void panel2.webview.postMessage({
       type: "init",
       input: seed === "" && opts.input === void 0 ? void 0 : seed,
@@ -16910,7 +19787,7 @@ function openWorkbench(context, tool21, opts = {}) {
     void offerClipboard();
     return;
   }
-  panel2 = vscode25.window.createWebviewPanel("devtool.workbench", "Dev Tool Toolbox", vscode25.ViewColumn.Beside, {
+  panel2 = vscode28.window.createWebviewPanel("devtool.workbench", "Dev Tool Toolbox", vscode28.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
@@ -16952,11 +19829,11 @@ function openWorkbench(context, tool21, opts = {}) {
     context.subscriptions
   );
 }
-var vscode25, import_crypto12, panel2, target, state3, pendingClip, lastHintKey;
+var vscode28, import_crypto12, panel2, target, state3, memento, pendingClip, lastHintKey;
 var init_workbench = __esm({
   "src/ui/workbench.ts"() {
     "use strict";
-    vscode25 = __toESM(require("vscode"));
+    vscode28 = __toESM(require("vscode"));
     import_crypto12 = require("crypto");
     init_transforms2();
     init_views2();
@@ -16964,14 +19841,15 @@ var init_workbench = __esm({
     init_html2();
     init_detect();
     init_recipes();
+    init_themeTry();
     lastHintKey = "";
   }
 });
 
 // src/http/panel.ts
 function workspaceFile() {
-  const folder = vscode26.workspace.workspaceFolders?.[0];
-  return folder ? vscode26.Uri.joinPath(folder.uri, ".devtool", "http", "collections.json") : void 0;
+  const folder = vscode29.workspace.workspaceFolders?.[0];
+  return folder ? vscode29.Uri.joinPath(folder.uri, ".devtool", "http", "collections.json") : void 0;
 }
 async function loadStore() {
   if (!ctx) return emptyStore();
@@ -16979,7 +19857,7 @@ async function loadStore() {
     const file = workspaceFile();
     if (file) {
       try {
-        return parseStore(Buffer.from(await vscode26.workspace.fs.readFile(file)).toString("utf8"));
+        return parseStore(Buffer.from(await vscode29.workspace.fs.readFile(file)).toString("utf8"));
       } catch {
         return emptyStore();
       }
@@ -16989,24 +19867,24 @@ async function loadStore() {
 }
 async function saveStore(data) {
   if (!ctx) return;
-  const { text: text4, removed } = serializeStore(data);
+  const { text: text5, removed } = serializeStore(data);
   if (removed > 0) {
-    void vscode26.window.showInformationMessage(
+    void vscode29.window.showInformationMessage(
       `Dev Tool: ${removed} literal credential${removed > 1 ? "s were" : " was"} not saved. Use a secret variable such as {{token}} instead.`
     );
   }
   const file = config4().get("storage", "global") === "workspace" ? workspaceFile() : void 0;
   if (file) {
-    await vscode26.workspace.fs.createDirectory(vscode26.Uri.joinPath(file, ".."));
-    await vscode26.workspace.fs.writeFile(file, Buffer.from(text4, "utf8"));
+    await vscode29.workspace.fs.createDirectory(vscode29.Uri.joinPath(file, ".."));
+    await vscode29.workspace.fs.writeFile(file, Buffer.from(text5, "utf8"));
   } else {
-    await ctx.globalState.update(STORE_KEY, text4);
+    await ctx.globalState.update(STORE_KEY, text5);
   }
 }
-async function secretFlags(env14) {
+async function secretFlags(env15) {
   const flags = {};
   if (!ctx) return flags;
-  for (const e of env14)
+  for (const e of env15)
     for (const v of e.variables)
       if (v.secret && await ctx.secrets.get(secretKey(e.name, v.key)) !== void 0)
         flags[`${e.name}\0${v.key}`] = true;
@@ -17026,18 +19904,18 @@ async function postStore(type, extra = {}) {
   });
 }
 async function variablesFor(envName, store) {
-  const env14 = store.environments.find((e) => e.name === envName);
-  return buildVariables(env14, async (k) => ctx?.secrets.get(k), fileVars);
+  const env15 = store.environments.find((e) => e.name === envName);
+  return buildVariables(env15, async (k) => ctx?.secrets.get(k), fileVars);
 }
-async function preview(spec, envName) {
+async function preview(spec2, envName) {
   const store = await loadStore();
   const built = await variablesFor(envName, store);
-  const names2 = requestVariables(spec);
+  const names2 = requestVariables(spec2);
   const usesVariables = names2.length > 0;
   const masked = { ...built.vars };
   for (const n2 of built.secretNames) if (n2 in masked) masked[n2] = "\u2022\u2022\u2022\u2022";
   try {
-    const { request: request2, used } = resolveRequest(spec, masked);
+    const { request: request2, used } = resolveRequest(spec2, masked);
     const prepared = prepareRequest(request2);
     const warnings = [];
     const usedSecret = used.some((n2) => built.secretNames.has(n2));
@@ -17056,24 +19934,24 @@ async function preview(spec, envName) {
 async function post(msg2) {
   await panel3?.webview.postMessage(msg2);
 }
-async function doSend(id, spec, envName) {
+async function doSend(id, spec2, envName) {
   const store = await loadStore();
   const built = await variablesFor(envName, store);
   let started = Date.now();
   const record = async (outcome) => {
     if (!ctx) return;
-    const entry2 = toHistoryEntry((0, import_node_crypto4.randomUUID)(), started, spec, outcome, envName || void 0);
+    const entry2 = toHistoryEntry((0, import_node_crypto5.randomUUID)(), started, spec2, outcome, envName || void 0);
     await ctx.globalState.update(HISTORY_KEY, pushHistory(getHistory(), entry2));
     await postStore("store");
   };
   try {
-    const { request: request2, used } = resolveRequest(spec, built.vars);
+    const { request: request2, used } = resolveRequest(spec2, built.vars);
     const prepared = prepareRequest(request2);
     const check = checkTarget(prepared.url, allowMetadata());
     if (!check.ok) throw new SendError(check.reason ?? "Blocked", "blocked");
     const usedSecret = used.some((n2) => built.secretNames.has(n2));
     if (usedSecret && isPlainHttp(prepared.url) && !isLocalHost(prepared.url)) {
-      const pick2 = await vscode26.window.showWarningMessage(
+      const pick2 = await vscode29.window.showWarningMessage(
         "This request sends a secret variable over plain http, so it is not encrypted.",
         { modal: true },
         "Send anyway"
@@ -17141,29 +20019,29 @@ async function onMessage2(msg2) {
       return;
     }
     case "copy":
-      await vscode26.env.clipboard.writeText(String(msg2.text ?? ""));
+      await vscode29.env.clipboard.writeText(String(msg2.text ?? ""));
       return;
     case "copyBody":
       if (last?.text !== void 0) {
-        await vscode26.env.clipboard.writeText(last.text);
+        await vscode29.env.clipboard.writeText(last.text);
         await post({ type: "status", message: "Response body copied." });
       } else await post({ type: "status", message: "This response is not text. Use Save response.", error: true });
       return;
     case "copyAs": {
       const target2 = String(msg2.target);
       if (!CODEGEN_TARGETS.some((t) => t.id === target2)) return;
-      const spec = asSpec(msg2.request);
+      const spec2 = asSpec(msg2.request);
       const store = await loadStore();
       const built = await variablesFor(String(msg2.env ?? ""), store);
       let usedSecret = false;
-      let resolved = spec;
+      let resolved = spec2;
       try {
-        const r = resolveRequest(spec, built.vars);
+        const r = resolveRequest(spec2, built.vars);
         resolved = r.request;
         usedSecret = r.used.some((n2) => built.secretNames.has(n2));
       } catch {
       }
-      await vscode26.env.clipboard.writeText(generateCode(target2, prepareRequest(resolved)));
+      await vscode29.env.clipboard.writeText(generateCode(target2, prepareRequest(resolved)));
       await post({
         type: "status",
         message: usedSecret ? "Copied. The code contains your resolved secret values: do not share it." : "Copied to clipboard."
@@ -17172,12 +20050,12 @@ async function onMessage2(msg2) {
     }
     case "importCurlClipboard":
     case "importCurl": {
-      const text4 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode26.env.clipboard.readText();
-      await loadCurl(text4);
+      const text5 = msg2.type === "importCurl" ? String(msg2.text ?? "") : await vscode29.env.clipboard.readText();
+      await loadCurl(text5);
       return;
     }
     case "pickFile": {
-      const pick2 = await vscode26.window.showOpenDialog({ canSelectMany: false, openLabel: "Use file" });
+      const pick2 = await vscode29.window.showOpenDialog({ canSelectMany: false, openLabel: "Use file" });
       if (pick2?.[0]) await post({ type: "pickedFile", target: String(msg2.target), path: pick2[0].fsPath });
       return;
     }
@@ -17185,7 +20063,7 @@ async function onMessage2(msg2) {
       await saveRequest(asSpec(msg2.request));
       return;
     case "newFolder": {
-      const name = await vscode26.window.showInputBox({ prompt: "Folder name" });
+      const name = await vscode29.window.showInputBox({ prompt: "Folder name" });
       if (!name?.trim()) return;
       const store = await loadStore();
       store.items = addFolder(store.items, name.trim());
@@ -17195,20 +20073,20 @@ async function onMessage2(msg2) {
     }
     case "deleteItem": {
       const store = await loadStore();
-      const item = findItem(store.items, String(msg2.id));
-      if (!item) return;
-      const ok2 = await vscode26.window.showWarningMessage(`Delete "${item.name}"?`, { modal: true }, "Delete");
+      const item2 = findItem(store.items, String(msg2.id));
+      if (!item2) return;
+      const ok2 = await vscode29.window.showWarningMessage(`Delete "${item2.name}"?`, { modal: true }, "Delete");
       if (ok2 !== "Delete") return;
-      store.items = removeItem(store.items, item.id);
+      store.items = removeItem(store.items, item2.id);
       await saveStore(store);
       await postStore("store");
       return;
     }
     case "openItem": {
-      const item = findItem((await loadStore()).items, String(msg2.id));
-      if (item?.type === "request") {
+      const item2 = findItem((await loadStore()).items, String(msg2.id));
+      if (item2?.type === "request") {
         fileVars = {};
-        await post({ type: "loadRequest", request: { ...item.request, name: item.name } });
+        await post({ type: "loadRequest", request: { ...item2.request, name: item2.name } });
       }
       return;
     }
@@ -17233,13 +20111,13 @@ async function onMessage2(msg2) {
       return;
     case "saveResponse": {
       if (!last) return;
-      const uri = await vscode26.window.showSaveDialog({
+      const uri = await vscode29.window.showSaveDialog({
         saveLabel: "Save response",
         defaultUri: void 0,
         filters: { Response: [extensionFor(last.contentType)] }
       });
       if (!uri) return;
-      await vscode26.workspace.fs.writeFile(uri, last.body);
+      await vscode29.workspace.fs.writeFile(uri, last.body);
       await post({ type: "status", message: `Saved ${last.body.length} bytes.` });
       return;
     }
@@ -17250,13 +20128,13 @@ async function onMessage2(msg2) {
     }
     case "exportCollection": {
       const store = await loadStore();
-      const uri = await vscode26.window.showSaveDialog({
+      const uri = await vscode29.window.showSaveDialog({
         saveLabel: "Export collection",
         filters: { JSON: ["json"] },
         defaultUri: void 0
       });
       if (!uri) return;
-      await vscode26.workspace.fs.writeFile(
+      await vscode29.workspace.fs.writeFile(
         uri,
         Buffer.from(exportCollection("Dev Tool collection", store, true), "utf8")
       );
@@ -17268,8 +20146,8 @@ async function onMessage2(msg2) {
       return;
   }
 }
-async function loadCurl(text4) {
-  const { request: request2, warnings } = parseCurl2(text4);
+async function loadCurl(text5) {
+  const { request: request2, warnings } = parseCurl2(text5);
   if (!request2.url) {
     await post({ type: "status", message: warnings[0] ?? "Could not read a cURL command.", error: true });
     return;
@@ -17281,17 +20159,17 @@ async function loadCurl(text4) {
     message: warnings.length ? `Imported with notes: ${warnings.slice(0, 3).join("; ")}` : "Imported from cURL. Review it, then press Send."
   });
 }
-async function saveRequest(spec) {
+async function saveRequest(spec2) {
   const store = await loadStore();
-  const name = await vscode26.window.showInputBox({
+  const name = await vscode29.window.showInputBox({
     prompt: "Name for this request",
-    value: spec.name || `${spec.method} ${spec.url}`.slice(0, 80)
+    value: spec2.name || `${spec2.method} ${spec2.url}`.slice(0, 80)
   });
   if (!name?.trim()) return;
   const folders = flattenFolders(store.items);
   let folderId;
   if (folders.length) {
-    const pick2 = await vscode26.window.showQuickPick(
+    const pick2 = await vscode29.window.showQuickPick(
       [
         { label: "(top level)", id: void 0 },
         ...folders.map((f) => ({ label: f.path, id: f.id }))
@@ -17301,7 +20179,7 @@ async function saveRequest(spec) {
     if (!pick2) return;
     folderId = pick2.id;
   }
-  store.items = addRequest(store.items, name.trim(), { ...spec, name: name.trim() }, folderId);
+  store.items = addRequest(store.items, name.trim(), { ...spec2, name: name.trim() }, folderId);
   await saveStore(store);
   await postStore("store");
   await post({ type: "status", message: `Saved "${name.trim()}".` });
@@ -17332,26 +20210,26 @@ async function saveEnvironments(msg2) {
   await postStore("store");
 }
 async function importCollectionFile() {
-  const pick2 = await vscode26.window.showOpenDialog({
+  const pick2 = await vscode29.window.showOpenDialog({
     canSelectMany: false,
     filters: { JSON: ["json"] },
     openLabel: "Import"
   });
   if (!pick2?.[0]) return;
-  const stat2 = await vscode26.workspace.fs.stat(pick2[0]);
+  const stat2 = await vscode29.workspace.fs.stat(pick2[0]);
   if (stat2.size > 5 * 1024 * 1024) {
     await post({ type: "status", message: "That file is larger than 5 MB.", error: true });
     return;
   }
-  const text4 = Buffer.from(await vscode26.workspace.fs.readFile(pick2[0])).toString("utf8");
-  const result = validateCollection(text4);
+  const text5 = Buffer.from(await vscode29.workspace.fs.readFile(pick2[0])).toString("utf8");
+  const result = validateCollection(text5);
   if (!result.ok) {
     await post({ type: "status", message: `Not imported: ${result.errors[0]}`, error: true });
     return;
   }
   const store = await loadStore();
   const c = result.value;
-  store.items = [...store.items, { type: "folder", id: (0, import_node_crypto4.randomUUID)(), name: c.name, items: c.items }];
+  store.items = [...store.items, { type: "folder", id: (0, import_node_crypto5.randomUUID)(), name: c.name, items: c.items }];
   for (const e of c.environments) if (!store.environments.some((x) => x.name === e.name)) store.environments.push(e);
   await saveStore(store);
   await postStore("store");
@@ -17364,7 +20242,7 @@ async function openApiClient(context, opts = {}) {
   pending = opts.request;
   pendingSend = !!opts.send;
   if (panel3) {
-    panel3.reveal(vscode26.ViewColumn.Beside, false);
+    panel3.reveal(vscode29.ViewColumn.Beside, false);
     if (opts.request) {
       await post({ type: "loadRequest", request: opts.request, message: opts.message, send: opts.send });
       pending = void 0;
@@ -17372,12 +20250,12 @@ async function openApiClient(context, opts = {}) {
     }
     return;
   }
-  panel3 = vscode26.window.createWebviewPanel("devtool.apiClient", "API Client", vscode26.ViewColumn.Beside, {
+  panel3 = vscode29.window.createWebviewPanel("devtool.apiClient", "API Client", vscode29.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: []
   });
-  const nonce2 = (0, import_node_crypto4.randomBytes)(16).toString("base64");
+  const nonce2 = (0, import_node_crypto5.randomBytes)(16).toString("base64");
   panel3.webview.html = buildHttpPanelHtml({
     nonce: nonce2,
     cspSource: panel3.webview.cspSource,
@@ -17400,26 +20278,26 @@ async function openApiClient(context, opts = {}) {
     context.subscriptions
   );
 }
-async function previewForConfirm(spec, vars) {
+async function previewForConfirm(spec2, vars) {
   const store = await loadStore();
   const built = await variablesFor(store.activeEnv ?? "", store);
   const merged = { ...built.vars, ...vars };
   const masked = { ...merged };
   for (const n2 of built.secretNames) if (n2 in masked) masked[n2] = "\u2022\u2022\u2022\u2022";
   try {
-    const { request: request2 } = resolveRequest(spec, masked);
+    const { request: request2 } = resolveRequest(spec2, masked);
     const url = prepareRequest(request2).url;
-    return { url: maskSecrets(url, masked, built.secretNames), usesVariables: requestVariables(spec).length > 0 };
+    return { url: maskSecrets(url, masked, built.secretNames), usesVariables: requestVariables(spec2).length > 0 };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
 }
-var vscode26, import_node_crypto4, HISTORY_KEY, STORE_KEY, panel3, ctx, fileVars, inflight, last, config4, allowMetadata, getHistory, asSpec, pending, pendingSend;
+var vscode29, import_node_crypto5, HISTORY_KEY, STORE_KEY, panel3, ctx, fileVars, inflight, last, config4, allowMetadata, getHistory, asSpec, pending, pendingSend;
 var init_panel = __esm({
   "src/http/panel.ts"() {
     "use strict";
-    vscode26 = __toESM(require("vscode"));
-    import_node_crypto4 = require("node:crypto");
+    vscode29 = __toESM(require("vscode"));
+    import_node_crypto5 = require("node:crypto");
     init_codegen();
     init_collections();
     init_curl();
@@ -17434,7 +20312,7 @@ var init_panel = __esm({
     HISTORY_KEY = "devtool.http.history";
     STORE_KEY = "devtool.http.store";
     fileVars = {};
-    config4 = () => vscode26.workspace.getConfiguration("devtool.http");
+    config4 = () => vscode29.workspace.getConfiguration("devtool.http");
     allowMetadata = () => config4().get("allowMetadataAddresses", false);
     getHistory = () => (ctx?.globalState.get(HISTORY_KEY) ?? []).slice(0, 50);
     asSpec = (v) => ({ ...emptyRequest(), ...v });
@@ -17443,8 +20321,8 @@ var init_panel = __esm({
 });
 
 // src/http/requestFile.ts
-function parseRequestFile(text4) {
-  const lines3 = text4.split(/\r?\n/);
+function parseRequestFile(text5) {
+  const lines3 = text5.split(/\r?\n/);
   const variables = {};
   const blocks = [];
   const ranges = [];
@@ -17533,21 +20411,21 @@ function findBlockAtLine(blocks, line) {
   return blocks.find((b) => b.startLine > line) ?? blocks[blocks.length - 1];
 }
 function blockToSpec(block) {
-  const spec = emptyRequest();
-  spec.name = block.name;
-  spec.method = block.method;
+  const spec2 = emptyRequest();
+  spec2.name = block.name;
+  spec2.method = block.method;
   const split = splitUrlQuery(block.url);
-  spec.url = split.url;
-  spec.query = split.query;
-  spec.headers = block.headers.map((h) => ({ key: h.key, value: h.value, enabled: true }));
-  const ctIndex = spec.headers.findIndex((h) => h.key.toLowerCase() === "content-type");
-  const ct = ctIndex >= 0 ? spec.headers[ctIndex].value.toLowerCase() : "";
+  spec2.url = split.url;
+  spec2.query = split.query;
+  spec2.headers = block.headers.map((h) => ({ key: h.key, value: h.value, enabled: true }));
+  const ctIndex = spec2.headers.findIndex((h) => h.key.toLowerCase() === "content-type");
+  const ct = ctIndex >= 0 ? spec2.headers[ctIndex].value.toLowerCase() : "";
   if (block.bodyFile) {
-    spec.body = { kind: "file", path: block.bodyFile };
+    spec2.body = { kind: "file", path: block.bodyFile };
   } else if (block.body !== "") {
     if (ct.startsWith("application/x-www-form-urlencoded")) {
       const flat = block.body.split(/\r?\n/).map((l) => l.trim()).join("");
-      spec.body = {
+      spec2.body = {
         kind: "form",
         fields: flat.split("&").filter((p) => p !== "").map((p) => {
           const eq = p.indexOf("=");
@@ -17561,15 +20439,15 @@ function blockToSpec(block) {
           return { key: dec(eq < 0 ? p : p.slice(0, eq)), value: dec(eq < 0 ? "" : p.slice(eq + 1)), enabled: true };
         })
       };
-      spec.headers.splice(ctIndex, 1);
+      spec2.headers.splice(ctIndex, 1);
     } else if (ct.includes("json") || ct === "" && /^\s*[[{]/.test(block.body)) {
-      spec.body = { kind: "json", text: block.body };
-      if (ct === "application/json") spec.headers.splice(ctIndex, 1);
+      spec2.body = { kind: "json", text: block.body };
+      if (ct === "application/json") spec2.headers.splice(ctIndex, 1);
     } else {
-      spec.body = { kind: "raw", text: block.body };
+      spec2.body = { kind: "raw", text: block.body };
     }
   }
-  return spec;
+  return spec2;
 }
 var METHOD_RE, isComment, isSeparator;
 var init_requestFile = __esm({
@@ -17596,10 +20474,10 @@ async function newRequest(context) {
   await openApiClient(context, { request: emptyRequest() });
 }
 async function importCurl(context) {
-  const text4 = await vscode27.env.clipboard.readText();
-  const { request: request2, warnings } = parseCurl2(text4);
+  const text5 = await vscode30.env.clipboard.readText();
+  const { request: request2, warnings } = parseCurl2(text5);
   if (!request2.url) {
-    void vscode27.window.showWarningMessage(
+    void vscode30.window.showWarningMessage(
       "The clipboard does not hold a cURL command. Copy one (for example from browser DevTools) and try again."
     );
     return;
@@ -17610,29 +20488,29 @@ async function importCurl(context) {
   });
 }
 async function sendFromFile(context, line) {
-  const editor = vscode27.window.activeTextEditor;
+  const editor = vscode30.window.activeTextEditor;
   if (!editor) {
-    void vscode27.window.showInformationMessage("Open a .http or .rest file first.");
+    void vscode30.window.showInformationMessage("Open a .http or .rest file first.");
     return;
   }
   const parsed = parseRequestFile(editor.document.getText());
   const block = findBlockAtLine(parsed.blocks, line ?? editor.selection.active.line);
   if (!block) {
-    void vscode27.window.showWarningMessage("No request found. Write a line such as: GET https://example.com/items");
+    void vscode30.window.showWarningMessage("No request found. Write a line such as: GET https://example.com/items");
     return;
   }
   const request2 = blockToSpec(block);
   if (request2.body.kind === "file" && !/^[a-z]:|^[/\\]/i.test(request2.body.path)) {
-    const folder = vscode27.Uri.joinPath(editor.document.uri, "..").fsPath;
-    request2.body = { kind: "file", path: vscode27.Uri.joinPath(vscode27.Uri.file(folder), request2.body.path).fsPath };
+    const folder = vscode30.Uri.joinPath(editor.document.uri, "..").fsPath;
+    request2.body = { kind: "file", path: vscode30.Uri.joinPath(vscode30.Uri.file(folder), request2.body.path).fsPath };
   }
   const check = await previewForConfirm(request2, parsed.variables);
   if ("error" in check) {
-    void vscode27.window.showErrorMessage(`Not sent: ${check.error}`);
+    void vscode30.window.showErrorMessage(`Not sent: ${check.error}`);
     return;
   }
   if (check.usesVariables) {
-    const pick2 = await vscode27.window.showInformationMessage(
+    const pick2 = await vscode30.window.showInformationMessage(
       `Send ${request2.method} ${check.url}?`,
       { modal: true, detail: "Secret values are hidden in this address." },
       "Send"
@@ -17641,11 +20519,11 @@ async function sendFromFile(context, line) {
   }
   await openApiClient(context, { request: request2, fileVars: parsed.variables, send: true });
 }
-var vscode27, RequestCodeLens, tool15;
+var vscode30, RequestCodeLens, tool15;
 var init_commands = __esm({
   "src/http/commands.ts"() {
     "use strict";
-    vscode27 = __toESM(require("vscode"));
+    vscode30 = __toESM(require("vscode"));
     init_curl();
     init_panel();
     init_requestFile();
@@ -17654,7 +20532,7 @@ var init_commands = __esm({
       provideCodeLenses(doc) {
         const { blocks } = parseRequestFile(doc.getText());
         return blocks.map(
-          (b) => new vscode27.CodeLens(new vscode27.Range(b.requestLine, 0, b.requestLine, 0), {
+          (b) => new vscode30.CodeLens(new vscode30.Range(b.requestLine, 0, b.requestLine, 0), {
             title: "Send Request",
             command: "devtool.http.send",
             arguments: [b.requestLine]
@@ -17664,7 +20542,7 @@ var init_commands = __esm({
     };
     tool15 = {
       async run() {
-        await vscode27.commands.executeCommand("devtool.http.new");
+        await vscode30.commands.executeCommand("devtool.http.new");
       }
     };
   }
@@ -17677,28 +20555,28 @@ __export(referencesTool_exports, {
   tool: () => tool16
 });
 async function showList(title, lines3) {
-  const doc = await vscode28.workspace.openTextDocument({
+  const doc = await vscode31.workspace.openTextDocument({
     content: `${title}
 
 ${lines3.join("\n")}`,
     language: "plaintext"
   });
-  await vscode28.window.showTextDocument(doc, { preview: true, viewColumn: vscode28.ViewColumn.Beside });
+  await vscode31.window.showTextDocument(doc, { preview: true, viewColumn: vscode31.ViewColumn.Beside });
 }
 async function markdownPreview() {
-  const editor = vscode28.window.activeTextEditor;
-  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : editor?.document.getText() ?? "";
-  const doc = await vscode28.workspace.openTextDocument({ content: text4, language: "markdown" });
-  await vscode28.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
+  const editor = vscode31.window.activeTextEditor;
+  const text5 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : editor?.document.getText() ?? "";
+  const doc = await vscode31.workspace.openTextDocument({ content: text5, language: "markdown" });
+  await vscode31.commands.executeCommand("markdown.showPreviewToSide", doc.uri);
 }
 async function escapes() {
-  const editor = vscode28.window.activeTextEditor;
-  const text4 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode28.window.showInputBox({ prompt: "Text to visualise" });
-  if (text4 === void 0) return;
-  await showList("Escape visualiser (char, code point, meaning)", [visualiseEscapes(text4)]);
+  const editor = vscode31.window.activeTextEditor;
+  const text5 = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : await vscode31.window.showInputBox({ prompt: "Text to visualise" });
+  if (text5 === void 0) return;
+  await showList("Escape visualiser (char, code point, meaning)", [visualiseEscapes(text5)]);
 }
 async function httpStatus() {
-  const pick2 = await vscode28.window.showQuickPick(
+  const pick2 = await vscode31.window.showQuickPick(
     HTTP_STATUS.map((s) => ({ label: `${s.code} ${s.name}`, description: s.meaning })),
     { placeHolder: "HTTP status codes", matchOnDescription: true }
   );
@@ -17723,11 +20601,11 @@ async function run16() {
     { label: "MIME types", run: mimeTypes }
   ]);
 }
-var vscode28, tool16;
+var vscode31, tool16;
 var init_referencesTool = __esm({
   "src/tools/developer/referencesTool.ts"() {
     "use strict";
-    vscode28 = __toESM(require("vscode"));
+    vscode31 = __toESM(require("vscode"));
     init_references();
     init_transform();
     tool16 = { run: run16 };
@@ -17741,14 +20619,14 @@ __export(utilitiesTool_exports, {
   tool: () => tool17
 });
 async function show3(lines3) {
-  const doc = await vscode29.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode29.window.showTextDocument(doc, { preview: true, viewColumn: vscode29.ViewColumn.Beside });
+  const doc = await vscode32.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode32.window.showTextDocument(doc, { preview: true, viewColumn: vscode32.ViewColumn.Beside });
 }
 async function cron() {
-  const expr = await vscode29.window.showInputBox({ prompt: "Cron expression (5 fields)", value: "0 9 * * 1-5" });
+  const expr = await vscode32.window.showInputBox({ prompt: "Cron expression (5 fields)", value: "0 9 * * 1-5" });
   if (!expr) return;
   const runs = nextRuns(expr, /* @__PURE__ */ new Date(), 5);
-  if (!runs.ok) return void vscode29.window.showErrorMessage(runs.message);
+  if (!runs.ok) return void vscode32.window.showErrorMessage(runs.message);
   await show3([
     `Expression: ${expr}`,
     `Meaning: ${describeCron(expr)}`,
@@ -17757,23 +20635,23 @@ async function cron() {
   ]);
 }
 async function permissions() {
-  const input = await vscode29.window.showInputBox({ prompt: "Octal (755) or symbolic (rwxr-xr-x)" });
+  const input = await vscode32.window.showInputBox({ prompt: "Octal (755) or symbolic (rwxr-xr-x)" });
   if (!input) return;
   const octal = permsFromOctal(input.trim());
   if (octal.ok) return void await show3([`Octal: ${input.trim()}`, `Symbolic: ${octal.symbolic}`]);
   const sym = permsFromSymbolic(input.trim());
   if (sym.ok) return void await show3([`Symbolic: ${input.trim()}`, `Octal: ${sym.octal}`]);
-  void vscode29.window.showErrorMessage("Enter an octal mode like 755 or a symbolic mode like rwxr-xr-x.");
+  void vscode32.window.showErrorMessage("Enter an octal mode like 755 or a symbolic mode like rwxr-xr-x.");
 }
 async function colour() {
-  const input = await vscode29.window.showInputBox({ prompt: "Colour as HEX, e.g. #1A2B3C" });
+  const input = await vscode32.window.showInputBox({ prompt: "Colour as HEX, e.g. #1A2B3C" });
   if (!input) return;
-  const rgb = hexToRgb(input);
-  if (!rgb) return void vscode29.window.showErrorMessage("Enter a 3 or 6 digit hex colour.");
-  const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+  const rgb2 = hexToRgb(input);
+  if (!rgb2) return void vscode32.window.showErrorMessage("Enter a 3 or 6 digit hex colour.");
+  const hsl = rgbToHsl(rgb2.r, rgb2.g, rgb2.b);
   await show3([
-    `HEX: ${rgbToHex(rgb.r, rgb.g, rgb.b)}`,
-    `RGB: rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`,
+    `HEX: ${rgbToHex(rgb2.r, rgb2.g, rgb2.b)}`,
+    `RGB: rgb(${rgb2.r}, ${rgb2.g}, ${rgb2.b})`,
     `HSL: hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`
   ]);
 }
@@ -17788,11 +20666,11 @@ async function run17() {
     }
   ]);
 }
-var vscode29, tool17;
+var vscode32, tool17;
 var init_utilitiesTool = __esm({
   "src/tools/developer/utilitiesTool.ts"() {
     "use strict";
-    vscode29 = __toESM(require("vscode"));
+    vscode32 = __toESM(require("vscode"));
     init_utilities2();
     init_transform();
     tool17 = { run: run17 };
@@ -17852,21 +20730,21 @@ __export(jwtTool_exports, {
   tool: () => tool18
 });
 async function run18() {
-  const editor = vscode30.window.activeTextEditor;
+  const editor = vscode33.window.activeTextEditor;
   const selected = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
-  const token = selected || await vscode30.window.showInputBox({ prompt: "Paste a JWT (decoded locally, signature not verified)" });
+  const token = selected || await vscode33.window.showInputBox({ prompt: "Paste a JWT (decoded locally, signature not verified)" });
   if (!token) return;
   const r = decodeJwt(token);
   if (!r.ok) {
-    void vscode30.window.showErrorMessage(r.message);
+    void vscode33.window.showErrorMessage(r.message);
     return;
   }
   let verification = [];
-  const choice2 = await vscode30.window.showQuickPick(["Skip verification", "Verify with a secret (HMAC)"], {
+  const choice2 = await vscode33.window.showQuickPick(["Skip verification", "Verify with a secret (HMAC)"], {
     placeHolder: "Verify the signature too?"
   });
   if (choice2?.startsWith("Verify")) {
-    const secret = await vscode30.window.showInputBox({
+    const secret = await vscode33.window.showInputBox({
       prompt: "Secret (used once for this check, not saved)",
       password: true
     });
@@ -17893,14 +20771,14 @@ async function run18() {
     "== Signature (not verified) ==",
     r.value.signature
   ];
-  const doc = await vscode30.workspace.openTextDocument({ content: lines3.join("\n"), language: "json" });
-  await vscode30.window.showTextDocument(doc, { preview: true, viewColumn: vscode30.ViewColumn.Beside });
+  const doc = await vscode33.workspace.openTextDocument({ content: lines3.join("\n"), language: "json" });
+  await vscode33.window.showTextDocument(doc, { preview: true, viewColumn: vscode33.ViewColumn.Beside });
 }
-var vscode30, tool18;
+var vscode33, tool18;
 var init_jwtTool = __esm({
   "src/tools/developer/jwtTool.ts"() {
     "use strict";
-    vscode30 = __toESM(require("vscode"));
+    vscode33 = __toESM(require("vscode"));
     init_jwt();
     tool18 = { run: run18 };
   }
@@ -17913,16 +20791,16 @@ __export(timestampsTool_exports, {
   tool: () => tool19
 });
 async function inputOrSelection(prompt) {
-  const editor = vscode31.window.activeTextEditor;
+  const editor = vscode34.window.activeTextEditor;
   if (editor && !editor.selection.isEmpty) return editor.document.getText(editor.selection);
-  return vscode31.window.showInputBox({ prompt });
+  return vscode34.window.showInputBox({ prompt });
 }
 async function showResult(lines3) {
-  const doc = await vscode31.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
-  await vscode31.window.showTextDocument(doc, { preview: true, viewColumn: vscode31.ViewColumn.Beside });
+  const doc = await vscode34.workspace.openTextDocument({ content: lines3.join("\n"), language: "plaintext" });
+  await vscode34.window.showTextDocument(doc, { preview: true, viewColumn: vscode34.ViewColumn.Beside });
 }
 async function run19() {
-  const pick2 = await vscode31.window.showQuickPick(
+  const pick2 = await vscode34.window.showQuickPick(
     [
       { label: "Timestamp to date", id: "toDate" },
       { label: "Date to timestamp", id: "toTs" },
@@ -17947,7 +20825,7 @@ async function run19() {
   if (input === void 0) return;
   if (pick2.id === "toDate") {
     const r = timestampToDate(input);
-    if (!r.ok) return void vscode31.window.showErrorMessage(r.message);
+    if (!r.ok) return void vscode34.window.showErrorMessage(r.message);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const f = formatUtc(r.value.date);
     await showResult([
@@ -17958,15 +20836,15 @@ async function run19() {
     ]);
   } else {
     const r = dateToTimestamp(input);
-    if (!r.ok) return void vscode31.window.showErrorMessage(r.message);
+    if (!r.ok) return void vscode34.window.showErrorMessage(r.message);
     await showResult([`Seconds: ${r.value.seconds}`, `Milliseconds: ${r.value.milliseconds}`]);
   }
 }
-var vscode31, tool19;
+var vscode34, tool19;
 var init_timestampsTool = __esm({
   "src/tools/encoding/timestampsTool.ts"() {
     "use strict";
-    vscode31 = __toESM(require("vscode"));
+    vscode34 = __toESM(require("vscode"));
     init_timestamps();
     tool19 = { run: run19 };
   }
@@ -17985,9 +20863,9 @@ async function run20() {
     {
       label: "JSONPath extract",
       run: async () => {
-        const path8 = await vscode32.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
-        if (!path8) return;
-        await runTransform2("JSONPath", (x) => jsonPath(x, path8), "json");
+        const path13 = await vscode35.window.showInputBox({ prompt: "JSONPath, e.g. $.users[*].name" });
+        if (!path13) return;
+        await runTransform2("JSONPath", (x) => jsonPath(x, path13), "json");
       }
     },
     {
@@ -17997,11 +20875,11 @@ async function run20() {
     { label: "Unescape JSON string", run: () => runTransform2("Unescape", unescapeJsonString) }
   ]);
 }
-var vscode32, tool20;
+var vscode35, tool20;
 var init_utilitiesTool2 = __esm({
   "src/tools/json/utilitiesTool.ts"() {
     "use strict";
-    vscode32 = __toESM(require("vscode"));
+    vscode35 = __toESM(require("vscode"));
     init_transform();
     init_utilities();
     tool20 = { run: run20 };
@@ -18015,25 +20893,25 @@ __export(magic_exports, {
   runRecipeCommand: () => runRecipeCommand
 });
 async function magicClipboard(context) {
-  const text4 = await vscode33.env.clipboard.readText();
-  if (!text4.trim()) {
-    void vscode33.window.showInformationMessage("Dev Tool: the clipboard is empty.");
+  const text5 = await vscode36.env.clipboard.readText();
+  if (!text5.trim()) {
+    void vscode36.window.showInformationMessage("Dev Tool: the clipboard is empty.");
     return;
   }
-  if (text4.length > MAX_DETECT_CHARS) {
-    void vscode33.window.showWarningMessage(
+  if (text5.length > MAX_DETECT_CHARS) {
+    void vscode36.window.showWarningMessage(
       "Dev Tool: the clipboard text is too large to detect (over 2 million characters)."
     );
     return;
   }
-  const best = suggestTools(text4)[0];
+  const best = suggestTools(text5)[0];
   const open = (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench;
   if (!best) {
-    void vscode33.window.showInformationMessage("Dev Tool: nothing recognised, so the text is open in Magic decode.");
-    open(context, "magic", { input: text4, extra: "" });
+    void vscode36.window.showInformationMessage("Dev Tool: nothing recognised, so the text is open in Magic decode.");
+    open(context, "magic", { input: text5, extra: "" });
     return;
   }
-  open(context, best.toolId, { input: best.input ?? text4, extra: best.extra ?? "" });
+  open(context, best.toolId, { input: best.input ?? text5, extra: best.extra ?? "" });
 }
 async function runRecipeCommand(context) {
   const state4 = new ToolState(context.globalState);
@@ -18046,21 +20924,21 @@ async function runRecipeCommand(context) {
       detail: chain(recipe)
     }))
   ];
-  const picked = await vscode33.window.showQuickPick(items, {
+  const picked = await vscode36.window.showQuickPick(items, {
     placeHolder: "Run a recipe on the selection, or on the clipboard when nothing is selected"
   });
   if (!picked) return;
-  const editor = vscode33.window.activeTextEditor;
+  const editor = vscode36.window.activeTextEditor;
   const hasSelection = !!editor && !editor.selection.isEmpty;
-  const input = hasSelection && editor ? editor.document.getText(editor.selection) : await vscode33.env.clipboard.readText();
+  const input = hasSelection && editor ? editor.document.getText(editor.selection) : await vscode36.env.clipboard.readText();
   if (!input) {
-    void vscode33.window.showInformationMessage("Dev Tool: select some text or copy some first.");
+    void vscode36.window.showInformationMessage("Dev Tool: select some text or copy some first.");
     return;
   }
   const run21 = runRecipe(picked.recipe, input);
   if (!run21.ok) {
     const failed2 = run21.steps[run21.failedAt ?? 0];
-    const choice2 = await vscode33.window.showErrorMessage(
+    const choice2 = await vscode36.window.showErrorMessage(
       `Recipe "${picked.recipe.name}" stopped at step ${(run21.failedAt ?? 0) + 1} (${failed2.label}): ${run21.message ?? "failed"}`,
       "Open in Toolbox"
     );
@@ -18071,7 +20949,7 @@ async function runRecipeCommand(context) {
   const replace2 = "Replace selection";
   const copy = "Copy result";
   const actions = hasSelection ? [openDoc, replace2, copy] : [openDoc, copy];
-  const action = await vscode33.window.showQuickPick(actions, {
+  const action = await vscode36.window.showQuickPick(actions, {
     placeHolder: `${picked.recipe.name}: ${run21.output.length} characters in ${run21.totalMs} ms`
   });
   if (action === openDoc) {
@@ -18081,30 +20959,363 @@ async function runRecipeCommand(context) {
       language = "json";
     } catch {
     }
-    const doc = await vscode33.workspace.openTextDocument({ content: run21.output, language });
-    await vscode33.window.showTextDocument(doc, { preview: true, viewColumn: vscode33.ViewColumn.Beside });
+    const doc = await vscode36.workspace.openTextDocument({ content: run21.output, language });
+    await vscode36.window.showTextDocument(doc, { preview: true, viewColumn: vscode36.ViewColumn.Beside });
   } else if (action === replace2 && editor) {
-    const sure = await vscode33.window.showWarningMessage(
+    const sure = await vscode36.window.showWarningMessage(
       `Replace the selected text with the result of "${picked.recipe.name}"? You can undo this with Ctrl+Z.`,
       { modal: true },
       "Replace"
     );
     if (sure === "Replace") await editor.edit((b) => b.replace(editor.selection, run21.output));
   } else if (action === copy) {
-    await vscode33.env.clipboard.writeText(run21.output);
+    await vscode36.env.clipboard.writeText(run21.output);
   }
 }
 function chain(recipe) {
   return recipe.steps.map((s) => s.id).join(" > ");
 }
-var vscode33;
+var vscode36;
 var init_magic2 = __esm({
   "src/ui/magic.ts"() {
     "use strict";
-    vscode33 = __toESM(require("vscode"));
+    vscode36 = __toESM(require("vscode"));
     init_toolState();
     init_detect();
     init_recipes();
+  }
+});
+
+// src/ui/claudeManagerHtml.ts
+function buildClaudeManagerHtml(nonce2) {
+  const csp = `default-src 'none'; style-src 'nonce-${nonce2}'; script-src 'nonce-${nonce2}';`;
+  const tab2 = (id, label) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel" aria-selected="false">${label}</button>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claude Folder</title><style nonce="${nonce2}">${CSS4}</style></head><body><main>
+<header><div><h1>Claude Folder</h1><p class="sub">Skills, agents, commands and settings from this project's .claude folder and your own.</p></div><button type="button" id="refresh">Refresh</button></header>
+<div class="bar"><div role="tablist" aria-label="What to show">${tab2("skills", "Skills")}${tab2("agents", "Agents")}${tab2("commands", "Commands")}${tab2("settings", "Settings")}</div><input id="filter" type="search" aria-label="Filter" placeholder="Filter"><button type="button" class="primary" id="new">+ New</button></div>
+<p id="status" role="status" class="sub"></p><p id="invalid" class="error"></p>
+<form id="create" hidden aria-labelledby="create-title"><h2 id="create-title"></h2>
+<label class="field">Name<input id="name" maxlength="64" placeholder="release-notes" autocomplete="off" spellcheck="false" required></label>
+<label class="field">Description (when should Claude use it?)<input id="description" maxlength="1024" autocomplete="off" required></label>
+<label class="field">Where<select id="scope"><option value="project">This project</option><option value="user">All my projects</option></select></label>
+<div class="actions"><button type="submit" class="primary">Create</button><button type="button" id="cancel-create">Cancel</button></div></form>
+<form id="editor" hidden aria-labelledby="editor-title"><h2 id="editor-title"></h2><textarea id="text" spellcheck="false" aria-label="File content"></textarea>
+<div class="actions"><button type="submit" class="primary">Save</button><button type="button" id="cancel-edit">Cancel</button></div></form>
+<div class="grid" id="panel" role="tabpanel"></div>
+</main><script nonce="${nonce2}">${SCRIPT4}</script></body></html>`;
+}
+var SCRIPT4, CSS4;
+var init_claudeManagerHtml = __esm({
+  "src/ui/claudeManagerHtml.ts"() {
+    "use strict";
+    SCRIPT4 = String.raw`
+const vscode = acquireVsCodeApi();
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const button = (cls, text, onClick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; };
+const send = (type, extra) => vscode.postMessage(Object.assign({ type }, extra || {}));
+const TABS = ["skills", "agents", "commands", "settings"];
+const SCOPES = { project: "Project", user: "User" };
+let data = { project: false, items: [], settings: [] };
+let tab = "skills";
+let editing = null; // { id, version }
+
+function card(title, badges, lines, actions, bad) {
+  const c = el("article", "card" + (bad ? " warn" : ""));
+  const head = el("div", "head");
+  head.appendChild(el("h3", "", title));
+  const tags = el("span", "tags");
+  badges.forEach((b) => tags.appendChild(el("span", "badge", b)));
+  head.appendChild(tags);
+  c.appendChild(head);
+  lines.filter(Boolean).forEach((l) => c.appendChild(typeof l === "string" ? el("p", "line", l) : l));
+  const row = el("div", "actions");
+  actions.forEach((a) => row.appendChild(a));
+  c.appendChild(row);
+  return c;
+}
+
+function itemCard(i) {
+  const actions = [
+    button("primary", "Open", () => send("open", { id: i.id })),
+    button("", "Edit", () => send("edit", { id: i.id })),
+    button("", i.enabled ? "Disable" : "Enable", () => send("toggle", { id: i.id })),
+    button("danger", "Delete", () => send("delete", { id: i.id }))
+  ];
+  const badges = [SCOPES[i.scope]];
+  if (!i.enabled) badges.push("Disabled");
+  if (i.error) badges.push("Invalid");
+  const where = i.rel !== i.name ? (i.kind === "skills" ? "Folder: " : "File: ") + i.rel : "";
+  return card(i.kind === "commands" ? "/" + i.name : i.name, badges,
+    [i.description, where, i.error && el("p", "line error", i.error)], actions, !!i.error);
+}
+
+function settingsCard(s) {
+  const lines = [];
+  if (s.error) lines.push(el("p", "line error", s.error));
+  s.sections.forEach((section) => {
+    lines.push(el("h4", "", section.title));
+    const ul = el("ul");
+    section.lines.forEach((l) => ul.appendChild(el("li", "", l)));
+    lines.push(ul);
+  });
+  if (!s.exists) lines.push(s.readOnly ? "Not found." : "Not created yet.");
+  else if (!s.sections.length && !s.error) lines.push(s.readOnly ? "No MCP servers." : "Nothing set.");
+  if (s.exists && !s.editable && !s.readOnly && !s.error) lines.push("Holds secret values, so edit it in the editor.");
+  const actions = [];
+  if (!s.exists) {
+    if (!s.readOnly) actions.push(button("primary", "Create", () => send("createSettings", { id: s.id })));
+  } else {
+    actions.push(button("primary", "Open", () => send("open", { id: s.id })));
+    if (s.editable) actions.push(button("", "Edit", () => send("edit", { id: s.id })));
+    if (!s.readOnly) actions.push(button("danger", "Delete", () => send("delete", { id: s.id })));
+  }
+  const badges = [SCOPES[s.scope]];
+  if (s.error) badges.push("Invalid");
+  return card(s.label, badges, lines, actions, !!s.error);
+}
+
+function draw() {
+  TABS.forEach((t) => {
+    const b = $("tab-" + t);
+    b.setAttribute("aria-selected", String(t === tab));
+    b.tabIndex = t === tab ? 0 : -1;
+  });
+  $("panel").setAttribute("aria-labelledby", "tab-" + tab);
+  const isSettings = tab === "settings";
+  $("new").hidden = isSettings;
+  $("new").textContent = "+ New " + tab.slice(0, -1);
+  if (isSettings) $("create").hidden = true;
+  const invalid = data.items.filter((i) => i.error).length + data.settings.filter((s) => s.error).length;
+  $("invalid").textContent = invalid ? invalid + (invalid > 1 ? " files are" : " file is") + " invalid. Each is marked with the reason and left unchanged." : "";
+  const words = $("filter").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (text) => words.every((w) => text.toLowerCase().includes(w));
+  const box = $("panel");
+  box.textContent = "";
+  const cards = isSettings
+    ? data.settings.filter((s) => matches(s.label + " " + s.scope + " " + s.sections.map((x) => x.title + " " + x.lines.join(" ")).join(" "))).map(settingsCard)
+    : data.items.filter((i) => i.kind === tab && matches(i.name + " " + i.description + " " + i.scope)).map(itemCard);
+  if (!cards.length) box.appendChild(el("p", "empty", words.length ? "Nothing matches." : "No " + tab + " yet."));
+  cards.forEach((c) => box.appendChild(c));
+}
+
+function show(name) { tab = name; $("create").hidden = true; draw(); }
+function closeEditor() { editing = null; $("editor").hidden = true; }
+
+TABS.forEach((t, i) => {
+  $("tab-" + t).onclick = () => show(t);
+  $("tab-" + t).onkeydown = (e) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    const next = TABS[(i + step + TABS.length) % TABS.length];
+    show(next);
+    $("tab-" + next).focus();
+  };
+});
+$("filter").oninput = draw;
+$("refresh").onclick = () => send("refresh");
+$("new").onclick = () => {
+  $("create").hidden = false;
+  $("create-title").textContent = "New " + tab.slice(0, -1);
+  $("name").value = "";
+  $("description").value = "";
+  $("scope").value = data.project ? "project" : "user";
+  $("scope").options[0].disabled = !data.project;
+  $("status").textContent = "";
+  $("name").focus();
+};
+$("cancel-create").onclick = () => ($("create").hidden = true);
+$("create").onsubmit = (e) => {
+  e.preventDefault();
+  $("status").textContent = "";
+  send("create", { kind: tab, scope: $("scope").value, name: $("name").value.trim(), description: $("description").value.trim() });
+};
+$("cancel-edit").onclick = closeEditor;
+$("editor").onsubmit = (e) => {
+  e.preventDefault();
+  $("status").textContent = "";
+  send("save", { id: editing.id, version: editing.version, text: $("text").value });
+};
+
+window.addEventListener("message", (e) => {
+  const m = e.data;
+  if (m.type === "state") { data = m.data; draw(); }
+  else if (m.type === "content") {
+    editing = { id: m.id, version: m.version };
+    $("create").hidden = true;
+    $("editor").hidden = false;
+    $("editor-title").textContent = "Edit " + m.title;
+    $("text").value = m.text;
+    $("status").textContent = "";
+    $("editor").scrollIntoView({ block: "nearest" });
+    $("text").focus();
+  } else if (m.type === "done") { closeEditor(); $("create").hidden = true; $("status").textContent = m.message; }
+  else if (m.type === "error") $("status").textContent = m.message;
+});
+send("ready");
+`;
+    CSS4 = String.raw`
+*{box-sizing:border-box}
+body{margin:0;padding:20px 28px 40px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground)}
+main{max-width:920px;margin:0 auto}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.6em;margin:0}h2{font-size:1.1em;margin:0 0 12px}
+h3{margin:0;font-size:1.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h4{margin:6px 0 0;font-size:.85em;text-transform:uppercase;letter-spacing:.06em;color:var(--vscode-descriptionForeground)}
+ul{margin:0;padding-left:16px}li{overflow-wrap:anywhere;font-family:var(--vscode-editor-font-family);font-size:.92em}
+.sub,.empty{color:var(--vscode-descriptionForeground)}.sub{margin:4px 0 0}
+.bar{margin:16px 0 12px}
+[role="tablist"]{display:flex;gap:6px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card,form{border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));border-radius:8px;background:var(--vscode-editorWidget-background,transparent)}
+.card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;min-width:0}
+.card.warn{border-color:var(--vscode-editorWarning-foreground,#cca700)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tags{display:flex;gap:4px;flex:none}
+.badge{font-size:.8em;padding:1px 8px;border-radius:999px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
+.line{margin:0;color:var(--vscode-descriptionForeground);overflow-wrap:anywhere}
+.error{color:var(--vscode-errorForeground)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--vscode-button-border,transparent);border-radius:4px;padding:4px 12px;color:var(--vscode-button-secondaryForeground);background:var(--vscode-button-secondaryBackground)}
+button.primary,button[aria-selected="true"]{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
+button.danger{background:transparent;color:var(--vscode-errorForeground)}
+form{margin-bottom:16px;padding:16px 18px}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+input,select,textarea{font:inherit;padding:6px 8px;border-radius:4px;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-input-border,var(--vscode-widget-border,#8886))}
+textarea{width:100%;min-height:320px;resize:vertical;font-family:var(--vscode-editor-font-family)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
+@media (forced-colors:active){.card,form,button,.badge{border:1px solid CanvasText}}
+`;
+  }
+});
+
+// src/ui/claudeManager.ts
+var claudeManager_exports = {};
+__export(claudeManager_exports, {
+  openClaudeManager: () => openClaudeManager
+});
+function openClaudeManager(context) {
+  if (panel4) {
+    panel4.reveal();
+    return;
+  }
+  const page = vscode37.window.createWebviewPanel("devtool.claudePage", "Claude Folder", vscode37.ViewColumn.Active, {
+    enableScripts: true,
+    localResourceRoots: [],
+    retainContextWhenHidden: true
+  });
+  panel4 = page;
+  page.iconPath = vscode37.Uri.joinPath(context.extensionUri, "media", "icon.svg");
+  let items = [];
+  const post2 = async () => {
+    const f = claudeUserFolders();
+    items = scanItems(f);
+    await page.webview.postMessage({
+      type: "state",
+      data: {
+        project: !!scopeDir(f, "project"),
+        items: items.map(({ path: _path, file: _file, ...rest }) => ({
+          ...rest,
+          description: redact(rest.description)
+        })),
+        settings: scanSettings(f)
+      }
+    });
+  };
+  const handle = async (msg2) => {
+    const f = claudeUserFolders();
+    const id = msg2.id ?? "";
+    const item2 = items.find((i) => i.id === id);
+    const settings = item2 ? void 0 : scanSettings(f).find((s) => s.id === id);
+    const label = item2 ? `the ${item2.kind.slice(0, -1)} "${item2.name}" (${item2.scope})` : settings?.label;
+    if (msg2.type === "create" && msg2.scope && msg2.kind) {
+      const file = createItem(f, msg2.scope, msg2.kind, msg2.name ?? "", msg2.description ?? "");
+      await page.webview.postMessage({ type: "done", message: "Created. New Claude sessions will pick it up." });
+      await post2();
+      return openFile(file);
+    }
+    if (msg2.type === "createSettings") {
+      const file = createSettings(f, id);
+      await post2();
+      return openFile(file);
+    }
+    if (msg2.type === "open") {
+      if (item2) {
+        deletePath(f, item2);
+        return openFile(item2.file);
+      }
+      if (!settings?.exists) return;
+      if (!settings.readOnly) deleteSettingsPath(f, id);
+      return openFile(settings.path);
+    }
+    if (msg2.type === "edit" && (item2 || settings)) {
+      const text5 = item2 ? readItem(f, item2) : readSettings(f, id);
+      return void await page.webview.postMessage({
+        type: "content",
+        id,
+        title: label,
+        text: text5,
+        version: versionOf(text5)
+      });
+    }
+    if (msg2.type === "save" && (item2 || settings)) {
+      if (!await confirm(`Save the changes to ${label}?`, "Save")) return;
+      if (item2) saveItem(f, item2, msg2.text ?? "", msg2.version ?? "");
+      else saveSettings(f, id, msg2.text ?? "", msg2.version ?? "");
+      await page.webview.postMessage({ type: "done", message: "Saved." });
+    } else if (msg2.type === "toggle" && item2) {
+      const verb = item2.enabled ? "Disable" : "Enable";
+      const detail2 = item2.enabled ? "It moves to the .claude/disabled folder, where Claude Code does not look. Enable moves it back." : "It moves back where Claude Code finds it.";
+      if (!await confirm(`${verb} ${label}?`, verb, detail2)) return;
+      setEnabled(f, item2, !item2.enabled);
+    } else if (msg2.type === "delete" && (item2 || settings?.exists)) {
+      const target2 = item2 ? deletePath(f, item2) : deleteSettingsPath(f, id);
+      if (!await confirm(`Delete ${label}?`, "Delete", `${target2}
+It is moved to the trash.`)) return;
+      await vscode37.workspace.fs.delete(vscode37.Uri.file(target2), { recursive: true, useTrash: true });
+    } else if (msg2.type !== "ready" && msg2.type !== "refresh") {
+      return;
+    }
+    await post2();
+  };
+  const run21 = (msg2) => handle(msg2).catch(async (e) => {
+    const message = e instanceof Error ? e.message : String(e);
+    await page.webview.postMessage({ type: "error", message });
+    void vscode37.window.showErrorMessage(`Dev Tool: ${message}`);
+  });
+  const listeners = [
+    page.webview.onDidReceiveMessage((msg2) => void run21(msg2)),
+    // Files edited in the editor are checked again as soon as they are saved.
+    vscode37.workspace.onDidSaveTextDocument((doc) => {
+      if (/[\\/]\.claude([\\/.]|$)|\.mcp\.json$|\.md$|settings(\.local)?\.json$/.test(doc.uri.fsPath)) {
+        void run21({ type: "refresh" });
+      }
+    }),
+    page.onDidChangeViewState(() => {
+      if (page.visible) void run21({ type: "refresh" });
+    })
+  ];
+  page.onDidDispose(() => {
+    listeners.forEach((l) => l.dispose());
+    panel4 = void 0;
+  });
+  page.webview.html = buildClaudeManagerHtml((0, import_node_crypto6.randomBytes)(16).toString("hex"));
+}
+var vscode37, import_node_crypto6, openFile, confirm, panel4;
+var init_claudeManager = __esm({
+  "src/ui/claudeManager.ts"() {
+    "use strict";
+    vscode37 = __toESM(require("vscode"));
+    import_node_crypto6 = require("node:crypto");
+    init_redact();
+    init_store();
+    init_agentConfig();
+    init_claudeManagerHtml();
+    openFile = async (file) => {
+      await vscode37.window.showTextDocument(vscode37.Uri.file(file), { preview: false });
+    };
+    confirm = async (question, yes, detail2) => await vscode37.window.showWarningMessage(question, { modal: true, detail: detail2 }, yes) === yes;
   }
 });
 
@@ -18115,7 +21326,7 @@ __export(extension_exports, {
   deactivate: () => deactivate
 });
 module.exports = __toCommonJS(extension_exports);
-var vscode34 = __toESM(require("vscode"));
+var vscode38 = __toESM(require("vscode"));
 init_limits();
 
 // src/views/toolTree.ts
@@ -18256,23 +21467,23 @@ var ToolTreeProvider = class {
   getTreeItem(node) {
     if (node.kind === "section") {
       const icon = node.id === "favorites" ? "star-full" : "history";
-      const item2 = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
-      item2.iconPath = new vscode.ThemeIcon(icon);
-      item2.description = `${node.count}`;
-      item2.contextValue = "devtool.section";
-      return item2;
+      const item3 = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
+      item3.iconPath = new vscode.ThemeIcon(icon);
+      item3.description = `${node.count}`;
+      item3.contextValue = "devtool.section";
+      return item3;
     }
     if (node.kind === "category") {
-      const item2 = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
-      item2.iconPath = new vscode.ThemeIcon(CATEGORY_ICONS[node.id]);
-      item2.description = `${node.count} ${node.count === 1 ? "tool" : "tools"}`;
-      item2.contextValue = "devtool.category";
-      return item2;
+      const item3 = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
+      item3.iconPath = new vscode.ThemeIcon(CATEGORY_ICONS[node.id]);
+      item3.description = `${node.count} ${node.count === 1 ? "tool" : "tools"}`;
+      item3.contextValue = "devtool.category";
+      return item3;
     }
     const favorite = this.state.isFavorite(node.tool.id);
-    const item = new vscode.TreeItem(node.tool.label, vscode.TreeItemCollapsibleState.None);
-    item.description = favorite ? `\u2605 ${node.tool.description}` : node.tool.description;
-    item.iconPath = new vscode.ThemeIcon(TOOL_ICONS[node.tool.id] ?? "symbol-misc");
+    const item2 = new vscode.TreeItem(node.tool.label, vscode.TreeItemCollapsibleState.None);
+    item2.description = favorite ? `\u2605 ${node.tool.description}` : node.tool.description;
+    item2.iconPath = new vscode.ThemeIcon(TOOL_ICONS[node.tool.id] ?? "symbol-misc");
     const tip = new vscode.MarkdownString(void 0, true);
     tip.appendMarkdown(`**${node.tool.label}**
 
@@ -18282,14 +21493,14 @@ ${node.tool.description}
     tip.appendMarkdown(
       favorite ? "\u2605 Favourite. Use *Toggle Favorite* to remove.\n\n" : "Click to open. Use the star to pin it."
     );
-    item.tooltip = tip;
-    item.accessibilityInformation = {
+    item2.tooltip = tip;
+    item2.accessibilityInformation = {
       label: `${node.tool.label}. ${node.tool.description}.${favorite ? " Favourite." : ""}`,
       role: "button"
     };
-    item.contextValue = favorite ? "devtool.tool.favorite" : "devtool.tool";
-    item.command = { command: "devtool.openTool", title: "Open Tool", arguments: [node.tool.id] };
-    return item;
+    item2.contextValue = favorite ? "devtool.tool.favorite" : "devtool.tool";
+    item2.command = { command: "devtool.openTool", title: "Open Tool", arguments: [node.tool.id] };
+    return item2;
   }
   getChildren(node) {
     if (!node) {
@@ -18357,14 +21568,14 @@ async function searchTools() {
   picker.onDidChangeValue((value) => {
     picker.items = toItems(value);
   });
-  return new Promise((resolve4) => {
+  return new Promise((resolve6) => {
     picker.onDidAccept(() => {
       const selected = picker.selectedItems[0];
-      resolve4(selected?.toolId);
+      resolve6(selected?.toolId);
       picker.hide();
     });
     picker.onDidHide(() => {
-      resolve4(void 0);
+      resolve6(void 0);
       picker.dispose();
     });
     picker.show();
@@ -18548,15 +21759,15 @@ async function readFileText(uri) {
     );
     return void 0;
   }
-  const text4 = await fs.readFile(uri.fsPath, "utf8");
-  if (text4.includes("\0")) {
+  const text5 = await fs.readFile(uri.fsPath, "utf8");
+  if (text5.includes("\0")) {
     void vscode7.window.showErrorMessage("This looks like a binary file. Dev Tool works on text files.");
     return void 0;
   }
-  return text4;
+  return text5;
 }
-async function show(title, text4, language = "plaintext") {
-  const doc = await vscode7.workspace.openTextDocument({ content: text4, language });
+async function show(title, text5, language = "plaintext") {
+  const doc = await vscode7.workspace.openTextDocument({ content: text5, language });
   await vscode7.window.showTextDocument(doc, { preview: true, viewColumn: vscode7.ViewColumn.Beside });
   void vscode7.window.showInformationMessage(`${title}: done.`);
 }
@@ -18567,36 +21778,36 @@ var fileActions = {
   sha256: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text4 = await readFileText(target2);
-    if (text4 === void 0) return;
+    const text5 = await readFileText(target2);
+    if (text5 === void 0) return;
     const { hashText: hashText2 } = await Promise.resolve().then(() => (init_hash(), hash_exports));
-    await show("SHA-256", `${hashText2(text4, "sha256")}  ${target2.fsPath}`);
+    await show("SHA-256", `${hashText2(text5, "sha256")}  ${target2.fsPath}`);
   },
   base64: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text4 = await readFileText(target2);
-    if (text4 === void 0) return;
+    const text5 = await readFileText(target2);
+    if (text5 === void 0) return;
     const { base64Encode: base64Encode2 } = await Promise.resolve().then(() => (init_base64(), base64_exports));
-    const r = base64Encode2(text4);
+    const r = base64Encode2(text5);
     if (r.ok) await show("Base64", r.text);
   },
   jsonValidate: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text4 = await readFileText(target2);
-    if (text4 === void 0) return;
+    const text5 = await readFileText(target2);
+    if (text5 === void 0) return;
     const { validateJson: validateJson2 } = await Promise.resolve().then(() => (init_format(), format_exports));
-    const r = validateJson2(text4);
+    const r = validateJson2(text5);
     void (r.ok ? vscode7.window.showInformationMessage("Valid JSON.") : vscode7.window.showErrorMessage(r.message));
   },
   jsonFormat: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text4 = await readFileText(target2);
-    if (text4 === void 0) return;
+    const text5 = await readFileText(target2);
+    if (text5 === void 0) return;
     const { formatJson: formatJson2 } = await Promise.resolve().then(() => (init_format(), format_exports));
-    const r = formatJson2(text4);
+    const r = formatJson2(text5);
     if (r.ok) await show("Format JSON", r.text, "json");
     else void vscode7.window.showErrorMessage(r.message);
   },
@@ -18604,10 +21815,10 @@ var fileActions = {
   stats: async (uri) => {
     const target2 = targetOf(uri);
     if (!target2) return;
-    const text4 = await readFileText(target2);
-    if (text4 === void 0) return;
+    const text5 = await readFileText(target2);
+    if (text5 === void 0) return;
     const { countStats: countStats3 } = await Promise.resolve().then(() => (init_textUtils(), textUtils_exports));
-    const s = countStats3(text4);
+    const s = countStats3(text5);
     await show(
       "File statistics",
       `File: ${target2.fsPath}
@@ -18639,110 +21850,391 @@ function registerFileActions(context) {
 }
 
 // src/ui/harness.ts
-var vscode15 = __toESM(require("vscode"));
+var vscode17 = __toESM(require("vscode"));
 var import_crypto9 = require("crypto");
-var import_fs3 = require("fs");
+var import_fs4 = require("fs");
 init_agents();
+init_events();
+init_store();
+init_session();
+init_history();
 
-// src/ai/events.ts
-var short = (s) => String(s ?? "").replace(/\s+/g, " ").slice(0, 140);
-function claudeStep(block) {
-  const input = block.input ?? {};
-  const file = input.file_path ?? input.notebook_path;
-  const actions = {
-    Read: "read",
-    Edit: "edit",
-    MultiEdit: "edit",
-    Write: "edit",
-    NotebookEdit: "edit",
-    Bash: "run",
-    Grep: "search",
-    Glob: "search",
-    WebSearch: "search"
-  };
-  const detail = file ?? input.command ?? input.pattern ?? input.query ?? "";
-  return {
-    kind: "step",
-    id: String(block.id),
-    action: actions[block.name] ?? "tool",
-    label: short(`${block.name} ${detail}`),
-    file
-  };
+// src/ui/pastSessions.ts
+var vscode10 = __toESM(require("vscode"));
+var os3 = __toESM(require("os"));
+var path6 = __toESM(require("path"));
+init_history();
+init_locate();
+init_agentConfig();
+var LIMIT2 = 200;
+var PastSessions = class {
+  store = new SessionStore();
+  /** The sessions the extension has listed. A page can only ask for one of these. */
+  listed = /* @__PURE__ */ new Set();
+  running = /* @__PURE__ */ new Map();
+  /** The Claude Code folder sessions are read from. */
+  folder() {
+    const env15 = vscode10.workspace.getConfiguration("devtool").get("ai.env", {});
+    return claudeConfigSetting() ?? resolveClaudeFolder(void 0, { ...process.env, ...env15 }, os3.homedir());
+  }
+  has(id) {
+    return typeof id === "string" && this.listed.has(id);
+  }
+  find(id) {
+    return findSession(this.folder(), id);
+  }
+  cancel(webview) {
+    this.running.get(webview)?.abort();
+    this.running.delete(webview);
+  }
+  /** Posts the sessions to one page as they are found. A newer request from that page replaces this one. */
+  async list(webview, request2) {
+    this.cancel(webview);
+    const abort = new AbortController();
+    this.running.set(webview, abort);
+    const { seq, query } = request2;
+    let rows = [];
+    let posted = Date.now();
+    let found = 0;
+    let looked = 0;
+    let total = 0;
+    let reset = true;
+    let note = "";
+    let all = request2.all;
+    let folder = "";
+    const post2 = (done2) => {
+      if (abort.signal.aborted) return;
+      void webview.postMessage({
+        type: "sessions",
+        seq,
+        rows,
+        reset,
+        done: done2,
+        all,
+        looked,
+        total,
+        folder,
+        note
+      });
+      rows = [];
+      reset = false;
+      posted = Date.now();
+    };
+    let workspace32 = [];
+    const run21 = () => this.store.list(folder, {
+      folders: all ? void 0 : workspace32,
+      query,
+      signal: abort.signal,
+      limit: LIMIT2,
+      onRow: (row) => {
+        found++;
+        this.listed.add(row.id);
+        rows.push({
+          id: row.id,
+          title: row.title,
+          modified: row.modified,
+          count: row.count,
+          project: row.cwd ? path6.basename(row.cwd) || row.cwd : "",
+          cwd: row.cwd ?? "",
+          snippet: row.snippet
+        });
+      },
+      onProgress: (n2, of) => {
+        looked = n2;
+        total = of;
+        if (Date.now() - posted > 150) post2(false);
+      }
+    });
+    try {
+      folder = this.folder();
+      const cwd = agentCwd(agentById("claude"));
+      workspace32 = [...(vscode10.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath), ...cwd ? [cwd] : []];
+      all ||= !workspace32.length;
+      post2(false);
+      let more = await run21();
+      if (!found && !all && !query.trim()) {
+        all = true;
+        note = "No sessions for this folder, so all projects are shown.";
+        more = await run21();
+      }
+      if (more) note = `The newest ${LIMIT2} are shown. Search to narrow the list.`;
+      post2(true);
+    } catch (err) {
+      note = `The sessions could not be read: ${err instanceof Error ? err.message : err}`;
+      post2(true);
+    } finally {
+      if (this.running.get(webview) === abort) this.running.delete(webview);
+    }
+  }
+  /** Asks for the Claude Code folder and saves it. */
+  async chooseFolder() {
+    const picked = await vscode10.window.showOpenDialog({
+      canSelectFolders: true,
+      canSelectFiles: false,
+      canSelectMany: false,
+      defaultUri: vscode10.Uri.file(os3.homedir()),
+      title: "Choose the .claude folder",
+      openLabel: "Use this folder"
+    });
+    if (!picked?.length) return false;
+    const chosen = expandPath(picked[0].fsPath, { env: process.env, home: os3.homedir() });
+    const folder = resolveClaudeFolder(chosen, {}, os3.homedir());
+    await vscode10.workspace.getConfiguration("devtool").update("claude.folder", folder, vscode10.ConfigurationTarget.Global);
+    return true;
+  }
+};
+
+// src/ui/panelTerminal.ts
+var os4 = __toESM(require("os"));
+var path7 = __toESM(require("path"));
+init_runCli();
+function loadPty(appRoot, load = require) {
+  if (!appRoot) return void 0;
+  for (const folder of ["node_modules.asar", "node_modules", "node_modules.asar.unpacked"]) {
+    try {
+      const library = load(path7.join(appRoot, folder, "node-pty"));
+      if (typeof library?.spawn === "function") return library;
+    } catch {
+    }
+  }
+  return void 0;
 }
-function fromClaude(e) {
-  const content = Array.isArray(e.message?.content) ? e.message.content : [];
-  if (e.type === "assistant") {
-    return content.flatMap((b) => {
-      if (b.type === "text") return [{ kind: "text", text: `${b.text}
-` }];
-      return b.type === "tool_use" ? [claudeStep(b)] : [];
+var KEPT = 2e5;
+var size = (n2, fallback) => typeof n2 === "number" && Number.isFinite(n2) ? Math.min(1e3, Math.max(2, Math.floor(n2))) : fallback;
+var PanelTerminal = class {
+  constructor(library, events) {
+    this.library = library;
+    this.events = events;
+  }
+  library;
+  events;
+  proc;
+  live;
+  options;
+  gone = Promise.resolve();
+  cols = 80;
+  rows = 24;
+  kept = "";
+  get saved() {
+    return this.live;
+  }
+  /** What is on screen, for a page that has just opened. */
+  get screen() {
+    return this.kept;
+  }
+  update(patch) {
+    if (this.live) this.live = { ...this.live, ...patch };
+  }
+  // It lives and dies with the extension, so it is never left running out of reach.
+  async find() {
+    return this.live ? "open" : "none";
+  }
+  async start(options, command, live) {
+    await this.close();
+    this.options = options;
+    this.live = { ...live, name: options.name };
+    this.run(command);
+  }
+  restart(command) {
+    if (!this.live) return;
+    this.update({ exited: false });
+    this.run(command);
+  }
+  /** `typed` is put on the input line and not submitted. */
+  show(typed) {
+    if (typed) this.input(typed.replace(/\s+/g, " "));
+  }
+  input(data) {
+    if (typeof data === "string" && !this.live?.exited) this.proc?.write(data);
+  }
+  resize(cols, rows) {
+    this.cols = size(cols, this.cols);
+    this.rows = size(rows, this.rows);
+    try {
+      this.proc?.resize(this.cols, this.rows);
+    } catch {
+    }
+  }
+  write(data, reset = false) {
+    this.kept = ((reset ? "" : this.kept) + data).slice(-KEPT);
+    this.events.output(data, reset);
+  }
+  run(command) {
+    const env15 = {};
+    for (const [key, value] of Object.entries({ ...process.env, ...this.options?.env, TERM: "xterm-256color" })) {
+      if (typeof value === "string" && key !== "ELECTRON_RUN_AS_NODE") env15[key] = value;
+    }
+    const cwd = typeof this.options?.cwd === "string" ? this.options.cwd : os4.homedir();
+    const windows = process.platform === "win32";
+    this.write("", true);
+    let proc;
+    try {
+      proc = this.library.spawn(
+        windows ? process.env.ComSpec || "cmd.exe" : "/bin/sh",
+        windows ? `/d /s /c "${command}"` : ["-c", command],
+        { name: "xterm-256color", cols: this.cols, rows: this.rows, cwd, env: env15 }
+      );
+    } catch (e) {
+      this.update({ exited: true });
+      this.write(`Could not start the terminal: ${e instanceof Error ? e.message : String(e)}\r
+`);
+      return;
+    }
+    this.proc = proc;
+    this.update({ pid: proc.pid });
+    let ended = () => void 0;
+    this.gone = new Promise((r) => ended = r);
+    proc.onData((data) => {
+      if (this.proc === proc) this.write(data);
+    });
+    proc.onExit(({ exitCode }) => {
+      ended();
+      if (this.proc !== proc) return;
+      this.proc = void 0;
+      const was = this.live;
+      if (!was) return;
+      if (exitCode === 0) {
+        this.live = void 0;
+        this.events.closed(was);
+        return;
+      }
+      this.update({ exited: true });
+      this.write(`\r
+[Exited with code ${exitCode}. Press Chat to go back, or Terminal to start again.]\r
+`);
     });
   }
-  if (e.type === "user") {
-    return content.filter((b) => b.type === "tool_result").map((b) => ({ kind: "stepDone", id: String(b.tool_use_id), ok: !b.is_error }));
-  }
-  if (e.type === "result" && e.is_error) return [{ kind: "error", message: short(e.result ?? e.subtype) }];
-  return [];
-}
-function fromCodex(e) {
-  if (e.type === "error" || e.type === "turn.failed") {
-    return [{ kind: "error", message: short(e.message ?? e.error?.message ?? "Codex reported an error.") }];
-  }
-  const item = e.item;
-  if (!item || !String(e.type).startsWith("item.")) return [];
-  const done2 = e.type === "item.completed";
-  if (item.type === "agent_message") return done2 ? [{ kind: "text", text: `${item.text ?? ""}
-` }] : [];
-  const ok2 = item.status !== "failed" && !item.exit_code;
-  const id = String(item.id);
-  const steps = [];
-  if (item.type === "command_execution") {
-    steps.push({ kind: "step", id, action: "run", label: short(item.command) });
-  } else if (item.type === "file_change") {
-    for (const [i, c] of (item.changes ?? []).entries()) {
-      steps.push({ kind: "step", id: `${id}-${i}`, action: "edit", label: short(`${c.kind} ${c.path}`), file: c.path });
-      if (done2) steps.push({ kind: "stepDone", id: `${id}-${i}`, ok: ok2 });
-    }
-    return steps;
-  } else if (item.type === "mcp_tool_call") {
-    steps.push({ kind: "step", id, action: "tool", label: short(`${item.server} ${item.tool}`) });
-  } else if (item.type === "web_search") {
-    steps.push({ kind: "step", id, action: "search", label: short(item.query) });
-  } else {
-    return [];
-  }
-  if (done2) steps.push({ kind: "stepDone", id, ok: ok2 });
-  return steps;
-}
-function createParser(cli) {
-  if (cli === "copilot" || cli === "text") {
-    return { push: (text4) => [{ kind: "text", text: text4 }], end: () => [] };
-  }
-  const parse = (line) => {
-    if (!line.trim()) return [];
+  end(wait) {
+    const proc = this.proc;
+    this.proc = void 0;
+    if (!proc) return void 0;
+    killTree({ pid: proc.pid, kill: () => false }, wait);
     try {
-      const event = JSON.parse(line);
-      return cli === "claude" ? fromClaude(event) : fromCodex(event);
+      proc.kill();
     } catch {
-      return [{ kind: "text", text: `${line}
-` }];
     }
-  };
-  let pending2 = "";
-  return {
-    push(chunk) {
-      pending2 += chunk;
-      const lines3 = pending2.split("\n");
-      pending2 = lines3.pop() ?? "";
-      return lines3.flatMap(parse);
-    },
-    end() {
-      const rest = pending2;
-      pending2 = "";
-      return parse(rest);
-    }
-  };
+    return proc;
+  }
+  /** Ends the program and everything it started, and settles once it has gone. */
+  async close() {
+    this.live = void 0;
+    if (!this.end(false)) return;
+    let timer;
+    await Promise.race([this.gone, new Promise((r) => timer = setTimeout(r, 5e3))]);
+    clearTimeout(timer);
+  }
+  dispose() {
+    this.live = void 0;
+    this.end(true);
+  }
+};
+
+// src/ui/sessionTerminal.ts
+var vscode11 = __toESM(require("vscode"));
+init_runCli();
+var KEY = "devtool.ai.claudeTerminal";
+var alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+};
+function typeCommand(terminal, command) {
+  const call = /pwsh|powershell/i.test(vscode11.env.shell) && command.startsWith('"') ? `& ${command}` : command;
+  terminal.sendText(call);
 }
+var SessionTerminal = class {
+  constructor(state4, onClosed) {
+    this.state = state4;
+    this.watchers = [
+      vscode11.window.onDidCloseTerminal(async (closed) => {
+        if (!await this.isOurs(closed)) return;
+        const was = this.saved;
+        this.forget();
+        if (was) onClosed(was);
+      }),
+      // Needs shell integration. Without it the CLI leaving is not noticed.
+      vscode11.window.onDidEndTerminalShellExecution(async (e) => {
+        const line = e.execution.commandLine.value;
+        if (this.saved && line.includes(this.saved.id) && await this.isOurs(e.terminal))
+          this.update({ exited: true });
+      })
+    ];
+  }
+  state;
+  terminal;
+  watchers;
+  get saved() {
+    return this.state.get(KEY);
+  }
+  update(patch) {
+    const saved = this.saved;
+    if (saved) void this.state.update(KEY, { ...saved, ...patch });
+  }
+  forget() {
+    this.terminal = void 0;
+    void this.state.update(KEY, void 0);
+  }
+  async isOurs(terminal) {
+    if (terminal === this.terminal) return true;
+    const saved = this.saved;
+    return !!saved?.pid && terminal.name === saved.name && await terminal.processId === saved.pid;
+  }
+  /**
+   * "open": the terminal is there. "detached": its process still runs but VS Code has not handed the terminal back
+   * after a reload. "none": there is no such terminal.
+   */
+  async find() {
+    if (this.terminal && this.terminal.exitStatus === void 0) return "open";
+    const saved = this.saved;
+    if (!saved) return "none";
+    for (const terminal of vscode11.window.terminals) {
+      if (terminal.exitStatus === void 0 && await this.isOurs(terminal)) {
+        this.terminal = terminal;
+        return "open";
+      }
+    }
+    if (saved.pid && alive(saved.pid)) return "detached";
+    this.forget();
+    return "none";
+  }
+  async start(options, command, live) {
+    const terminal = vscode11.window.createTerminal(options);
+    this.terminal = terminal;
+    await this.state.update(KEY, { ...live, name: options.name });
+    terminal.show();
+    typeCommand(terminal, command);
+    this.update({ pid: await terminal.processId });
+  }
+  /** Shows the terminal. `typed` is put on its input line and not submitted. */
+  show(typed) {
+    this.terminal?.show();
+    if (typed) this.terminal?.sendText(typed.replace(/\s+/g, " "), false);
+  }
+  /** Starts the CLI again in the same shell. */
+  restart(command) {
+    if (!this.terminal) return;
+    this.update({ exited: false });
+    this.terminal.show();
+    typeCommand(this.terminal, command);
+  }
+  /** Ends the shell and everything in it, and settles once it has gone. */
+  async close() {
+    const terminal = this.terminal;
+    this.forget();
+    if (!terminal) return;
+    const pid = await terminal.processId;
+    if (pid && alive(pid)) killTree({ pid, kill: () => false }, true);
+    terminal.dispose();
+    for (let i = 0; i < 100 && pid && alive(pid); i++) await new Promise((r) => setTimeout(r, 50));
+  }
+  // The terminal is left running: it outlives a reload.
+  dispose() {
+    for (const watcher of this.watchers) watcher.dispose();
+  }
+};
 
 // src/ui/harness.ts
 init_limits();
@@ -18754,7 +22246,7 @@ var MAX_SUMMARY = 140;
 var LONG_LIST = 5;
 var object = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : void 0;
 var string = (v) => typeof v === "string" ? v : "";
-var oneLine = (text4) => text4.replace(/\s+/g, " ").trim().slice(0, MAX_SUMMARY);
+var oneLine2 = (text5) => text5.replace(/\s+/g, " ").trim().slice(0, MAX_SUMMARY);
 var pretty2 = (v) => JSON.stringify(v, void 0, 2);
 function describeContent(content) {
   if (typeof content === "string") return { summary: content, error: false };
@@ -18773,10 +22265,10 @@ function describe2(event) {
   const type = string(event.type) || "json";
   const subtype = string(event.subtype);
   const kind = subtype && type === "system" ? subtype : type;
-  const item = object(event.item);
+  const item2 = object(event.item);
   const nested = object(event.error);
-  const message = string(event.message) || string(nested?.message) || string(event.error) || string(item?.message);
-  const error = event.is_error === true || !!event.error || /error|failed|api_retry/.test(`${type} ${subtype} ${string(item?.type)}`) || typeof event.exit_code === "number" && event.exit_code !== 0;
+  const message = string(event.message) || string(nested?.message) || string(event.error) || string(item2?.message);
+  const error = event.is_error === true || !!event.error || /error|failed|api_retry/.test(`${type} ${subtype} ${string(item2?.type)}`) || typeof event.exit_code === "number" && event.exit_code !== 0;
   if (type === "system" && subtype === "init") {
     const counts = [];
     const body = {};
@@ -18801,11 +22293,11 @@ function describe2(event) {
     const said = describeContent(inner.content);
     return { kind, summary: said.summary, error: error || said.error };
   }
-  const summary = message || string(event.result) || string(item?.text) || string(item?.command) || string(item?.type) || string(object(event.delta)?.text) || string(object(event.event)?.type) || subtype;
+  const summary = message || string(event.result) || string(item2?.text) || string(item2?.command) || string(item2?.type) || string(object(event.delta)?.text) || string(object(event.event)?.type) || subtype;
   return { kind, summary, error };
 }
-function entry(part, text4, time) {
-  const json = text4.replace(/^data:\s*/, "");
+function entry(part, text5, time) {
+  const json = text5.replace(/^data:\s*/, "");
   let event;
   if (json.startsWith("{")) {
     try {
@@ -18823,15 +22315,15 @@ function entry(part, text4, time) {
       time,
       part,
       kind: found.kind,
-      summary: oneLine(redact(found.summary)),
+      summary: oneLine2(redact(found.summary)),
       body: body2,
       ...body2 !== full ? { full } : {},
       error: found.error || part === "stderr"
     };
   }
-  const body = cap2(redact(text4));
-  const failedExit = part === "exit" && !/^(exit code 0|HTTP 2\d\d)$/.test(text4);
-  return { time, part, kind: part, summary: oneLine(body), body, error: part === "stderr" || failedExit };
+  const body = cap2(redact(text5));
+  const failedExit = part === "exit" && !/^(exit code 0|HTTP 2\d\d)$/.test(text5);
+  return { time, part, kind: part, summary: oneLine2(body), body, error: part === "stderr" || failedExit };
 }
 var Traffic = class {
   constructor(clock = () => (/* @__PURE__ */ new Date()).toTimeString().slice(0, 8)) {
@@ -18839,19 +22331,20 @@ var Traffic = class {
   }
   clock;
   pending = {};
-  push(part, text4) {
+  push(part, text5, repeatInit = false) {
     if (part !== "stdout" && part !== "stderr") {
       const before = part === "exit" ? this.flush() : [];
-      return [...before, entry(part, text4, this.clock())];
+      return [...before, entry(part, text5, this.clock())];
     }
-    const lines3 = ((this.pending[part] ?? "") + text4).split("\n");
+    const lines3 = ((this.pending[part] ?? "") + text5).split("\n");
     let rest = lines3.pop() ?? "";
     if (rest.length > MAX_BODY) {
       lines3.push(rest);
       rest = "";
     }
     this.pending[part] = rest;
-    return lines3.filter((l) => l.trim()).map((l) => entry(part, l.replace(/\r$/, ""), this.clock()));
+    const entries = lines3.filter((l) => l.trim()).map((l) => entry(part, l.replace(/\r$/, ""), this.clock()));
+    return repeatInit ? entries.map((e) => e.kind === "init" ? { ...e, kind: "turn" } : e) : entries;
   }
   flush() {
     return ["stdout", "stderr"].flatMap((part) => {
@@ -18863,7 +22356,7 @@ var Traffic = class {
 };
 
 // src/ui/harness.ts
-var path5 = __toESM(require("path"));
+var path10 = __toESM(require("path"));
 
 // src/ai/prompt.ts
 init_limits();
@@ -18912,7 +22405,7 @@ ${errors.slice(-600)}` : "";
 
 // src/terminal/monitor.ts
 init_limits();
-var vscode8 = __toESM(require("vscode"));
+var vscode12 = __toESM(require("vscode"));
 
 // src/terminal/detect.ts
 var ANSI = /\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]/g;
@@ -18923,9 +22416,9 @@ var CLEAN = /\b(0|no)\s+(errors?|warnings?|failures?|failed)\b/gi;
 var ERROR = /\b(error|errors|fatal|panic|exception|traceback|failed|failure|segmentation fault)\b|\bERR!|\w+(Error|Exception)\b|command not found|permission denied|\bTS\d{4}\b/i;
 var WARNING = /\b(warn|warning|warnings|deprecated|deprecation)\b|\w+Warning\b/i;
 function classify(line) {
-  const text4 = line.replace(CLEAN, "");
-  if (ERROR.test(text4)) return "error";
-  return WARNING.test(text4) ? "warning" : void 0;
+  const text5 = line.replace(CLEAN, "");
+  if (ERROR.test(text5)) return "error";
+  return WARNING.test(text5) ? "warning" : void 0;
 }
 function findIssues(output2, limit2 = 50) {
   const found = [];
@@ -18951,17 +22444,17 @@ var hasIssues = (r) => failed(r) || r.findings.length > 0;
 var TerminalMonitor = class {
   sessions = /* @__PURE__ */ new Map();
   live = /* @__PURE__ */ new Map();
-  changed = new vscode8.EventEmitter();
+  changed = new vscode12.EventEmitter();
   onDidChangeTreeData = this.changed.event;
-  log = vscode8.window.createOutputChannel("Dev Tool Terminal", { log: true });
-  status = vscode8.window.createStatusBarItem(vscode8.StatusBarAlignment.Left, 50);
+  log = vscode12.window.createOutputChannel("Dev Tool Terminal", { log: true });
+  status = vscode12.window.createStatusBarItem(vscode12.StatusBarAlignment.Left, 50);
   subscriptions;
   nextId = 1;
   constructor() {
     this.status.command = "devtool.terminal.fix";
     this.subscriptions = [
-      vscode8.window.onDidStartTerminalShellExecution((e) => void this.watch(e)),
-      vscode8.window.onDidEndTerminalShellExecution((e) => {
+      vscode12.window.onDidStartTerminalShellExecution((e) => void this.watch(e)),
+      vscode12.window.onDidEndTerminalShellExecution((e) => {
         const run21 = this.live.get(e.execution);
         if (!run21) return;
         this.live.delete(e.execution);
@@ -18969,19 +22462,19 @@ var TerminalMonitor = class {
         run21.running = false;
         this.finish(run21);
       }),
-      vscode8.window.onDidOpenTerminal((terminal) => {
+      vscode12.window.onDidOpenTerminal((terminal) => {
         if (isAgent(terminal)) return;
         this.sessionFor(terminal);
         this.changed.fire();
       }),
       // A closed terminal is no longer active, so its section goes with it.
-      vscode8.window.onDidCloseTerminal((terminal) => {
+      vscode12.window.onDidCloseTerminal((terminal) => {
         if (!this.sessions.delete(terminal)) return;
         this.changed.fire();
         this.showStatus();
       })
     ];
-    for (const terminal of vscode8.window.terminals) if (!isAgent(terminal)) this.sessionFor(terminal);
+    for (const terminal of vscode12.window.terminals) if (!isAgent(terminal)) this.sessionFor(terminal);
   }
   sessionFor(terminal) {
     let session = this.sessions.get(terminal);
@@ -18993,7 +22486,7 @@ var TerminalMonitor = class {
     return session;
   }
   async watch(e) {
-    if (!vscode8.workspace.getConfiguration("devtool").get("terminal.watch", true)) return;
+    if (!vscode12.workspace.getConfiguration("devtool").get("terminal.watch", true)) return;
     if (isAgent(e.terminal)) return;
     const session = this.sessionFor(e.terminal);
     const run21 = {
@@ -19090,51 +22583,51 @@ var TerminalMonitor = class {
   }
   // Terminals that share a name are told apart by a number, as VS Code lists them.
   label(session) {
-    const same = this.all().filter((s) => s.name === session.name);
-    return same.length > 1 ? `${session.name} (${same.indexOf(session) + 1})` : session.name;
+    const same2 = this.all().filter((s) => s.name === session.name);
+    return same2.length > 1 ? `${session.name} (${same2.indexOf(session) + 1})` : session.name;
   }
   getTreeItem(node) {
     if (isIssue(node)) {
       const { finding, run: run21, session } = node;
-      const item2 = new vscode8.TreeItem(finding.line);
-      item2.id = `issue:${run21.id}:${finding.line}`;
-      item2.iconPath = new vscode8.ThemeIcon(
+      const item3 = new vscode12.TreeItem(finding.line);
+      item3.id = `issue:${run21.id}:${finding.line}`;
+      item3.iconPath = new vscode12.ThemeIcon(
         finding.severity,
-        new vscode8.ThemeColor(finding.severity === "error" ? "errorForeground" : "editorWarning.foreground")
+        new vscode12.ThemeColor(finding.severity === "error" ? "errorForeground" : "editorWarning.foreground")
       );
-      item2.tooltip = `${finding.line}
+      item3.tooltip = `${finding.line}
 
 Click to see what it means and how to fix it.`;
-      item2.contextValue = "devtool.issue";
-      item2.command = { command: "devtool.terminal.analyse", title: "Analyse", arguments: [{ session, run: run21, finding }] };
-      return item2;
+      item3.contextValue = "devtool.issue";
+      item3.command = { command: "devtool.terminal.analyse", title: "Analyse", arguments: [{ session, run: run21, finding }] };
+      return item3;
     }
     if (isSession(node)) {
       const { errors, warnings } = this.counts(node);
-      const item2 = new vscode8.TreeItem(
+      const item3 = new vscode12.TreeItem(
         this.label(node),
-        errors + warnings || node.runs.some(hasIssues) ? vscode8.TreeItemCollapsibleState.Expanded : vscode8.TreeItemCollapsibleState.None
+        errors + warnings || node.runs.some(hasIssues) ? vscode12.TreeItemCollapsibleState.Expanded : vscode12.TreeItemCollapsibleState.None
       );
-      item2.id = `session:${node.id}`;
-      item2.description = errors + warnings ? [errors && `${errors} errors`, warnings && `${warnings} warnings`].filter(Boolean).join(", ") : "no issues";
-      item2.iconPath = new vscode8.ThemeIcon(
+      item3.id = `session:${node.id}`;
+      item3.description = errors + warnings ? [errors && `${errors} errors`, warnings && `${warnings} warnings`].filter(Boolean).join(", ") : "no issues";
+      item3.iconPath = new vscode12.ThemeIcon(
         "terminal",
-        errors ? new vscode8.ThemeColor("errorForeground") : warnings ? new vscode8.ThemeColor("editorWarning.foreground") : void 0
+        errors ? new vscode12.ThemeColor("errorForeground") : warnings ? new vscode12.ThemeColor("editorWarning.foreground") : void 0
       );
-      item2.contextValue = "devtool.terminalSession";
-      return item2;
+      item3.contextValue = "devtool.terminalSession";
+      return item3;
     }
-    const item = new vscode8.TreeItem(
+    const item2 = new vscode12.TreeItem(
       node.command || "(command)",
-      node.findings.length ? vscode8.TreeItemCollapsibleState.Expanded : vscode8.TreeItemCollapsibleState.None
+      node.findings.length ? vscode12.TreeItemCollapsibleState.Expanded : vscode12.TreeItemCollapsibleState.None
     );
-    item.id = `run:${node.id}`;
-    item.description = `${node.running ? "running" : node.exitCode === void 0 ? "" : `exit ${node.exitCode}`}`;
-    item.iconPath = new vscode8.ThemeIcon(
+    item2.id = `run:${node.id}`;
+    item2.description = `${node.running ? "running" : node.exitCode === void 0 ? "" : `exit ${node.exitCode}`}`;
+    item2.iconPath = new vscode12.ThemeIcon(
       node.running ? "sync" : failed(node) ? "error" : node.findings.length ? "warning" : "pass"
     );
-    item.contextValue = "devtool.run";
-    return item;
+    item2.contextValue = "devtool.run";
+    return item2;
   }
   getChildren(node) {
     if (!node) return this.all();
@@ -19202,7 +22695,7 @@ var TS_HINTS = {
 TS_HINTS.TS2552 = TS_HINTS.TS2304;
 TS_HINTS.TS2322 = TS_HINTS.TS2345;
 TS_HINTS.TS7031 = TS_HINTS.TS7006;
-var RULES3 = [
+var RULES4 = [
   {
     match: /\berror (TS\d{4})\b/i,
     category: "TypeScript compiler",
@@ -19362,21 +22855,21 @@ var RULES3 = [
     category: "JavaScript",
     code: (m) => m[1],
     causes: (m) => {
-      const text4 = m[2];
-      if (/Cannot read propert|undefined|null/.test(text4)) {
+      const text5 = m[2];
+      if (/Cannot read propert|undefined|null/.test(text5)) {
         return [
           "A value is undefined or null where an object was expected",
           "Data has not loaded yet or has another shape",
           "A function returned nothing"
         ];
       }
-      if (/is not a function/.test(text4))
+      if (/is not a function/.test(text5))
         return [
           "The name holds something other than a function",
           "A wrong import: default versus named",
           "A method that does not exist on this type"
         ];
-      if (/is not defined/.test(text4))
+      if (/is not defined/.test(text5))
         return [
           "A missing import or declaration",
           "A typo in the name",
@@ -19508,22 +23001,22 @@ function gatherFrames(lines3, at) {
 var looksLikeFile = (file) => /\.[A-Za-z][A-Za-z0-9]{0,5}$/.test(file) || /[\\/]/.test(file);
 var LOC_PAREN = /^(?:\[[^\]]*\]\s*)?(.+?)\((\d+),(\d+)\):\s*/;
 var LOC_COLON = /^(?:\[[^\]]*\]\s*)?((?:[A-Za-z]:)?[^\s:()'"]+?):(\d+)(?::(\d+))?(?:[:\s-]+)(?=\S)/;
-function splitLocation(text4) {
-  const paren = LOC_PAREN.exec(text4);
+function splitLocation(text5) {
+  const paren = LOC_PAREN.exec(text5);
   if (paren && looksLikeFile(paren[1])) {
     return {
       location: { file: paren[1], line: Number(paren[2]), col: Number(paren[3]) },
-      rest: text4.slice(paren[0].length)
+      rest: text5.slice(paren[0].length)
     };
   }
-  const colon = LOC_COLON.exec(text4);
+  const colon = LOC_COLON.exec(text5);
   if (colon && looksLikeFile(colon[1])) {
     return {
       location: { file: colon[1], line: Number(colon[2]), col: colon[3] ? Number(colon[3]) : void 0 },
-      rest: text4.slice(colon[0].length)
+      rest: text5.slice(colon[0].length)
     };
   }
-  return { rest: text4 };
+  return { rest: text5 };
 }
 function nearbyLocation(lines3, at) {
   const arrow = /^\s*--> (.+?):(\d+):(\d+)/.exec(lines3[at + 1] ?? "");
@@ -19539,8 +23032,8 @@ function nearbyLocation(lines3, at) {
   return void 0;
 }
 var PREFIX = /^(?:(?:fatal error|error|warning|fatal)(?:\[[A-Z]\d+\]|\s+[A-Z]{1,3}\d{3,5})?:?\s*)/i;
-function shorten(text4, max) {
-  return text4.length > max ? `${text4.slice(0, max - 1)}\u2026` : text4;
+function shorten(text5, max) {
+  return text5.length > max ? `${text5.slice(0, max - 1)}\u2026` : text5;
 }
 function ticksOf(lines3) {
   const bins = Math.max(1, Math.min(80, lines3.length));
@@ -19564,25 +23057,25 @@ function analyse(output2, finding) {
   }
   const line = (lines3[at] ?? finding.line).trim().slice(0, 500);
   const { location: inline, rest } = splitLocation(line);
-  const rule2 = RULES3.find((r) => r.match.test(line));
-  const match = rule2 ? new RegExp(rule2.match.source, rule2.match.flags.replace("g", "")).exec(line) : void 0;
+  const rule2 = RULES4.find((r) => r.match.test(line));
+  const match2 = rule2 ? new RegExp(rule2.match.source, rule2.match.flags.replace("g", "")).exec(line) : void 0;
   const message = shorten(rest.replace(PREFIX, "").trim() || line, 300);
   const frames = gatherFrames(lines3, at);
   const lastOwn = [...frames].reverse().find((f) => f.kind === "app" && f.file && f.line !== void 0);
   const location = inline ?? nearbyLocation(lines3, at) ?? (lastOwn ? { file: lastOwn.file, line: lastOwn.line, col: lastOwn.col } : void 0);
   const from = Math.max(0, at - 5);
   const to = Math.min(lines3.length, at + 9);
-  const context = lines3.slice(from, to).map((text4, i) => ({
-    text: shorten(text4.replace(/\s+$/, ""), 200),
-    severity: text4.trim() ? classify(text4.trim()) : void 0,
+  const context = lines3.slice(from, to).map((text5, i) => ({
+    text: shorten(text5.replace(/\s+$/, ""), 200),
+    severity: text5.trim() ? classify(text5.trim()) : void 0,
     focus: from + i === at
   }));
-  const pick2 = (value, fallback) => typeof value === "function" ? match ? value(match) : fallback : value ?? fallback;
+  const pick2 = (value, fallback) => typeof value === "function" ? match2 ? value(match2) : fallback : value ?? fallback;
   return {
     severity: finding.severity,
-    title: shorten(rule2?.title && match ? rule2.title(match) : message, 140),
+    title: shorten(rule2?.title && match2 ? rule2.title(match2) : message, 140),
     category: rule2?.category ?? "Terminal output",
-    code: rule2?.code && match ? rule2.code(match) : void 0,
+    code: rule2?.code && match2 ? rule2.code(match2) : void 0,
     message,
     location,
     frames,
@@ -19595,98 +23088,11 @@ function analyse(output2, finding) {
 }
 
 // src/ui/connections.ts
-var vscode10 = __toESM(require("vscode"));
+var vscode13 = __toESM(require("vscode"));
 var import_crypto5 = require("crypto");
-init_validate();
+init_validate2();
 init_agents();
-
-// src/ai/locate.ts
-var path = __toESM(require("path"));
-function expandPath(value, e, workspace29) {
-  let out = value.trim();
-  if (out === "~" || out.startsWith("~/") || out.startsWith("~\\")) out = e.home + out.slice(1);
-  out = out.replace(/\$\{workspaceFolder\}/g, workspace29 ?? "");
-  return out.replace(/\$\{env:([A-Za-z0-9_]+)\}/g, (_, name) => e.env[name] ?? "");
-}
-function names(program, e) {
-  if (e.platform !== "win32") return [program];
-  if (/\.[A-Za-z0-9]{1,4}$/.test(program)) return [program];
-  const extensions2 = (e.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
-  return extensions2.map((x) => program + x.toLowerCase());
-}
-function pathDirs(e) {
-  const raw = e.env.PATH ?? e.env.Path ?? "";
-  return raw.split(e.platform === "win32" ? ";" : ":").map((d) => d.trim().replace(/^"|"$/g, "")).filter(Boolean);
-}
-function knownDirs(e) {
-  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
-  const home = (...p) => join4(e.home, ...p);
-  const shared = [
-    home(".local", "bin"),
-    home(".claude", "local"),
-    home(".npm-global", "bin"),
-    home(".volta", "bin"),
-    home(".bun", "bin"),
-    home(".cargo", "bin"),
-    home("bin")
-  ];
-  if (e.platform === "darwin") {
-    return [
-      ...shared,
-      "/opt/homebrew/bin",
-      "/usr/local/bin",
-      "/opt/homebrew/opt/libpq/bin",
-      "/opt/homebrew/opt/mysql-client/bin"
-    ];
-  }
-  if (e.platform === "win32") {
-    const system = e.env.SystemRoot ?? "C:\\Windows";
-    const programs = [
-      e.env.ProgramFiles ?? "C:\\Program Files",
-      e.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)"
-    ];
-    return [
-      e.env.APPDATA ? join4(e.env.APPDATA, "npm") : home("AppData", "Roaming", "npm"),
-      e.env.LOCALAPPDATA ? join4(e.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links") : "",
-      ...shared,
-      join4(system, "System32", "OpenSSH"),
-      ...programs.flatMap((p) => [
-        join4(p, "Git", "usr", "bin"),
-        join4(p, "Git", "bin"),
-        join4(p, "PuTTY"),
-        ...["17", "16", "15", "14", "13"].map((v) => join4(p, "PostgreSQL", v, "bin")),
-        join4(p, "MySQL", "MySQL Server 8.4", "bin"),
-        join4(p, "MySQL", "MySQL Server 8.0", "bin"),
-        join4(p, "MySQL", "MySQL Shell 8.0", "bin"),
-        join4(p, "sqlite"),
-        join4(p, "sqlite-tools")
-      ])
-    ].filter(Boolean);
-  }
-  return [...shared, "/usr/local/bin", "/usr/bin", "/snap/bin", "/home/linuxbrew/.linuxbrew/bin"];
-}
-var hasSeparator = (p) => p.includes("/") || p.includes("\\");
-function locate(program, e, configured = "", workspace29) {
-  const wanted = configured.trim() ? expandPath(configured, e, workspace29) : "";
-  if (wanted && hasSeparator(wanted)) {
-    return e.exists(wanted) ? { path: wanted, source: "setting" } : void 0;
-  }
-  const name = wanted || program;
-  const join4 = e.platform === "win32" ? path.win32.join : path.posix.join;
-  const search = (dirs, source2) => {
-    for (const dir of dirs) {
-      for (const candidate of names(name, e)) {
-        const full = join4(dir, candidate);
-        if (e.exists(full)) return { path: full, source: source2 };
-      }
-    }
-    return void 0;
-  };
-  return search(pathDirs(e), "path") ?? search(knownDirs(e), "known");
-}
-function commandFor(program, found, configured = "") {
-  return found.source === "path" && !configured.trim() ? program : found.path;
-}
+init_locate();
 
 // src/ui/connectionsHtml.ts
 var SCRIPT = String.raw`
@@ -19930,17 +23336,17 @@ function buildConnectionsHtml(nonce2) {
 }
 
 // src/ui/connectionsForm.ts
-init_validate();
+init_validate2();
 var SERVICES = ["github", "gitlab", "jira"];
-var text3 = (f, key) => String(f[key] ?? "").trim();
+var text4 = (f, key) => String(f[key] ?? "").trim();
 function checkName2(f, taken, original, errors) {
-  const name = text3(f, "name");
+  const name = text4(f, "name");
   if (!name) errors.name = "Enter a name.";
   else if (name !== original && taken.includes(name)) errors.name = "A connection with this name already exists.";
   return name;
 }
 function checkPort(f, errors) {
-  const raw = text3(f, "port");
+  const raw = text4(f, "port");
   if (!raw) return void 0;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) errors.port = "Port must be a number from 1 to 65535.";
@@ -19959,10 +23365,10 @@ function sshFromForm(f, taken, original, safePath) {
   const errors = {};
   const c = {
     name: checkName2(f, taken, original, errors),
-    host: text3(f, "host"),
-    user: text3(f, "user") || void 0,
+    host: text4(f, "host"),
+    user: text4(f, "user") || void 0,
     port: checkPort(f, errors),
-    identityFile: text3(f, "identityFile") || void 0
+    identityFile: text4(f, "identityFile") || void 0
   };
   if (!c.host) errors.host = "Enter a host name or an alias from ~/.ssh/config.";
   else if (fails(() => sshArgs({ name: "x", host: c.host }))) errors.host = "Use letters, digits, dots and dashes.";
@@ -19974,14 +23380,14 @@ function sshFromForm(f, taken, original, safePath) {
 }
 function dbFromForm(f, taken, original) {
   const errors = {};
-  const kind = text3(f, "kind");
+  const kind = text4(f, "kind");
   if (!["postgres", "mysql", "sqlite"].includes(kind)) errors.kind = "Choose a database type.";
-  const c = { kind, name: checkName2(f, taken, original, errors), database: text3(f, "database") };
+  const c = { kind, name: checkName2(f, taken, original, errors), database: text4(f, "database") };
   if (!c.database) errors.database = kind === "sqlite" ? "Enter the database file path." : "Enter the database name.";
   if (kind !== "sqlite") {
-    c.host = text3(f, "host") || void 0;
+    c.host = text4(f, "host") || void 0;
     c.port = checkPort(f, errors);
-    c.user = text3(f, "user") || void 0;
+    c.user = text4(f, "user") || void 0;
     for (const key of ["host", "user", "database"]) {
       const value = c[key];
       if (value && fails(() => dbCommand({ kind: "postgres", name: "x", database: value })))
@@ -19992,194 +23398,63 @@ function dbFromForm(f, taken, original) {
 }
 function serviceFromForm(f, hasToken) {
   const errors = {};
-  const service = text3(f, "service");
+  const service = text4(f, "service");
   if (!SERVICES.includes(service)) errors.service = "Choose a service.";
-  const value = { service, token: text3(f, "token") };
+  const value = { service, token: text4(f, "token") };
   if (!value.token && !hasToken) errors.token = "Paste a token.";
   if (service === "gitlab" || service === "jira") {
-    value.url = text3(f, "url");
+    value.url = text4(f, "url");
     if (value.url && fails(() => httpsBase(value.url))) errors.url = "Use an https address.";
     if (service === "jira" && !value.url) errors.url = "Enter your Jira Cloud address.";
   }
   if (service === "jira") {
-    value.email = text3(f, "email");
+    value.email = text4(f, "email");
     if (!value.email.includes("@")) errors.email = "Enter the email of the account that owns the token.";
   }
   return done(value, errors);
 }
 
-// src/mcp/requirements.ts
-init_agents();
-var REQUIREMENTS_URL = "https://github.com/root-Shubh/sv_devtools#connection-requirements";
-var TOOL_INFO = {
-  ssh: {
-    id: "ssh",
-    label: "SSH client",
-    setting: "ssh.path",
-    use: "Connect to saved servers, and let agents run commands on them.",
-    install: {
-      win32: 'Turn on "OpenSSH Client" in Settings > Apps > Optional features, or install Git for Windows (it includes ssh). To use PuTTY or another client instead, set "devtool.ssh.command".',
-      darwin: "ssh comes with macOS. If it is missing, install the Xcode command line tools: xcode-select --install.",
-      linux: "Install the OpenSSH client, for example: sudo apt install openssh-client"
-    }
-  },
-  psql: {
-    id: "psql",
-    label: "PostgreSQL client (psql)",
-    setting: "db.psqlPath",
-    use: "Open PostgreSQL connections and run read queries.",
-    install: {
-      win32: 'Install the PostgreSQL "Command Line Tools" from postgresql.org/download/windows, then use Locate if it is not found.',
-      darwin: "brew install libpq, then locate /opt/homebrew/opt/libpq/bin/psql.",
-      linux: "Install the client package, for example: sudo apt install postgresql-client"
-    }
-  },
-  mysql: {
-    id: "mysql",
-    label: "MySQL client (mysql)",
-    setting: "db.mysqlPath",
-    use: "Open MySQL connections and run read queries.",
-    install: {
-      win32: "Install MySQL Shell or MySQL Server from dev.mysql.com/downloads, then use Locate if it is not found.",
-      darwin: "brew install mysql-client, then locate /opt/homebrew/opt/mysql-client/bin/mysql.",
-      linux: "Install the client package, for example: sudo apt install mysql-client"
-    }
-  },
-  sqlite3: {
-    id: "sqlite3",
-    label: "SQLite shell (sqlite3)",
-    setting: "db.sqlite3Path",
-    use: "Open SQLite files and run read queries.",
-    install: {
-      win32: 'Download "sqlite-tools" from sqlite.org/download.html and unzip it, then use Locate to pick sqlite3.exe.',
-      darwin: "sqlite3 comes with macOS.",
-      linux: "Install it, for example: sudo apt install sqlite3"
-    }
-  }
-};
-var TOOL_IDS = Object.keys(TOOL_INFO);
-function toolForDb(kind) {
-  return kind === "postgres" ? "psql" : kind === "mysql" ? "mysql" : "sqlite3";
-}
-function toolsNeeded(ssh, db) {
-  const needed = /* @__PURE__ */ new Set();
-  if (ssh.length) needed.add("ssh");
-  for (const c of db) needed.add(toolForDb(c.kind));
-  return TOOL_IDS.filter((id) => needed.has(id));
-}
-function installHint(id, platform) {
-  const hints = TOOL_INFO[id].install;
-  return platform === "win32" ? hints.win32 : platform === "darwin" ? hints.darwin : hints.linux;
-}
-function renderCommand(template, vars) {
-  const known = new Set(Object.keys(vars));
-  const check = (text4) => {
-    for (const m of text4.matchAll(/\{([A-Za-z]+)\}/g)) {
-      if (!known.has(m[1])) throw new Error(`devtool.ssh.command has an unknown placeholder {${m[1]}}.`);
-    }
-  };
-  check(template);
-  const value = (name) => vars[name];
-  const withGroups = template.replace(
-    /\[([^[\]]*)\]/g,
-    (_, inner) => [...inner.matchAll(/\{([A-Za-z]+)\}/g)].every((m) => value(m[1])) ? inner : ""
-  );
-  const tokens = splitArgs2(withGroups);
-  if (!tokens.length) throw new Error("devtool.ssh.command is empty.");
-  if (!tokens.every(isSafeArg)) throw new Error("devtool.ssh.command has a character that is not allowed.");
-  const filled = tokens.map(
-    (token) => token.replace(/\{([A-Za-z]+)\}/g, (_, name) => {
-      const v = value(name);
-      if (!v)
-        throw new Error(
-          `devtool.ssh.command needs {${name}}, but this server has none. Put it in [ ] to make it optional.`
-        );
-      return v;
-    })
-  );
-  if (!isSafePath(filled[0]))
-    throw new Error("The program in devtool.ssh.command has characters that are not allowed.");
-  return { file: filled[0], args: filled.slice(1) };
-}
-
-// src/ui/programs.ts
-var vscode9 = __toESM(require("vscode"));
-var fs2 = __toESM(require("fs"));
-var os = __toESM(require("os"));
-var locateEnv = () => ({
-  platform: process.platform,
-  env: process.env,
-  home: os.homedir(),
-  exists: (file) => {
-    try {
-      return fs2.statSync(file).isFile();
-    } catch {
-      return false;
-    }
-  }
-});
-var workspace7 = () => vscode9.workspace.workspaceFolders?.[0]?.uri.fsPath;
-var setting = (key) => vscode9.workspace.getConfiguration("devtool").get(key, "").trim();
-var MissingTool = class extends Error {
-  constructor(tool21) {
-    super(missingText(tool21));
-    this.tool = tool21;
-  }
-  tool;
-};
-function missingText(tool21) {
-  const info = TOOL_INFO[tool21];
-  const custom = setting(info.setting);
-  const lead = custom ? `${info.label} was not found at "${custom}".` : `${info.label} was not found on this computer.`;
-  return `${lead} ${installHint(tool21, process.platform)} If it is installed elsewhere, set devtool.${info.setting}.`;
-}
-var findTool = (tool21) => locate(tool21, locateEnv(), setting(TOOL_INFO[tool21].setting), workspace7());
-function toolProgram(tool21) {
-  const found = findTool(tool21);
-  if (!found) throw new MissingTool(tool21);
-  return { command: commandFor(tool21, found, setting(TOOL_INFO[tool21].setting)), found };
-}
-var findProgram = (name) => locate(name, locateEnv(), "", workspace7());
-
 // src/ui/connections.ts
+init_requirements();
+init_programs();
 async function locateTool(tool21) {
   const info = TOOL_INFO[tool21];
-  const picked = await vscode10.window.showOpenDialog({
+  const picked = await vscode13.window.showOpenDialog({
     canSelectMany: false,
     title: `Locate ${info.label}`,
     openLabel: "Use this program"
   });
   if (!picked?.[0]) return false;
-  await vscode10.workspace.getConfiguration("devtool").update(info.setting, picked[0].fsPath, vscode10.ConfigurationTarget.Global);
+  await vscode13.workspace.getConfiguration("devtool").update(info.setting, picked[0].fsPath, vscode13.ConfigurationTarget.Global);
   return true;
 }
-var openHelp = () => vscode10.env.openExternal(vscode10.Uri.parse(REQUIREMENTS_URL));
+var openHelp = () => vscode13.env.openExternal(vscode13.Uri.parse(REQUIREMENTS_URL));
 var report = (e) => {
-  if (e instanceof vscode10.CancellationError) return;
+  if (e instanceof vscode13.CancellationError) return;
   if (e instanceof MissingTool) {
     const tool21 = e.tool;
-    void vscode10.window.showErrorMessage(`Dev Tool: ${e.message}`, "Locate...", "How to install").then((choice2) => choice2 === "Locate..." ? locateTool(tool21) : choice2 ? openHelp() : void 0);
+    void vscode13.window.showErrorMessage(`Dev Tool: ${e.message}`, "Locate...", "How to install").then((choice2) => choice2 === "Locate..." ? locateTool(tool21) : choice2 ? openHelp() : void 0);
     return;
   }
-  void vscode10.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+  void vscode13.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
 };
 var Connections = class {
   constructor(context) {
     this.context = context;
   }
   context;
-  changed = new vscode10.EventEmitter();
+  changed = new vscode13.EventEmitter();
   onDidChangeTreeData = this.changed.event;
   panel;
   ssh = () => this.context.globalState.get("devtool.ssh", []);
   db = () => this.context.globalState.get("devtool.db", []);
   getTreeItem({ type, c }) {
-    const item = new vscode10.TreeItem(c.name);
-    item.iconPath = new vscode10.ThemeIcon(type === "ssh" ? "remote" : "database");
-    item.description = type === "ssh" ? c.host : c.kind;
-    item.contextValue = "devtool.connection";
-    item.command = { command: "devtool.conn.open", title: "Open", arguments: [{ type, c }] };
-    return item;
+    const item2 = new vscode13.TreeItem(c.name);
+    item2.iconPath = new vscode13.ThemeIcon(type === "ssh" ? "remote" : "database");
+    item2.description = type === "ssh" ? c.host : c.kind;
+    item2.contextValue = "devtool.connection";
+    item2.command = { command: "devtool.conn.open", title: "Open", arguments: [{ type, c }] };
+    return item2;
   }
   getChildren(node) {
     if (node) return [];
@@ -20194,7 +23469,7 @@ var Connections = class {
     return c && { type: "db", c };
   }
   async services() {
-    const config5 = vscode10.workspace.getConfiguration("devtool");
+    const config5 = vscode13.workspace.getConfiguration("devtool");
     return Promise.all(
       SERVICES.map(async (service) => ({
         service,
@@ -20243,7 +23518,7 @@ var Connections = class {
     if (!missing.length) return;
     this.reminded = true;
     const names2 = missing.map((id) => TOOL_INFO[id].label).join(", ");
-    void vscode10.window.showWarningMessage(
+    void vscode13.window.showWarningMessage(
       `Dev Tool: your saved connections need ${names2}, which was not found on this computer.`,
       "Show how",
       "Not now"
@@ -20263,19 +23538,19 @@ var Connections = class {
       openForm();
       return;
     }
-    const panel4 = vscode10.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode10.ViewColumn.Active, {
+    const panel5 = vscode13.window.createWebviewPanel("devtool.connectionsPage", "Connections", vscode13.ViewColumn.Active, {
       enableScripts: true,
       localResourceRoots: [],
       retainContextWhenHidden: true
     });
-    this.panel = panel4;
-    panel4.iconPath = vscode10.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
-    panel4.onDidDispose(() => this.panel = void 0);
-    panel4.webview.onDidReceiveMessage((msg2) => {
+    this.panel = panel5;
+    panel5.iconPath = vscode13.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel5.onDidDispose(() => this.panel = void 0);
+    panel5.webview.onDidReceiveMessage((msg2) => {
       if (msg2.type === "ready") void this.post().then(openForm, report);
       else this.handle(msg2).catch(report);
     });
-    panel4.webview.html = buildConnectionsHtml((0, import_crypto5.randomBytes)(16).toString("hex"));
+    panel5.webview.html = buildConnectionsHtml((0, import_crypto5.randomBytes)(16).toString("hex"));
   }
   async handle(msg2) {
     if (msg2.type === "save") return this.saveForm(msg2);
@@ -20283,23 +23558,23 @@ var Connections = class {
     if (msg2.type === "recheck") return this.post();
     if (msg2.type === "help") return void await openHelp();
     if (msg2.type === "settings") {
-      return void await vscode10.commands.executeCommand("workbench.action.openSettings", "devtool.ssh devtool.db");
+      return void await vscode13.commands.executeCommand("workbench.action.openSettings", "devtool.ssh devtool.db");
     }
     if (msg2.type === "locate" && msg2.tool && TOOL_IDS.includes(msg2.tool)) {
       if (await locateTool(msg2.tool)) await this.post();
       return;
     }
-    const item = msg2.type === "open" ? this.find(msg2.kind, msg2.name ?? "") : void 0;
-    if (item) await this.open(item);
+    const item2 = msg2.type === "open" ? this.find(msg2.kind, msg2.name ?? "") : void 0;
+    if (item2) await this.open(item2);
   }
   async confirmRemove(kind, name) {
-    const item = this.find(kind, name);
+    const item2 = this.find(kind, name);
     const service = kind === "service" ? SERVICES.find((s) => s === name) : void 0;
-    if (!item && !service) return;
+    if (!item2 && !service) return;
     const what = service ? `Remove the saved ${service} token?` : `Delete the connection "${name}"?`;
     const yes = service ? "Remove" : "Delete";
-    if (await vscode10.window.showWarningMessage(what, { modal: true }, yes) !== yes) return;
-    if (item) return this.remove(item);
+    if (await vscode13.window.showWarningMessage(what, { modal: true }, yes) !== yes) return;
+    if (item2) return this.remove(item2);
     await this.context.secrets.delete(`devtool.token.${service}`);
     this.refresh();
   }
@@ -20313,9 +23588,9 @@ var Connections = class {
       const r = serviceFromForm(values, hasToken);
       if (!r.ok) return invalid2(r.errors);
       const { service, token, url, email } = r.value;
-      const config5 = vscode10.workspace.getConfiguration("devtool");
-      if (url !== void 0) await config5.update(`${service}.url`, url, vscode10.ConfigurationTarget.Global);
-      if (email !== void 0) await config5.update("jira.email", email, vscode10.ConfigurationTarget.Global);
+      const config5 = vscode13.workspace.getConfiguration("devtool");
+      if (url !== void 0) await config5.update(`${service}.url`, url, vscode13.ConfigurationTarget.Global);
+      if (email !== void 0) await config5.update("jira.email", email, vscode13.ConfigurationTarget.Global);
       if (token) await this.context.secrets.store(`devtool.token.${service}`, token);
     } else if (msg2.kind === "ssh") {
       const taken = this.ssh().map((x) => x.name);
@@ -20338,10 +23613,10 @@ var Connections = class {
     await this.panel?.webview.postMessage({ type: "saved", message: "Saved." });
   }
   // An edit replaces the entry under its old name and keeps its place in the list.
-  async save(key, item, original) {
-    const list = this.context.globalState.get(key, []);
-    const at = list.findIndex((c) => c.name === (original ?? item.name));
-    const next = at < 0 ? [...list, item] : list.map((c, i) => i === at ? item : c);
+  async save(key, item2, original) {
+    const list2 = this.context.globalState.get(key, []);
+    const at = list2.findIndex((c) => c.name === (original ?? item2.name));
+    const next = at < 0 ? [...list2, item2] : list2.map((c, i) => i === at ? item2 : c);
     await this.context.globalState.update(key, next);
   }
   // Starts the person's SSH client in a terminal. Without a shell in between, a program path with spaces is safe.
@@ -20350,11 +23625,11 @@ var Connections = class {
     const key = c.identityFile ? expandPath(c.identityFile, { env: process.env, home }) : void 0;
     if (key && !isSafePath(key)) throw new Error("Invalid key file path.");
     const name = `SSH: ${c.name}`;
-    const template = setting("ssh.command");
-    if (template) {
+    const template2 = setting("ssh.command");
+    if (template2) {
       sshArgs(c);
       const target2 = c.user ? `${c.user}@${c.host}` : c.host;
-      const { file, args: args2 } = renderCommand(template, {
+      const { file, args: args2 } = renderCommand(template2, {
         target: target2,
         host: c.host,
         user: c.user ?? "",
@@ -20362,26 +23637,26 @@ var Connections = class {
         key: key ?? ""
       });
       const program = file.includes("/") || file.includes("\\") ? file : findProgram(file)?.path ?? file;
-      vscode10.window.createTerminal({ name, shellPath: program, shellArgs: args2 }).show();
+      vscode13.window.createTerminal({ name, shellPath: program, shellArgs: args2 }).show();
       return;
     }
     const { command, found } = toolProgram("ssh");
     const args = sshArgs({ ...c, identityFile: key });
     if (found.source === "path" && command === "ssh") {
-      const terminal = vscode10.window.createTerminal({ name });
+      const terminal = vscode13.window.createTerminal({ name });
       terminal.show();
       const quote2 = (a) => isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`;
       terminal.sendText(["ssh", ...args.map(quote2)].join(" "));
       return;
     }
-    vscode10.window.createTerminal({ name, shellPath: command, shellArgs: args }).show();
+    vscode13.window.createTerminal({ name, shellPath: command, shellArgs: args }).show();
   }
   async open({ type, c }) {
     if (type === "ssh") return this.connect(c);
     const { file, args } = dbCommand(c);
     const { command } = toolProgram(file);
     const password = await this.context.secrets.get(`devtool.db.${c.name}`) ?? "";
-    vscode10.window.createTerminal({
+    vscode13.window.createTerminal({
       name: `DB: ${c.name}`,
       shellPath: command,
       shellArgs: args,
@@ -20401,19 +23676,19 @@ var Connections = class {
     const reminder = setTimeout(() => this.remind(), 4e3);
     return [
       { dispose: () => clearTimeout(reminder) },
-      vscode10.workspace.onDidChangeConfiguration((e) => {
+      vscode13.workspace.onDidChangeConfiguration((e) => {
         if (e.affectsConfiguration("devtool.ssh") || e.affectsConfiguration("devtool.db")) this.refresh();
       }),
-      vscode10.commands.registerCommand("devtool.conn.requirements", () => this.show()),
-      vscode10.window.registerTreeDataProvider("devtool.connections", this),
-      vscode10.commands.registerCommand("devtool.conn.manage", () => this.show()),
-      vscode10.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
-      vscode10.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
-      vscode10.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
-      vscode10.commands.registerCommand("devtool.conn.open", (item) => this.open(item).catch(report)),
-      vscode10.commands.registerCommand(
+      vscode13.commands.registerCommand("devtool.conn.requirements", () => this.show()),
+      vscode13.window.registerTreeDataProvider("devtool.connections", this),
+      vscode13.commands.registerCommand("devtool.conn.manage", () => this.show()),
+      vscode13.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),
+      vscode13.commands.registerCommand("devtool.conn.addDb", () => this.show("db")),
+      vscode13.commands.registerCommand("devtool.tokens.set", () => this.show("service")),
+      vscode13.commands.registerCommand("devtool.conn.open", (item2) => this.open(item2).catch(report)),
+      vscode13.commands.registerCommand(
         "devtool.conn.remove",
-        (item) => this.confirmRemove(item.type, item.c.name).catch(report)
+        (item2) => this.confirmRemove(item2.type, item2.c.name).catch(report)
       )
     ];
   }
@@ -20421,8 +23696,8 @@ var Connections = class {
 
 // src/index/indexer.ts
 init_limits();
-var import_fs = require("fs");
-var path2 = __toESM(require("path"));
+var import_fs2 = require("fs");
+var path8 = __toESM(require("path"));
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   "dist",
@@ -20458,9 +23733,9 @@ var SYMBOL_RULES = [
     /^\s+(?:public|protected|private)\s+(?:static\s+|async\s+|override\s+|final\s+)*(?:[\w<>[\],.?]+\s+)?([A-Za-z_]\w*)\s*\(/
   ]
 ];
-function extractSymbols(text4) {
+function extractSymbols(text5) {
   const found = [];
-  text4.split("\n").forEach((line, i) => {
+  text5.split("\n").forEach((line, i) => {
     if (line.length > 400) return;
     for (const [kind, rule2] of SYMBOL_RULES) {
       const name = rule2.exec(line)?.[1];
@@ -20472,43 +23747,43 @@ function extractSymbols(text4) {
   });
   return found;
 }
-function extractImports(text4, file) {
-  const specs = [];
+function extractImports(text5, file) {
+  const specs2 = [];
   if (/\.py$/i.test(file)) {
-    for (const m of text4.matchAll(/^\s*from\s+(\.+)([\w.]*)\s+import/gm)) {
-      specs.push(`${m[1].length === 1 ? "./" : "../".repeat(m[1].length - 1)}${m[2].replace(/\./g, "/")}`);
+    for (const m of text5.matchAll(/^\s*from\s+(\.+)([\w.]*)\s+import/gm)) {
+      specs2.push(`${m[1].length === 1 ? "./" : "../".repeat(m[1].length - 1)}${m[2].replace(/\./g, "/")}`);
     }
   } else {
-    for (const m of text4.matchAll(
+    for (const m of text5.matchAll(
       /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["'](\.{1,2}\/[^"']*|\.{1,2})["']/gm
     )) {
-      specs.push(m[1]);
+      specs2.push(m[1]);
     }
   }
-  return specs;
+  return specs2;
 }
-function resolveImport(spec, from, known) {
-  const base = path2.resolve(path2.dirname(from), spec);
+function resolveImport(spec2, from, known) {
+  const base = path8.resolve(path8.dirname(from), spec2);
   const stem = base.replace(/\.(js|jsx|mjs|cjs)$/, "");
   const ends = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".vue", ".svelte"];
   const candidates = [
     base,
     ...ends.map((e) => stem + e),
-    ...ends.slice(1).map((e) => path2.join(base, `index${e}`)),
-    path2.join(base, "__init__.py")
+    ...ends.slice(1).map((e) => path8.join(base, `index${e}`)),
+    path8.join(base, "__init__.py")
   ];
   return candidates.find((c) => known.has(c));
 }
 async function walk(dir, found) {
   let entries;
   try {
-    entries = await import_fs.promises.readdir(dir, { withFileTypes: true });
+    entries = await import_fs2.promises.readdir(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const e of entries) {
     if (found.length >= limit("index.maxFiles")) return;
-    const full = path2.join(dir, e.name);
+    const full = path8.join(dir, e.name);
     if (e.isDirectory() && !e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) await walk(full, found);
     else if (e.isFile() && SOURCE.test(e.name) && !SENSITIVE.test(e.name)) found.push(full);
   }
@@ -20516,18 +23791,18 @@ async function walk(dir, found) {
 async function buildIndex(roots) {
   const files = [];
   const raw = /* @__PURE__ */ new Map();
-  for (const root of roots.map((r) => path2.resolve(r))) {
+  for (const root of roots.map((r) => path8.resolve(r))) {
     const found = [];
     await walk(root, found);
     for (const file of found) {
       if (raw.has(file) || files.length >= limit("index.maxFiles")) continue;
       try {
-        if ((await import_fs.promises.stat(file)).size > limit("index.maxFileKB") * 1e3) continue;
-        const text4 = await import_fs.promises.readFile(file, "utf8");
-        const rel = path2.relative(root, file).split(path2.sep).join("/");
-        const name = roots.length > 1 ? `${path2.basename(root)}/${rel}` : rel;
-        raw.set(file, extractImports(text4, file));
-        files.push({ path: file, name, text: text4, symbols: extractSymbols(text4), imports: [] });
+        if ((await import_fs2.promises.stat(file)).size > limit("index.maxFileKB") * 1e3) continue;
+        const text5 = await import_fs2.promises.readFile(file, "utf8");
+        const rel = path8.relative(root, file).split(path8.sep).join("/");
+        const name = roots.length > 1 ? `${path8.basename(root)}/${rel}` : rel;
+        raw.set(file, extractImports(text5, file));
+        files.push({ path: file, name, text: text5, symbols: extractSymbols(text5), imports: [] });
       } catch {
       }
     }
@@ -20585,22 +23860,22 @@ var http = __toESM(require("http"));
 var import_crypto6 = require("crypto");
 
 // src/mcp/tools.ts
-var import_child_process = require("child_process");
+var import_child_process2 = require("child_process");
 init_redact();
-init_validate();
+init_validate2();
 init_limits();
 var MAX = 6e4;
-function exec(file, args, env14 = {}) {
-  return new Promise((resolve4, reject) => {
-    (0, import_child_process.execFile)(
+function exec(file, args, env15 = {}) {
+  return new Promise((resolve6, reject) => {
+    (0, import_child_process2.execFile)(
       file,
       args,
-      { timeout: limit("tools.commandTimeoutSeconds") * 1e3, maxBuffer: 4e6, env: { ...process.env, ...env14 } },
+      { timeout: limit("tools.commandTimeoutSeconds") * 1e3, maxBuffer: 4e6, env: { ...process.env, ...env15 } },
       (err, out, errOut) => {
         const seconds = limit("tools.commandTimeoutSeconds");
         if (err?.killed) reject(new Error(`Stopped after ${seconds} seconds (devtool.tools.commandTimeoutSeconds).`));
         else if (err && !out) reject(new Error(errOut.trim() || err.message));
-        else resolve4(`${out}${errOut ? `
+        else resolve6(`${out}${errOut ? `
 [stderr]
 ${errOut}` : ""}${err ? `
 [exit ${err.code}]` : ""}`);
@@ -20608,8 +23883,8 @@ ${errOut}` : ""}${err ? `
     );
   });
 }
-function find(list, name) {
-  const found = list.find((c) => c.name === name);
+function find(list2, name) {
+  const found = list2.find((c) => c.name === name);
   if (!found) throw new Error(`No saved connection named "${name}". Use list_connections.`);
   return found;
 }
@@ -20626,22 +23901,22 @@ async function getJson(url, headers) {
   if (!res.ok) throw new Error(`Request failed (${res.status}): ${body.slice(0, 300)}`);
   return body;
 }
-async function need(deps, key) {
+async function need2(deps, key) {
   const value = await deps.secret(`devtool.token.${key}`);
   if (!value) throw new Error(`No ${key} token saved. Run "Dev Tool: Set Service Token" in VS Code.`);
   return value;
 }
-var github = async (deps, path8, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path8}`, {
-  authorization: `Bearer ${await need(deps, "github")}`,
+var github = async (deps, path13, accept = "application/vnd.github+json") => getJson(`https://api.github.com${path13}`, {
+  authorization: `Bearer ${await need2(deps, "github")}`,
   accept,
   "user-agent": "sv-devtools"
 });
-var gitlab = async (deps, path8) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path8}`, {
-  "private-token": await need(deps, "gitlab")
+var gitlab = async (deps, path13) => getJson(`${httpsBase(deps.setting("gitlab.url") || "https://gitlab.com")}/api/v4${path13}`, {
+  "private-token": await need2(deps, "gitlab")
 });
-async function jira(deps, path8) {
-  const auth = Buffer.from(`${deps.setting("jira.email")}:${await need(deps, "jira")}`).toString("base64");
-  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path8}`, {
+async function jira(deps, path13) {
+  const auth = Buffer.from(`${deps.setting("jira.email")}:${await need2(deps, "jira")}`).toString("base64");
+  return getJson(`${httpsBase(deps.setting("jira.url"))}/rest/api/3${path13}`, {
     authorization: `Basic ${auth}`,
     accept: "application/json"
   });
@@ -20657,9 +23932,9 @@ var repoPath = (repo) => {
     throw new Error("repo must be owner/name.");
   return repo;
 };
-var filePath = (path8) => {
-  if (path8.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
-  return path8.split("/").map(enc).join("/");
+var filePath = (path13) => {
+  if (path13.split("/").some((p) => p === "." || p === "..")) throw new Error("Invalid file path.");
+  return path13.split("/").map(enc).join("/");
 };
 var TOOLS2 = [
   {
@@ -20686,15 +23961,15 @@ var TOOLS2 = [
       const file = findFile(files, a.file);
       if (!file) return "That file is not in the index.";
       const { imports, importedBy } = related(files, file);
-      const list = (l) => l.map((f) => `- ${f.name}  [${f.path}]`).join("\n") || "- none";
+      const list2 = (l) => l.map((f) => `- ${f.name}  [${f.path}]`).join("\n") || "- none";
       const symbols = file.symbols.map((s) => `- ${s.kind} ${s.name}:${s.line}`).join("\n") || "- none";
       return `${file.name}
 
 Imports:
-${list(imports)}
+${list2(imports)}
 
 Imported by:
-${list(importedBy)}
+${list2(importedBy)}
 
 Symbols:
 ${symbols}`;
@@ -20784,12 +24059,12 @@ ${symbols}`;
 async function callTool(name, args, deps) {
   const tool21 = TOOLS2.find((t) => t.name === name);
   if (!tool21) throw new Error(`Unknown tool: ${name}`);
-  const text4 = {};
-  for (const [k, v] of Object.entries(args ?? {})) text4[k] = String(v);
+  const text5 = {};
+  for (const [k, v] of Object.entries(args ?? {})) text5[k] = String(v);
   for (const k of tool21.inputSchema.required) {
-    if (!text4[k]) throw new Error(`Missing argument: ${k}`);
+    if (!text5[k]) throw new Error(`Missing argument: ${k}`);
   }
-  return redact(await tool21.run(text4, deps)).slice(0, MAX);
+  return redact(await tool21.run(text5, deps)).slice(0, MAX);
 }
 
 // src/mcp/server.ts
@@ -20801,7 +24076,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.5" }
+        serverInfo: { name: "devtool", version: "1.1.0" }
       });
     case "ping":
       return reply({});
@@ -20816,8 +24091,8 @@ async function handleRpc(msg2, deps) {
       });
     case "tools/call":
       try {
-        const text4 = await callTool(msg2.params?.name ?? "", msg2.params?.arguments ?? {}, deps);
-        return reply({ content: [{ type: "text", text: text4 }] });
+        const text5 = await callTool(msg2.params?.name ?? "", msg2.params?.arguments ?? {}, deps);
+        return reply({ content: [{ type: "text", text: text5 }] });
       } catch (err) {
         return reply({
           content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }],
@@ -20852,11 +24127,11 @@ function startServer(deps) {
       }
     });
   });
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve6, reject) => {
     server2.on("error", reject);
     server2.listen(0, "127.0.0.1", () => {
       const { port } = server2.address();
-      resolve4({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server2.close() });
+      resolve6({ url: `http://127.0.0.1:${port}/mcp`, token, close: () => void server2.close() });
     });
   });
 }
@@ -20892,75 +24167,19 @@ function mcpArgs(cli, url, configFile, mode) {
   }
 }
 
-// src/ui/agentConfig.ts
-var vscode11 = __toESM(require("vscode"));
-init_agents();
-var config = () => vscode11.workspace.getConfiguration("devtool");
-var workspace10 = () => vscode11.workspace.workspaceFolders?.[0]?.uri.fsPath;
-var customAgents = () => parseCustomAgents(config().get("ai.customAgents", []));
-function agents() {
-  const builtin2 = Object.keys(AGENT_LABELS).map(
-    (id) => id === "api" ? { id, label: AGENT_LABELS[id], kind: "api" } : { id, label: AGENT_LABELS[id], kind: "cli", cli: id }
-  );
-  return [
-    ...builtin2,
-    ...customAgents().agents.map((custom) => ({ id: custom.id, label: custom.label, kind: "custom", custom }))
-  ];
-}
-var agentById = (id) => agents().find((a) => a.id === id) ?? agents()[0];
-var pathSetting = (cli) => `ai.${cli}Path`;
-function findAgent(agent) {
-  if (agent.kind === "api") return void 0;
-  const env14 = locateEnv();
-  if (agent.custom) return locate(agent.custom.command, env14, agent.custom.command, workspace10());
-  const cli = agent.cli;
-  return locate(cli, env14, config().get(pathSetting(cli), ""), workspace10());
-}
-var AgentNotFound = class extends Error {
-  constructor(agent) {
-    const where = agent.custom ? `Check the command of "${agent.label}" in devtool.ai.customAgents.` : `Set its location in Settings (devtool.${pathSetting(agent.cli)}), or install it.`;
-    super(`${agent.label} was not found on this computer. ${where}`);
-    this.agent = agent;
-  }
-  agent;
-};
-function agentCommand(agent) {
-  const found = findAgent(agent);
-  if (!found) throw new AgentNotFound(agent);
-  const configured = agent.custom ? agent.custom.command : config().get(pathSetting(agent.cli), "");
-  return commandFor(agent.custom?.command ?? agent.cli, found, configured);
-}
-function extraArgs(agent) {
-  return agent.cli ? safeArgs(config().get(`ai.${agent.cli}Args`, []), `devtool.ai.${agent.cli}Args`) : [];
-}
-function agentEnv(agent) {
-  const raw = config().get("ai.env", {});
-  const env14 = {};
-  for (const [name, value] of Object.entries({ ...raw, ...agent.custom?.env })) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== "string") {
-      throw new Error(`devtool.ai.env: "${name}" must be a variable name with a text value.`);
-    }
-    env14[name] = value;
-  }
-  return env14;
-}
-function agentCwd(agent) {
-  const value = agent.custom?.cwd ?? config().get("ai.cwd", "");
-  if (!value.trim()) return workspace10();
-  const dir = expandPath(value, locateEnv(), workspace10());
-  if (!isSafePath(dir)) throw new Error("The working folder has characters that are not safe on a command line.");
-  return dir;
-}
+// src/ui/harness.ts
+init_agentConfig();
 
 // src/ui/chatSetup.ts
 init_limits();
-var vscode12 = __toESM(require("vscode"));
+var vscode14 = __toESM(require("vscode"));
 init_agents();
-var config2 = () => vscode12.workspace.getConfiguration("devtool");
-var save = (key, value) => config2().update(key, value, vscode12.ConfigurationTarget.Global);
-var fail2 = (e) => void vscode12.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+init_agentConfig();
+var config2 = () => vscode14.workspace.getConfiguration("devtool");
+var save = (key, value) => config2().update(key, value, vscode14.ConfigurationTarget.Global);
+var fail2 = (e) => void vscode14.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
 async function browse(title) {
-  const picked = await vscode12.window.showOpenDialog({ canSelectMany: false, title, openLabel: "Use this program" });
+  const picked = await vscode14.window.showOpenDialog({ canSelectMany: false, title, openLabel: "Use this program" });
   return picked?.[0]?.fsPath;
 }
 async function test(agent) {
@@ -20970,7 +24189,7 @@ async function test(agent) {
     let out = "";
     const signal = AbortSignal.timeout(limit("ai.checkTimeoutSeconds") * 1e3);
     await runCli2(command, ["--version"], agentCwd(agent), "", (t) => out += t, signal, agentEnv(agent));
-    void vscode12.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
+    void vscode14.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
   } catch (e) {
     const late = e.name === "AbortError";
     const seconds = limit("ai.checkTimeoutSeconds");
@@ -20978,22 +24197,22 @@ async function test(agent) {
   }
 }
 async function editArgs(key, current, title) {
-  const list = Array.isArray(current) ? current : [];
-  const text4 = await vscode12.window.showInputBox({
+  const list2 = Array.isArray(current) ? current : [];
+  const text5 = await vscode14.window.showInputBox({
     title,
-    value: joinArgs(list),
+    value: joinArgs(list2),
     prompt: "Arguments added to every run. Use quotes around a value with spaces. Leave empty for none.",
     ignoreFocusOut: true
   });
-  if (text4 === void 0) return false;
-  await save(key, safeArgs(splitArgs2(text4), "Arguments"));
+  if (text5 === void 0) return false;
+  await save(key, safeArgs(splitArgs2(text5), "Arguments"));
   return true;
 }
 async function editBuiltin(agent) {
   const cli = agent.cli;
   if (!cli) return;
   const found = findAgent(agent);
-  const choice2 = await vscode12.window.showQuickPick(
+  const choice2 = await vscode14.window.showQuickPick(
     [
       { label: "$(folder-opened) Locate the program...", id: "locate", description: found ? found.path : "not found" },
       { label: "$(terminal) Use the PATH", id: "clear", description: "Forget the saved location" },
@@ -21011,10 +24230,10 @@ async function editBuiltin(agent) {
   else if (choice2.id === "args")
     await editArgs(`ai.${cli}Args`, config2().get(`ai.${cli}Args`, []), `${agent.label}: extra arguments`);
   else if (choice2.id === "test") await test(agent);
-  else await vscode12.commands.executeCommand("workbench.action.openSettings", `devtool.ai.${cli}`);
+  else await vscode14.commands.executeCommand("workbench.action.openSettings", `devtool.ai.${cli}`);
 }
 async function addCustom() {
-  const label = await vscode12.window.showInputBox({
+  const label = await vscode14.window.showInputBox({
     title: "Add a chat agent (1 of 5)",
     prompt: "A name for the agent list",
     ignoreFocusOut: true
@@ -21024,7 +24243,7 @@ async function addCustom() {
   const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^[^a-z]+/, "").slice(0, 28) || "agent";
   let id = base;
   for (let n2 = 2; taken.has(id) || isBuiltin(id); n2++) id = `${base}-${n2}`;
-  const typed = await vscode12.window.showInputBox({
+  const typed = await vscode14.window.showInputBox({
     title: "Add a chat agent (2 of 5)",
     prompt: "The command or the full path of the program. Leave empty to browse for it.",
     ignoreFocusOut: true
@@ -21032,7 +24251,7 @@ async function addCustom() {
   if (typed === void 0) return;
   const command = typed.trim() || await browse("Choose the program");
   if (!command) return;
-  const prompt = await vscode12.window.showQuickPick(
+  const prompt = await vscode14.window.showQuickPick(
     [
       { label: "Through standard input", id: "stdin", description: "The program reads the request from stdin" },
       { label: "In a file", id: "file", description: "Put {promptFile} in the arguments" }
@@ -21044,14 +24263,14 @@ async function addCustom() {
     }
   );
   if (!prompt) return;
-  const argsText = await vscode12.window.showInputBox({
+  const argsText = await vscode14.window.showInputBox({
     title: "Add a chat agent (4 of 5)",
     prompt: prompt.id === "file" ? "Arguments, for example: --message-file {promptFile}" : "Arguments, if any. {workspace} is the open folder.",
     value: prompt.id === "file" ? "{promptFile}" : "",
     ignoreFocusOut: true
   });
   if (argsText === void 0) return;
-  const output2 = await vscode12.window.showQuickPick(
+  const output2 = await vscode14.window.showQuickPick(
     [
       { label: "Plain text", id: "text", description: "Shown as the program prints it" },
       { label: "Claude Code stream-json", id: "claude", description: "Shows steps and files like Claude Code" },
@@ -21072,10 +24291,10 @@ async function addCustom() {
   const check = parseCustomAgents(next);
   if (check.problems.length) throw new Error(check.problems[check.problems.length - 1]);
   await save("ai.customAgents", next);
-  void vscode12.window.showInformationMessage(`${entry2.label} is in the agent list.`);
+  void vscode14.window.showInformationMessage(`${entry2.label} is in the agent list.`);
 }
 async function editCustom(agent) {
-  const choice2 = await vscode12.window.showQuickPick(
+  const choice2 = await vscode14.window.showQuickPick(
     [
       { label: "$(beaker) Test", id: "test" },
       { label: "$(settings-gear) Edit in settings", id: "settings", description: "devtool.ai.customAgents" },
@@ -21086,17 +24305,17 @@ async function editCustom(agent) {
   if (!choice2) return;
   if (choice2.id === "test") return test(agent);
   if (choice2.id === "settings")
-    return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.ai.customAgents");
-  const confirm = await vscode12.window.showWarningMessage(
+    return void await vscode14.commands.executeCommand("workbench.action.openSettings", "devtool.ai.customAgents");
+  const confirm2 = await vscode14.window.showWarningMessage(
     `Remove the agent "${agent.label}"?`,
     { modal: true, detail: "Its command and arguments are deleted from your settings." },
     "Remove"
   );
-  if (confirm !== "Remove") return;
-  const list = config2().get("ai.customAgents", []);
+  if (confirm2 !== "Remove") return;
+  const list2 = config2().get("ai.customAgents", []);
   await save(
     "ai.customAgents",
-    list.filter((a) => a?.id !== agent.id)
+    list2.filter((a) => a?.id !== agent.id)
   );
 }
 async function configureAgents() {
@@ -21115,16 +24334,16 @@ async function configureAgents() {
       { label: "$(add) Add your own agent...", id: "+add", description: void 0, detail: void 0 },
       { label: "$(key) Set an API key...", id: "+key", description: void 0, detail: void 0 }
     ];
-    const picked = await vscode12.window.showQuickPick(items, {
+    const picked = await vscode14.window.showQuickPick(items, {
       title: "Set up chat agents",
       placeHolder: problems.length ? `${problems.length} custom agent(s) are ignored: ${problems[0]}` : "Pick an agent to set up"
     });
     if (!picked) return;
     if (picked.id === "+add") return await addCustom();
-    if (picked.id === "+key") return void await vscode12.commands.executeCommand("devtool.ai.setApiKey");
+    if (picked.id === "+key") return void await vscode14.commands.executeCommand("devtool.ai.setApiKey");
     const agent = agentById(picked.id);
     if (agent.kind === "api")
-      return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.ai.api");
+      return void await vscode14.commands.executeCommand("workbench.action.openSettings", "devtool.ai.api");
     await (agent.custom ? editCustom(agent) : editBuiltin(agent));
   } catch (e) {
     fail2(e);
@@ -21132,9 +24351,9 @@ async function configureAgents() {
 }
 
 // src/ui/terminalIssues.ts
-var vscode13 = __toESM(require("vscode"));
-var path4 = __toESM(require("path"));
-var import_fs2 = require("fs");
+var vscode15 = __toESM(require("vscode"));
+var path9 = __toESM(require("path"));
+var import_fs3 = require("fs");
 var import_crypto7 = require("crypto");
 
 // src/ui/terminalIssuesHtml.ts
@@ -21445,18 +24664,18 @@ var IssuesPanel = class {
       void this.post();
       return;
     }
-    const panel4 = vscode13.window.createWebviewPanel("devtool.issuesPage", "Terminal Issues", vscode13.ViewColumn.Active, {
+    const panel5 = vscode15.window.createWebviewPanel("devtool.issuesPage", "Terminal Issues", vscode15.ViewColumn.Active, {
       enableScripts: true,
       localResourceRoots: [],
       retainContextWhenHidden: true
     });
-    this.panel = panel4;
-    panel4.iconPath = vscode13.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
-    panel4.onDidDispose(() => this.panel = void 0);
-    panel4.webview.onDidReceiveMessage((m) => void this.handle(m).catch(this.report));
-    panel4.webview.html = buildIssuesHtml((0, import_crypto7.randomBytes)(16).toString("hex"));
+    this.panel = panel5;
+    panel5.iconPath = vscode15.Uri.joinPath(this.context.extensionUri, "media", "icon.svg");
+    panel5.onDidDispose(() => this.panel = void 0);
+    panel5.webview.onDidReceiveMessage((m) => void this.handle(m).catch(this.report));
+    panel5.webview.html = buildIssuesHtml((0, import_crypto7.randomBytes)(16).toString("hex"));
   }
-  report = (e) => void vscode13.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
+  report = (e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
   current() {
     const s = this.selected;
     return s ? this.monitor.find(s.session, s.run, s.line) : void 0;
@@ -21476,8 +24695,8 @@ var IssuesPanel = class {
     const issue = m.type === "fix" ? this.monitor.find(m.session ?? -1, m.run ?? -1, m.line ?? "") : this.current();
     if (m.type === "fix" && issue) return this.fix(issue);
     if (m.type === "copy" && issue) {
-      await vscode13.env.clipboard.writeText(describe3(issue, analyse(issue.run.output, issue.finding)));
-      void vscode13.window.setStatusBarMessage("Dev Tool: error details copied.", 2500);
+      await vscode15.env.clipboard.writeText(describe3(issue, analyse(issue.run.output, issue.finding)));
+      void vscode15.window.setStatusBarMessage("Dev Tool: error details copied.", 2500);
       return;
     }
     if (m.type === "open" && m.file)
@@ -21500,7 +24719,7 @@ var IssuesPanel = class {
     }));
     const issue = this.current();
     if (!issue) this.selected = void 0;
-    const detail = issue && {
+    const detail2 = issue && {
       terminal: issue.session.name,
       command: issue.run.command,
       exit: issue.run.exitCode,
@@ -21512,7 +24731,7 @@ var IssuesPanel = class {
       type: "state",
       sessions,
       selected: this.selected ?? null,
-      detail: detail ?? null
+      detail: detail2 ?? null
     });
   }
   dispose() {
@@ -21521,36 +24740,37 @@ var IssuesPanel = class {
   }
 };
 async function openLocation(file, line, col) {
-  const roots = (vscode13.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
+  const roots = (vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
   const cleaned = file.replace(/^file:\/\//, "");
-  const candidates = path4.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path4.resolve(r, cleaned));
+  const candidates = path9.isAbsolute(cleaned) ? [cleaned] : roots.map((r) => path9.resolve(r, cleaned));
   for (const full of candidates) {
     const inside = roots.some((r) => {
-      const rel = path4.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path4.isAbsolute(rel);
+      const rel = path9.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path9.isAbsolute(rel);
     });
     if (!inside) continue;
-    if (!await import_fs2.promises.stat(full).then(
+    if (!await import_fs3.promises.stat(full).then(
       (s) => s.isFile(),
       () => false
     ))
       continue;
-    const at = new vscode13.Position(Math.max(0, (line ?? 1) - 1), Math.max(0, (col ?? 1) - 1));
-    await vscode13.window.showTextDocument(vscode13.Uri.file(full), { selection: new vscode13.Range(at, at), preview: true });
+    const at = new vscode15.Position(Math.max(0, (line ?? 1) - 1), Math.max(0, (col ?? 1) - 1));
+    await vscode15.window.showTextDocument(vscode15.Uri.file(full), { selection: new vscode15.Range(at, at), preview: true });
     return;
   }
-  void vscode13.window.showInformationMessage("Dev Tool: that file is not in the open folders.");
+  void vscode15.window.showInformationMessage("Dev Tool: that file is not in the open folders.");
 }
 
 // src/ui/harness.ts
-var config3 = () => vscode15.workspace.getConfiguration("devtool");
+init_programs();
+var config3 = () => vscode17.workspace.getConfiguration("devtool");
 var referenceFolders = () => config3().get("ai.referenceFolders", []);
 var codeIndex = cachedIndex(() => [
-  ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
+  ...(vscode17.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
   ...referenceFolders()
 ]);
 async function gitDiff() {
-  const git = vscode15.extensions.getExtension("vscode.git");
+  const git = vscode17.extensions.getExtension("vscode.git");
   if (!git) return "";
   const api = (await git.activate()).getAPI(1);
   const diffs = await Promise.all(
@@ -21570,18 +24790,18 @@ ${run21.output}`
     }
   ];
 }
-async function collect(kinds, monitor, editor = vscode15.window.activeTextEditor) {
+async function collect(kinds, monitor, editor = vscode17.window.activeTextEditor) {
   const out = [];
   if (kinds.includes("terminal")) out.push(...runAttachment(monitor.latestProblem()));
   if (kinds.includes("problems")) {
-    const lines3 = vscode15.languages.getDiagnostics().flatMap(
-      ([uri, list]) => list.filter((d) => d.severity <= vscode15.DiagnosticSeverity.Warning).map((d) => `${vscode15.workspace.asRelativePath(uri)}:${d.range.start.line + 1} ${d.message}`)
+    const lines3 = vscode17.languages.getDiagnostics().flatMap(
+      ([uri, list2]) => list2.filter((d) => d.severity <= vscode17.DiagnosticSeverity.Warning).map((d) => `${vscode17.workspace.asRelativePath(uri)}:${d.range.start.line + 1} ${d.message}`)
     );
     out.push({ title: "Problems", body: lines3.slice(0, 200).join("\n") });
   }
   if (kinds.includes("selection") && editor && !editor.selection.isEmpty) {
     out.push({
-      title: `Selection from ${vscode15.workspace.asRelativePath(editor.document.uri)}`,
+      title: `Selection from ${vscode17.workspace.asRelativePath(editor.document.uri)}`,
       body: editor.document.getText(editor.selection)
     });
   }
@@ -21601,7 +24821,7 @@ var AgentHost = class {
     return this.storagePath(...parts);
   }
   storagePath(...parts) {
-    return vscode15.Uri.joinPath(this.context.globalStorageUri, ...parts).fsPath;
+    return vscode17.Uri.joinPath(this.context.globalStorageUri, ...parts).fsPath;
   }
   // Starts the tool server on first use and writes this CLI's MCP config.
   async tools(cli, mode) {
@@ -21616,16 +24836,17 @@ var AgentHost = class {
     });
     const { url, token } = await this.server;
     const file = this.storage(`mcp-${cli}.json`);
-    await import_fs3.promises.mkdir(this.storage(), { recursive: true });
+    await import_fs4.promises.mkdir(this.storage(), { recursive: true });
     const extra = config3().get("mcp.servers", {});
-    await import_fs3.promises.writeFile(file, mcpConfigJson(cli, url, token, extra), { encoding: "utf8", mode: 384 });
-    return { args: mcpArgs(cli, url, file, mode), env: { DEVTOOL_MCP_TOKEN: token } };
+    const json = mcpConfigJson(cli, url, token, extra);
+    await import_fs4.promises.writeFile(file, json, { encoding: "utf8", mode: 384 });
+    return { args: mcpArgs(cli, url, file, mode), env: { DEVTOOL_MCP_TOKEN: token }, config: json };
   }
   // Shows the agent's own terminal. A request is handed to a new one in a file, or typed into an open one.
   async terminal(agentId, request2, fresh = false) {
     const agent = agentById(agentId);
     if (agent.kind === "api") {
-      void vscode15.window.showInformationMessage(
+      void vscode17.window.showInformationMessage(
         "Terminals need a CLI agent: pick Claude Code, Codex, Copilot or your own."
       );
       return;
@@ -21638,36 +24859,79 @@ var AgentHost = class {
     }
     const exe = agentCommand(agent);
     const tools = agent.cli ? await this.tools(agent.cli, "terminal") : { args: [], env: {} };
-    let file;
-    if (request2) {
-      const dir = this.storage("context");
-      await import_fs3.promises.rm(dir, { recursive: true, force: true });
-      await import_fs3.promises.mkdir(dir, { recursive: true });
-      file = { file: this.storage("context", `request-${Date.now()}.md`), dir };
-      await import_fs3.promises.writeFile(file.file, request2.prompt, { encoding: "utf8", mode: 384 });
-    }
+    const file = request2 && await this.requestFile(request2.prompt);
     const cwd = agentCwd(agent);
     const command = agent.custom ? shellCommand(exe, fillArgs(agent.custom.terminalArgs ?? [], { promptFile: file?.file, workspace: cwd })) : terminalCommand(agent.cli, exe, [...tools.args, ...extraArgs(agent)], file);
-    const terminal = vscode15.window.createTerminal({
+    const terminal = vscode17.window.createTerminal({
       name: `Agent: ${agent.label}`,
       cwd,
       env: { ...agentEnv(agent), ...tools.env }
     });
     this.terminals.set(agent.id, terminal);
     terminal.show();
-    const call = /pwsh|powershell/i.test(vscode15.env.shell) && command.startsWith('"') ? `& ${command}` : command;
-    terminal.sendText(call);
+    typeCommand(terminal, command);
+  }
+  async requestFile(prompt) {
+    const dir = this.storage("context");
+    await import_fs4.promises.rm(dir, { recursive: true, force: true });
+    await import_fs4.promises.mkdir(dir, { recursive: true });
+    const file = this.storage("context", `request-${Date.now()}.md`);
+    await import_fs4.promises.writeFile(file, prompt, { encoding: "utf8", mode: 384 });
+    return { file, dir };
+  }
+  /** The command and environment for an interactive Claude Code on one session. */
+  async claudeSession(mode, session, prompt) {
+    const agent = agentById("claude");
+    const exe = agentCommand(agent);
+    const tools = await this.tools("claude", mode);
+    const file = prompt ? await this.requestFile(prompt) : void 0;
+    const args = sessionArgs(session, referenceFolders(), mode);
+    const command = terminalCommand("claude", exe, [...args, ...tools.args, ...extraArgs(agent)], file);
+    return { command, label: agent.label, env: { ...agentEnv(agent), ...tools.env } };
   }
   dispose() {
     void this.server?.then((s) => s.close());
   }
 };
+var SESSION = "devtool.ai.claudeSession";
+var PAGE = 80;
+var historyMessage = (shown) => ({
+  type: "history",
+  title: shown.title,
+  cwd: shown.cwd,
+  items: shown.items.slice(shown.from),
+  earlier: shown.from,
+  readOnly: shown.readOnly,
+  session: shown.session
+});
 var ChatView = class {
   constructor(context, monitor, host) {
     this.context = context;
     this.monitor = monitor;
     this.host = host;
-    this.settingsWatcher = vscode15.workspace.onDidChangeConfiguration((e) => {
+    this.session = new ClaudeSession({
+      sessionId: this.saved.id,
+      onSessionId: (id) => void context.workspaceState.update(SESSION, id ? { ...this.saved, id } : void 0)
+    });
+    const closed = (was) => {
+      void this.inTurn(async () => {
+        this.postSide();
+        if (!this.busy) await this.adopt(was);
+      }).catch((err) => this.fail(err));
+    };
+    const inPanel = vscode17.workspace.getConfiguration("devtool").get("ai.terminal") !== "window";
+    const library = inPanel ? loadPty(vscode17.env?.appRoot) : void 0;
+    this.panelTerminal = library ? new PanelTerminal(library, {
+      output: (data, reset) => {
+        for (const surface of this.surfaces) void surface.postMessage({ type: "pty", data, reset });
+      },
+      closed
+    }) : void 0;
+    this.live = this.panelTerminal ?? new SessionTerminal(context.workspaceState, closed);
+    this.settingsWatcher = vscode17.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("devtool.claude")) {
+        for (const surface of this.surfaces) void surface.postMessage({ type: "folderChanged" });
+      }
       if (!e.affectsConfiguration("devtool.ai")) return;
       for (const surface of this.surfaces) void surface.postMessage({ type: "agents", agents: this.agentList() });
     });
@@ -21677,12 +24941,28 @@ var ChatView = class {
   host;
   abort;
   history = [];
+  /** How many entries of `history` the Claude session already has. */
+  seen = 0;
+  session;
   transcript = [];
   // replayed when another surface opens
   surfaces = /* @__PURE__ */ new Set();
   panel;
   busy = false;
+  past = new PastSessions();
+  /** The past conversation on screen, if one was opened or restored. */
+  shown;
+  /** Counts requests to show a conversation, so that only the newest one is drawn. */
+  showing = 0;
+  restoring;
   settingsWatcher;
+  live;
+  panelTerminal;
+  /** Changes of side and of conversation happen one at a time, so that the two sides never overlap. */
+  turns = Promise.resolve();
+  get saved() {
+    return this.context.workspaceState.get(SESSION, {});
+  }
   agentList() {
     return agents().map((a) => ({
       id: a.id,
@@ -21697,56 +24977,183 @@ var ChatView = class {
   }
   output;
   log(line) {
-    this.output ??= vscode15.window.createOutputChannel("Dev Chat", { log: true });
+    this.output ??= vscode17.window.createOutputChannel("Dev Chat", { log: true });
     this.output.info(line);
   }
   async resolveWebviewView(view) {
     await this.attach(view.webview);
-    view.onDidDispose(() => this.surfaces.delete(view.webview));
+    view.onDidDispose(() => {
+      this.past.cancel(view.webview);
+      this.surfaces.delete(view.webview);
+    });
   }
   async attach(webview) {
     const { buildChatHtml: buildChatHtml2 } = await Promise.resolve().then(() => (init_chatHtml(), chatHtml_exports));
-    webview.options = { enableScripts: true, localResourceRoots: [] };
+    const media = this.panelTerminal ? vscode17.Uri.joinPath(this.context.extensionUri, "dist", "media") : void 0;
+    webview.options = { enableScripts: true, localResourceRoots: media ? [media] : [] };
     webview.onDidReceiveMessage((m) => void this.onMessage(webview, m));
-    webview.html = buildChatHtml2((0, import_crypto9.randomBytes)(16).toString("base64"));
+    const file = (name) => webview.asWebviewUri(vscode17.Uri.joinPath(media, name)).toString();
+    const assets = media ? {
+      scripts: [file("xterm.js"), file("addon-fit.js")],
+      style: file("xterm.css"),
+      cspSource: webview.cspSource
+    } : void 0;
+    webview.html = buildChatHtml2((0, import_crypto9.randomBytes)(16).toString("base64"), assets);
   }
   async popOut() {
     if (this.panel) {
       this.panel.reveal();
       return;
     }
-    const panel4 = vscode15.window.createWebviewPanel("devtool.chatPanel", "Dev Tool Chat", vscode15.ViewColumn.Active, {
+    const panel5 = vscode17.window.createWebviewPanel("devtool.chatPanel", "Dev Tool Chat", vscode17.ViewColumn.Active, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: []
     });
-    this.panel = panel4;
-    const webview = panel4.webview;
-    panel4.onDidDispose(() => {
+    this.panel = panel5;
+    const webview = panel5.webview;
+    panel5.onDidDispose(() => {
+      this.past.cancel(webview);
       this.surfaces.delete(webview);
       this.panel = void 0;
     });
     await this.attach(webview);
-    await vscode15.commands.executeCommand("workbench.action.moveEditorToNewWindow");
+    await vscode17.commands.executeCommand("workbench.action.moveEditorToNewWindow");
   }
   dispose() {
     this.settingsWatcher.dispose();
-    this.output?.dispose();
+    this.live.dispose();
+    this.session.dispose();
     this.abort?.abort();
+    this.output?.dispose();
     this.panel?.dispose();
+  }
+  inTurn(work) {
+    const result = this.turns.then(work);
+    this.turns = result.catch(() => void 0);
+    return result;
+  }
+  sideMessage() {
+    const live = this.live.saved;
+    const embedded = !!this.panelTerminal;
+    return { type: "side", side: live?.side ?? "chat", open: !!live, embedded };
+  }
+  postSide() {
+    for (const surface of this.surfaces) void surface.postMessage(this.sideMessage());
+  }
+  // Draws what was said in the terminal, and makes that session the one the next chat message continues.
+  async adopt(was) {
+    let file = await this.past.find(was.id);
+    if (!file) return;
+    file = await continuedIn(file, was.since) ?? file;
+    if (file.id === was.id && file.modified === was.read) return;
+    await this.show(file);
+    if (this.live.saved?.id === was.id) this.live.update({ id: file.id, read: file.modified });
+  }
+  // The switch to the terminal: the chat's CLI process ends, then one terminal runs the same session.
+  async toTerminal(mode, text5, kinds) {
+    if (this.busy) {
+      void vscode17.window.showInformationMessage("A reply is still running. Press Stop, then switch to the terminal.");
+      return;
+    }
+    if (this.shown?.readOnly) {
+      void vscode17.window.showInformationMessage(`${this.shown.readOnly} Press New to start another.`);
+      return;
+    }
+    const state4 = await this.live.find();
+    if (state4 === "detached") return this.detached();
+    const open = state4 === "open" ? this.live.saved : void 0;
+    const reuse = open && !open.exited && open.mode === mode;
+    if (!reuse && mode === "full" && !await this.confirmFull()) return;
+    if (reuse) {
+      await this.session.end();
+      this.live.show(text5);
+      this.live.update({ side: "terminal" });
+      this.postSide();
+      return;
+    }
+    const prompt = text5 ? buildPrompt(text5, await collect(kinds, this.monitor), referenceFolders()) : void 0;
+    await this.session.end();
+    let id = open?.id ?? this.session.sessionId;
+    const file = id ? await this.past.find(id) : void 0;
+    const isNew = !file;
+    if (!id || isNew) id = (0, import_crypto9.randomUUID)();
+    if (isNew) this.session.reset();
+    const own = this.saved.cwd;
+    const cwd = own && await isDirectory(own) ? own : agentCwd(agentById("claude"));
+    if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
+    const run21 = await this.host.claudeSession(mode, { id, isNew }, prompt);
+    const live = { id, mode, side: "terminal", since: Date.now(), read: file?.modified ?? 0 };
+    if (open?.exited && open.mode === mode) {
+      this.live.update(live);
+      this.live.restart(run21.command);
+    } else {
+      if (open) await this.live.close();
+      const name = `Agent: ${run21.label} (${id.slice(0, 8)})`;
+      await this.live.start({ name, cwd, env: run21.env }, run21.command, live);
+    }
+    this.postSide();
+  }
+  async toChat() {
+    await this.live.find();
+    const live = this.live.saved;
+    if (!live) return this.postSide();
+    this.live.update({ side: "chat" });
+    this.postSide();
+    await this.adopt(live);
+  }
+  detached() {
+    void vscode17.window.showWarningMessage(
+      "The terminal from before the reload is still running this conversation, and VS Code has not shown it again yet. Try again in a moment, or close it."
+    );
+  }
+  /**
+   * Ends the terminal before the chat writes or moves to another conversation. Asks first when the terminal is the
+   * live side. False means that nothing may be changed.
+   */
+  async leaveTerminal(question) {
+    const state4 = await this.live.find();
+    if (state4 === "detached") {
+      this.detached();
+      return false;
+    }
+    if (state4 === "none") return true;
+    if (this.live.saved?.side === "terminal") {
+      const close = "Close terminal";
+      const choice2 = await vscode17.window.showWarningMessage(question, { modal: true }, close);
+      if (choice2 !== close) return false;
+    }
+    await this.live.close();
+    this.postSide();
+    return true;
+  }
+  // Sends from the chat. Claude Code's session has one writer, so its terminal is closed and read first.
+  async deliver(agentId, mode, text5, kinds, extra = []) {
+    const { reply } = await this.inTurn(async () => {
+      const agent = agentById(agentId);
+      if (agent.kind === "cli" && agent.cli === "claude") {
+        await this.live.find();
+        const live = this.live.saved;
+        if (!await this.leaveTerminal("The conversation is live in the terminal. Close it and send from the chat?"))
+          return { reply: void 0 };
+        if (live) await this.adopt(live);
+      }
+      return { reply: this.send(agentId, mode, text5, kinds, extra) };
+    });
+    await reply;
   }
   // Shows an error in the chat, and offers the set-up when the agent's program is missing.
   fail(err) {
     this.emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
     if (err instanceof AgentNotFound) {
-      void vscode15.window.showErrorMessage(`Dev Tool: ${err.message}`, "Set up chat agents").then((choice2) => choice2 ? configureAgents() : void 0);
+      void vscode17.window.showErrorMessage(`Dev Tool: ${err.message}`, "Set up chat agents").then((choice2) => choice2 ? configureAgents() : void 0);
     }
   }
   // "Fix with Dev Chat": opens the chat, sends the error with its analysis, and lets the agent work on it.
   async fixIssue(issue) {
     if (this.busy) {
       const stop = "Stop and fix";
-      const choice2 = await vscode15.window.showWarningMessage(
+      const choice2 = await vscode17.window.showWarningMessage(
         "Dev Chat is still answering. Stop it and fix this error instead?",
         { modal: true },
         stop
@@ -21762,8 +25169,8 @@ var ChatView = class {
       body: `$ ${issue.run.command}
 ${issue.run.output}`
     };
-    await vscode15.commands.executeCommand("devtool.chat.focus");
-    void this.send(agent, mode, request2, [], [output2]).catch((err) => this.fail(err));
+    await vscode17.commands.executeCommand("devtool.chat.focus");
+    void this.deliver(agent, mode, request2, [], [output2]).catch((err) => this.fail(err));
   }
   emit(message) {
     this.transcript.push(message);
@@ -21773,6 +25180,79 @@ ${issue.run.output}`
     }
     if (this.transcript.length > 2e3) this.transcript.splice(0, 500);
     for (const surface of this.surfaces) void surface.postMessage(message);
+  }
+  // Shows a session from disk and makes it the conversation the next message continues.
+  async show(file, unlessUsed = false) {
+    const turn = ++this.showing;
+    const transcript = await loadTranscript(file.file);
+    const cwd = transcript.cwd;
+    const there = !!cwd && await isDirectory(cwd);
+    if (turn !== this.showing || unlessUsed && this.transcript.length) return;
+    this.abort?.abort();
+    this.abort = void 0;
+    this.busy = false;
+    this.history = [];
+    this.seen = 0;
+    let readOnly;
+    if (there) {
+      const folders = this.saved.id === file.id ? this.saved.folders : void 0;
+      await this.context.workspaceState.update(SESSION, { id: file.id, cwd, folders });
+      this.session.resume(file.id);
+    } else {
+      readOnly = cwd ? `Read only: the folder this conversation ran in no longer exists (${cwd}).` : "Read only: this session does not say which folder it ran in.";
+      this.session.reset();
+    }
+    const from = Math.max(0, transcript.items.length - PAGE);
+    this.shown = { title: transcript.title, cwd, items: transcript.items, from, readOnly, session: file.id };
+    this.transcript = [historyMessage(this.shown)];
+    this.replay();
+  }
+  replay() {
+    for (const surface of this.surfaces) {
+      for (const message of this.transcript) void surface.postMessage(message);
+    }
+  }
+  /**
+   * Reads the current conversation from disk again and draws it, for example after it was continued in a
+   * terminal. The CLI process is ended first, so that the next message resumes with everything in the file.
+   */
+  async reloadSession() {
+    const id = this.session.sessionId;
+    const file = id ? await this.past.find(id) : void 0;
+    if (!file) return false;
+    await this.session.end();
+    await this.show(file);
+    return true;
+  }
+  // After a restart the chat shows the conversation that the next message continues.
+  restore() {
+    return this.restoring ??= (async () => {
+      const id = this.session.sessionId;
+      if (!id || this.transcript.length) return;
+      try {
+        const file = await this.past.find(id);
+        if (file && this.session.sessionId === id) await this.show(file, true);
+      } catch (err) {
+        this.log(`Could not show the earlier conversation: ${err instanceof Error ? err.message : err}`);
+      }
+    })();
+  }
+  async openPast(id) {
+    if (!this.past.has(id)) return;
+    if (!await this.leaveTerminal("Close the terminal and open the other conversation?")) return;
+    const file = await this.past.find(id);
+    if (!file) throw new Error("That session is no longer there.");
+    await this.show(file);
+    await this.context.globalState.update("devtool.ai.agent", "claude");
+    for (const surface of this.surfaces)
+      void surface.postMessage({ type: "agents", agents: this.agentList(), selected: "claude" });
+  }
+  showEarlier() {
+    const at = this.transcript.findIndex((m) => m.type === "history");
+    if (!this.shown || !this.shown.from || at < 0) return;
+    this.shown.from = Math.max(0, this.shown.from - PAGE);
+    this.transcript[at] = { ...historyMessage(this.shown), keep: true };
+    this.replay();
   }
   async onMessage(webview, m) {
     const agent = agentById(m.agent ?? void 0).id;
@@ -21784,8 +25264,17 @@ ${issue.run.output}`
           agents: this.agentList(),
           verbose: this.verbose
         });
+        await this.restore();
         for (const message of this.transcript) await webview.postMessage(message);
+        await this.live.find();
+        await webview.postMessage(this.sideMessage());
+        const screen = this.panelTerminal?.screen;
+        if (screen) void webview.postMessage({ type: "pty", data: screen, reset: true });
         this.surfaces.add(webview);
+      } else if (m.type === "ptyInput") {
+        this.panelTerminal?.input(m.data);
+      } else if (m.type === "ptyResize") {
+        this.panelTerminal?.resize(m.cols, m.rows);
       } else if (m.type === "agent") {
         await this.context.globalState.update("devtool.ai.agent", agent);
       } else if (m.type === "verbose") {
@@ -21798,29 +25287,57 @@ ${issue.run.output}`
       } else if (m.type === "stop") {
         this.abort?.abort();
       } else if (m.type === "clear") {
-        this.abort?.abort();
-        this.abort = void 0;
-        this.history = [];
-        this.transcript = [];
-        for (const surface of this.surfaces) void surface.postMessage({ type: "cleared" });
+        await this.inTurn(async () => {
+          if (!await this.leaveTerminal("Close the terminal and start a new conversation?")) return;
+          this.abort?.abort();
+          this.abort = void 0;
+          this.busy = false;
+          this.history = [];
+          this.seen = 0;
+          this.session.reset();
+          this.showing++;
+          this.shown = void 0;
+          this.transcript = [];
+          for (const surface of this.surfaces) void surface.postMessage({ type: "cleared" });
+        });
+      } else if (m.type === "history") {
+        await this.past.list(webview, { seq: Number(m.seq), query: String(m.query ?? ""), all: m.all === true });
+      } else if (m.type === "historyClose") {
+        this.past.cancel(webview);
+      } else if (m.type === "openSession") {
+        await this.inTurn(() => this.openPast(m.id));
+      } else if (m.type === "earlier") {
+        this.showEarlier();
+      } else if (m.type === "chooseFolder") {
+        await this.past.chooseFolder();
       } else if (m.type === "open" && m.file) {
         await this.openFile(m.file);
+      } else if (m.type === "claudeFolder") {
+        await vscode17.commands.executeCommand("devtool.claude.manage");
+      } else if (m.type === "commands") {
+        const cwd = this.saved.cwd ?? agentCwd(agentById("claude"));
+        await webview.postMessage({ type: "commands", items: slashNames(claudeUserFolders(cwd)) });
       } else if (m.type === "review") {
-        await vscode15.commands.executeCommand("workbench.view.scm");
+        await vscode17.commands.executeCommand("workbench.view.scm");
       } else if (m.type === "fix") {
         const kinds = m.context?.length ? m.context : ["terminal", "problems"];
         const request2 = m.text || "Find the cause of this problem and fix it.";
         const prompt = buildPrompt(request2, await collect(kinds, this.monitor), referenceFolders());
         await this.host.terminal(agent, { typed: "", prompt }, true);
+      } else if (m.type === "chat") {
+        await this.inTurn(() => this.toChat());
+      } else if (m.type === "terminal" && agent === "claude") {
+        const mode = m.mode === "full" || m.mode === "auto" ? m.mode : "read";
+        await this.inTurn(() => this.toTerminal(mode, m.text ?? "", m.context ?? []));
       } else if (m.type === "terminal") {
-        const text4 = m.text ?? "";
-        const prompt = text4 ? buildPrompt(text4, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
-        await this.host.terminal(agent, text4 ? { typed: text4, prompt } : void 0);
+        const text5 = m.text ?? "";
+        const prompt = text5 ? buildPrompt(text5, await collect(m.context ?? [], this.monitor), referenceFolders()) : "";
+        await this.host.terminal(agent, text5 ? { typed: text5, prompt } : void 0);
       } else if (m.type === "send" && m.text) {
         const mode = agentById(agent).custom ? "read" : m.mode === "full" || m.mode === "auto" ? m.mode : "read";
         if (mode === "full" && !await this.confirmFull()) {
           this.emit({ type: "error", message: "Full access was not confirmed. Nothing was sent." });
-        } else await this.send(agent, mode, m.text, m.context ?? []);
+        } else await this.deliver(agent, mode, m.text, m.context ?? []);
       }
     } catch (err) {
       this.fail(err);
@@ -21828,7 +25345,7 @@ ${issue.run.output}`
   }
   async confirmFull() {
     if (this.fullConfirmed) return true;
-    const choice2 = await vscode15.window.showWarningMessage(
+    const choice2 = await vscode17.window.showWarningMessage(
       "Give the agent full access for this session?",
       {
         modal: true,
@@ -21841,23 +25358,50 @@ ${issue.run.output}`
   // Paths come from agent output, so only files inside the project or a reference folder are opened.
   async openFile(file) {
     const roots = [
-      ...(vscode15.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
+      ...(vscode17.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
       ...referenceFolders().filter(isSafePath)
     ];
-    const full = path5.resolve(roots[0] ?? "", file);
+    const full = path10.resolve(roots[0] ?? "", file);
     const inside = roots.some((r) => {
-      const rel = path5.relative(r, full);
-      return rel !== "" && !rel.startsWith("..") && !path5.isAbsolute(rel);
+      const rel = path10.relative(r, full);
+      return rel !== "" && !rel.startsWith("..") && !path10.isAbsolute(rel);
     });
-    if (inside) await vscode15.window.showTextDocument(vscode15.Uri.file(full), { preview: true });
+    if (inside) await vscode17.window.showTextDocument(vscode17.Uri.file(full), { preview: true });
   }
-  async send(agentId, mode, text4, kinds, extra = []) {
+  // One message to the running Claude session: the new text, what is attached to it, and only what that
+  // session has not seen yet.
+  async ask(launch, text5, attachments, signal, parser, handle, watch) {
+    const fresh = !this.session.sessionId;
+    const folders = JSON.stringify(referenceFolders());
+    const tellFolders = fresh || this.saved.folders !== folders;
+    const missed = this.history.slice(fresh ? 0 : this.seen);
+    const command = text5.trim().startsWith("/") && !attachments.some((a) => a.body.trim());
+    const request2 = missed.length ? ["Earlier in this chat:", ...missed, `User: ${text5}`].join("\n\n").slice(-3e4) : text5;
+    const message = command ? text5.trim() : buildPrompt(request2, attachments, tellFolders ? referenceFolders() : []);
+    await this.session.send(launch, {
+      text: message,
+      signal,
+      watch,
+      onLine: (line) => parser.push(`${line}
+`).forEach(handle),
+      onSent: () => {
+        if (command) return;
+        this.seen = this.history.length;
+        void this.context.workspaceState.update(SESSION, { id: this.session.sessionId, folders });
+      }
+    });
+  }
+  async send(agentId, mode, text5, kinds, extra = []) {
     const agent = agentById(agentId);
+    if (this.shown?.readOnly) {
+      this.emit({ type: "error", message: `${this.shown.readOnly} Press New to start another.` });
+      return;
+    }
     this.abort?.abort();
     const abort = this.abort = new AbortController();
     this.busy = true;
-    this.emit({ type: "user", text: text4 });
-    const request2 = [...this.history, `User: ${text4}`].join("\n\n").slice(-3e4);
+    this.emit({ type: "user", text: text5, agent: agent.id });
+    const request2 = [...this.history, `User: ${text5}`].join("\n\n").slice(-3e4);
     let answer = "";
     let errors = "";
     let heard = () => void 0;
@@ -21869,11 +25413,11 @@ ${issue.run.output}`
         this.emit({ type: "raw", entry: entry2 });
       }
     };
-    const raw = traffic ? (part, text5) => show4(traffic.push(part, text5)) : void 0;
+    const raw = traffic ? (part, text6, repeatInit) => show4(traffic.push(part, text6, repeatInit)) : void 0;
     const watch = { log: (line) => this.log(line), stderr: (soFar) => void (errors = soFar), raw };
     const handle = (event) => {
       if (this.abort !== abort) return;
-      heard();
+      if (event.kind !== "meta") heard();
       if (event.kind === "text") answer += event.text;
       this.emit({ type: "event", event });
     };
@@ -21884,7 +25428,9 @@ ${issue.run.output}`
       this.emit({ type: "notice", message: quietMessage(agent.label, errors, quietSeconds) });
     };
     const run21 = async () => {
-      const prompt = buildPrompt(request2, [...await collect(kinds, this.monitor), ...extra], referenceFolders());
+      const attachments = [...await collect(kinds, this.monitor), ...extra];
+      const keepsContext = agent.kind === "cli" && agent.cli === "claude";
+      const prompt = keepsContext ? "" : buildPrompt(request2, attachments, referenceFolders());
       if (agent.kind === "api") {
         const { streamApi: streamApi2 } = await Promise.resolve().then(() => (init_api(), api_exports));
         const provider = config3().get("ai.api.provider", "anthropic");
@@ -21901,26 +25447,45 @@ ${issue.run.output}`
       } else {
         const { runCli: runCli2 } = await Promise.resolve().then(() => (init_runCli(), runCli_exports));
         const command = agentCommand(agent);
-        const cwd = agentCwd(agent);
+        const own = agent.kind === "cli" && agent.cli === "claude" ? this.saved.cwd : void 0;
+        const cwd = own && await isDirectory(own) ? own : agentCwd(agent);
         if (mode !== "read" && !cwd) throw new Error("Open a folder before letting an agent edit files.");
-        const env14 = agentEnv(agent);
+        const env15 = agentEnv(agent);
         if (agent.custom) {
           const def = agent.custom;
           let promptFile;
           if (def.prompt === "file") {
             const dir = this.host.storagePath("context");
-            await import_fs3.promises.rm(dir, { recursive: true, force: true });
-            await import_fs3.promises.mkdir(dir, { recursive: true });
+            await import_fs4.promises.rm(dir, { recursive: true, force: true });
+            await import_fs4.promises.mkdir(dir, { recursive: true });
             promptFile = this.host.storagePath("context", `prompt-${Date.now()}.md`);
-            await import_fs3.promises.writeFile(promptFile, prompt, { encoding: "utf8", mode: 384 });
+            await import_fs4.promises.writeFile(promptFile, prompt, { encoding: "utf8", mode: 384 });
             raw?.("stdin", `(written to ${promptFile})
 ${prompt}`);
           }
           const parser = createParser(def.output);
           const onData = (chunk) => parser.push(chunk).forEach(handle);
           const args = fillArgs(def.args, { promptFile, workspace: cwd });
-          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env14, watch);
+          await runCli2(command, args, cwd, def.prompt === "stdin" ? prompt : "", onData, abort.signal, env15, watch);
           parser.end().forEach(handle);
+        } else if (keepsContext) {
+          const tools = await this.host.tools("claude", mode);
+          const launch = {
+            executable: command,
+            args: [...chatArgs("claude", referenceFolders(), mode), ...tools.args, ...extraArgs(agent)],
+            cwd,
+            env: { ...env15, ...tools.env },
+            extra: tools.config
+          };
+          const parser = createParser("claude");
+          const ask = () => this.ask(launch, text5, attachments, abort.signal, parser, handle, watch);
+          try {
+            await ask();
+          } catch (err) {
+            if (!(err instanceof SessionNotFound)) throw err;
+            handle({ kind: "error", message: `${err.message} Starting a new one.` });
+            await ask();
+          }
         } else {
           const cli = agent.cli;
           const parser = createParser(cli);
@@ -21928,7 +25493,7 @@ ${prompt}`);
           const tools = await this.host.tools(cli, mode);
           const args = [...chatArgs(cli, referenceFolders(), mode)];
           args.splice(cli === "codex" ? args.length - 1 : args.length, 0, ...tools.args, ...extraArgs(agent));
-          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env14, ...tools.env }, watch);
+          await runCli2(command, args, cwd, prompt, onData, abort.signal, { ...env15, ...tools.env }, watch);
           parser.end().forEach(handle);
         }
       }
@@ -21946,7 +25511,9 @@ ${prompt}`);
       });
       show4(traffic?.flush() ?? []);
       if (this.abort !== abort) return;
-      this.history.push(`User: ${text4}`, `Assistant: ${answer}`);
+      const upToDate = agent.kind === "cli" && agent.cli === "claude" && this.seen === this.history.length;
+      this.history.push(`User: ${text5}`, `Assistant: ${answer}`);
+      if (upToDate) this.seen = this.history.length;
       this.emit({ type: "done", review: mode !== "read" && agent.kind === "cli" });
     } catch (err) {
       show4(traffic?.flush() ?? []);
@@ -21976,7 +25543,7 @@ function registerHarness(context) {
   const fix = async (run21) => {
     const target2 = run21 && "command" in run21 ? run21 : monitor.latestProblem();
     if (!target2) {
-      void vscode15.window.showInformationMessage(
+      void vscode17.window.showInformationMessage(
         "No terminal output captured yet. Run a command in a terminal with shell integration."
       );
       return;
@@ -21996,37 +25563,37 @@ function registerHarness(context) {
     issues,
     host,
     ...connections.register(),
-    vscode15.commands.registerCommand("devtool.codeMap", async () => (await Promise.resolve().then(() => (init_codeMap(), codeMap_exports))).openCodeMap(codeIndex)),
-    vscode15.commands.registerCommand(
+    vscode17.commands.registerCommand("devtool.codeMap", async () => (await Promise.resolve().then(() => (init_codeMap(), codeMap_exports))).openCodeMap(codeIndex)),
+    vscode17.commands.registerCommand(
       "devtool.agent.terminal",
-      () => host.terminal(context.globalState.get("devtool.ai.agent", "claude")).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
+      () => host.terminal(context.globalState.get("devtool.ai.agent", "claude")).catch((e) => void vscode17.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
     ),
-    vscode15.commands.registerCommand("devtool.chat.popOut", () => chat.popOut()),
-    vscode15.window.registerWebviewViewProvider("devtool.chat", chat, {
+    vscode17.commands.registerCommand("devtool.chat.popOut", () => chat.popOut()),
+    vscode17.window.registerWebviewViewProvider("devtool.chat", chat, {
       webviewOptions: { retainContextWhenHidden: true }
     }),
-    vscode15.window.registerTreeDataProvider("devtool.terminalIssues", monitor),
-    vscode15.commands.registerCommand(
+    vscode17.window.registerTreeDataProvider("devtool.terminalIssues", monitor),
+    vscode17.commands.registerCommand(
       "devtool.terminal.fix",
-      (run21) => fix(run21).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
+      (run21) => fix(run21).catch((e) => void vscode17.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`))
     ),
-    vscode15.commands.registerCommand("devtool.terminal.clear", () => monitor.clear()),
-    vscode15.commands.registerCommand("devtool.terminal.clearTerminal", (session) => monitor.clear(session)),
-    vscode15.commands.registerCommand("devtool.terminal.open", () => issues.show()),
-    vscode15.commands.registerCommand("devtool.terminal.analyse", (issue) => issues.show(issueFrom(issue))),
-    vscode15.commands.registerCommand("devtool.terminal.fixWithChat", (node) => {
+    vscode17.commands.registerCommand("devtool.terminal.clear", () => monitor.clear()),
+    vscode17.commands.registerCommand("devtool.terminal.clearTerminal", (session) => monitor.clear(session)),
+    vscode17.commands.registerCommand("devtool.terminal.open", () => issues.show()),
+    vscode17.commands.registerCommand("devtool.terminal.analyse", (issue) => issues.show(issueFrom(issue))),
+    vscode17.commands.registerCommand("devtool.terminal.fixWithChat", (node) => {
       const issue = issueFrom(node);
       if (!issue) {
-        void vscode15.window.showInformationMessage("No terminal error captured yet.");
+        void vscode17.window.showInformationMessage("No terminal error captured yet.");
         return;
       }
-      return chat.fixIssue(issue).catch((e) => void vscode15.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`));
+      return chat.fixIssue(issue).catch((e) => void vscode17.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : e}`));
     }),
-    vscode15.commands.registerCommand("devtool.ai.configure", () => configureAgents()),
-    vscode15.commands.registerCommand("devtool.ai.setApiKey", async () => {
-      const provider = await vscode15.window.showQuickPick(["anthropic", "openai"], { title: "API provider" });
+    vscode17.commands.registerCommand("devtool.ai.configure", () => configureAgents()),
+    vscode17.commands.registerCommand("devtool.ai.setApiKey", async () => {
+      const provider = await vscode17.window.showQuickPick(["anthropic", "openai"], { title: "API provider" });
       if (!provider) return;
-      const key = await vscode15.window.showInputBox({
+      const key = await vscode17.window.showInputBox({
         title: `API key for ${provider}`,
         prompt: "Stored in VS Code secret storage. Leave empty to remove it.",
         password: true,
@@ -22037,27 +25604,28 @@ function registerHarness(context) {
       else await context.secrets.delete(`devtool.ai.key.${provider}`);
     })
   );
+  return { reloadSession: () => chat.reloadSession() };
 }
 
 // src/flow/register.ts
-var vscode17 = __toESM(require("vscode"));
+var vscode19 = __toESM(require("vscode"));
 function registerFlow(context) {
   const controller = () => Promise.resolve().then(() => (init_controller(), controller_exports));
   context.subscriptions.push(
-    vscode17.window.registerWebviewViewProvider("devtool.flow", {
+    vscode19.window.registerWebviewViewProvider("devtool.flow", {
       resolveWebviewView: async (view) => (await controller()).attachView(context, view)
     })
   );
   for (const name of ["open", "newTicketBranch", "commit", "openPr", "scanStaged", "scanTree"]) {
     context.subscriptions.push(
-      vscode17.commands.registerCommand(`devtool.flow.${name}`, async () => (await controller()).run(context, name))
+      vscode19.commands.registerCommand(`devtool.flow.${name}`, async () => (await controller()).run(context, name))
     );
   }
-  if (vscode17.workspace.getConfiguration("devtool").get("flow.statusBar"))
+  if (vscode19.workspace.getConfiguration("devtool").get("flow.statusBar"))
     void controller().then((c) => c.syncStatusBar(context));
   context.subscriptions.push(
-    vscode17.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("devtool.flow.statusBar") && vscode17.workspace.getConfiguration("devtool").get("flow.statusBar"))
+    vscode19.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("devtool.flow.statusBar") && vscode19.workspace.getConfiguration("devtool").get("flow.statusBar"))
         void controller().then((c) => c.syncStatusBar(context));
     })
   );
@@ -22083,8 +25651,8 @@ function activate(context) {
   registerTool("api-client", async () => (await Promise.resolve().then(() => (init_commands(), commands_exports))).tool);
   registerContextActions(context);
   configureLimits(
-    (key) => vscode34.workspace.getConfiguration("devtool").get(key),
-    (message) => void vscode34.window.showWarningMessage(`Dev Tool: ${message}`)
+    (key) => vscode38.workspace.getConfiguration("devtool").get(key),
+    (message) => void vscode38.window.showWarningMessage(`Dev Tool: ${message}`)
   );
   registerFileActions(context);
   registerHarness(context);
@@ -22095,16 +25663,16 @@ function activate(context) {
   registerTool("timestamps", async () => (await Promise.resolve().then(() => (init_timestampsTool(), timestampsTool_exports))).tool);
   registerTool("json-utilities", async () => (await Promise.resolve().then(() => (init_utilitiesTool2(), utilitiesTool_exports2))).tool);
   context.subscriptions.push(
-    vscode34.commands.registerCommand("devtool.jsonFormat", async () => (await Promise.resolve().then(() => (init_jsonTool(), jsonTool_exports))).run())
+    vscode38.commands.registerCommand("devtool.jsonFormat", async () => (await Promise.resolve().then(() => (init_jsonTool(), jsonTool_exports))).run())
   );
   const regex = () => Promise.resolve().then(() => (init_regexTool(), regexTool_exports));
   context.subscriptions.push(
-    vscode34.workspace.onDidChangeTextDocument(async (e) => (await regex()).onDocumentChanged(e))
+    vscode38.workspace.onDidChangeTextDocument(async (e) => (await regex()).onDocumentChanged(e))
   );
   const diff = () => Promise.resolve().then(() => (init_diffTool(), diffTool_exports));
   const state4 = new ToolState(context.globalState);
   const tree = new ToolTreeProvider(state4);
-  const view = vscode34.window.createTreeView("devtool.tools", {
+  const view = vscode38.window.createTreeView("devtool.tools", {
     treeDataProvider: tree,
     showCollapseAll: true
   });
@@ -22128,7 +25696,7 @@ function activate(context) {
   const openTool = async (toolId) => {
     const tool21 = TOOLS.find((t) => t.id === toolId);
     if (!tool21) {
-      void vscode34.window.showInformationMessage(`Unknown tool: ${toolId}`);
+      void vscode38.window.showInformationMessage(`Unknown tool: ${toolId}`);
       return;
     }
     const transform = inToolbox[tool21.id];
@@ -22140,7 +25708,7 @@ function activate(context) {
     }
     const loading = loadTool(tool21.id);
     if (!loading) {
-      void vscode34.window.showErrorMessage(`${tool21.label} has no loader registered.`);
+      void vscode38.window.showErrorMessage(`${tool21.label} has no loader registered.`);
       return;
     }
     await state4.markUsed(toolId);
@@ -22149,82 +25717,86 @@ function activate(context) {
       const module2 = await loading;
       await module2.run();
     } catch (err) {
-      void vscode34.window.showErrorMessage(`${tool21.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+      void vscode38.window.showErrorMessage(`${tool21.label} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
   context.subscriptions.push(
     tree,
     view,
-    vscode34.commands.registerCommand("devtool.openTool", openTool),
-    vscode34.commands.registerCommand("devtool.searchTools", async () => {
+    vscode38.commands.registerCommand("devtool.openTool", openTool),
+    vscode38.commands.registerCommand("devtool.searchTools", async () => {
       const toolId = await searchTools();
       if (toolId) {
         await openTool(toolId);
       }
     }),
-    vscode34.commands.registerCommand("devtool.regexReplace", async () => (await regex()).replace()),
-    vscode34.commands.registerCommand("devtool.regexCopy", async () => (await regex()).copyRegex()),
-    vscode34.commands.registerCommand("devtool.quickClipboard", async () => (await quick()).selectionVsClipboard()),
-    vscode34.commands.registerCommand("devtool.quickTwoSelections", async () => (await quick()).twoSelections()),
-    vscode34.commands.registerCommand("devtool.quickFiles", async () => (await quick()).twoFiles()),
-    vscode34.commands.registerCommand("devtool.diffSwap", async () => (await diff()).swap()),
-    vscode34.commands.registerCommand("devtool.diffClear", async () => (await diff()).clear()),
-    vscode34.commands.registerCommand("devtool.diffSummary", async () => (await diff()).summarize()),
-    vscode34.commands.registerCommand("devtool.diffCopy", async () => (await diff()).copyDifferences()),
-    vscode34.commands.registerCommand("devtool.toggleFavorite", async (node) => {
+    vscode38.commands.registerCommand("devtool.regexReplace", async () => (await regex()).replace()),
+    vscode38.commands.registerCommand("devtool.regexCopy", async () => (await regex()).copyRegex()),
+    vscode38.commands.registerCommand("devtool.quickClipboard", async () => (await quick()).selectionVsClipboard()),
+    vscode38.commands.registerCommand("devtool.quickTwoSelections", async () => (await quick()).twoSelections()),
+    vscode38.commands.registerCommand("devtool.quickFiles", async () => (await quick()).twoFiles()),
+    vscode38.commands.registerCommand("devtool.diffSwap", async () => (await diff()).swap()),
+    vscode38.commands.registerCommand("devtool.diffClear", async () => (await diff()).clear()),
+    vscode38.commands.registerCommand("devtool.diffSummary", async () => (await diff()).summarize()),
+    vscode38.commands.registerCommand("devtool.diffCopy", async () => (await diff()).copyDifferences()),
+    vscode38.commands.registerCommand("devtool.toggleFavorite", async (node) => {
       const toolId = node?.tool?.id;
       if (toolId) {
         await state4.toggleFavorite(toolId);
         tree.refresh();
       }
     }),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.showTools",
-      () => vscode34.commands.executeCommand("workbench.view.extension.devtool")
+      () => vscode38.commands.executeCommand("workbench.view.extension.devtool")
     ),
-    vscode34.commands.registerCommand("devtool.refreshTools", () => tree.refresh()),
-    vscode34.commands.registerCommand("devtool.clearState", async () => {
+    vscode38.commands.registerCommand("devtool.refreshTools", () => tree.refresh()),
+    vscode38.commands.registerCommand("devtool.clearState", async () => {
       await state4.reset();
       tree.refresh();
-      void vscode34.window.showInformationMessage("Dev Tool: favourites and recently used tools cleared.");
+      void vscode38.window.showInformationMessage("Dev Tool: favourites and recently used tools cleared.");
     }),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.reloadWindow",
       () => (
         // Reloading the window restarts every extension, including Dev Tool.
-        vscode34.commands.executeCommand("workbench.action.reloadWindow")
+        vscode38.commands.executeCommand("workbench.action.reloadWindow")
       )
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.openWorkbench",
       async () => (await Promise.resolve().then(() => (init_workbench(), workbench_exports))).openWorkbench(context)
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.magicClipboard",
       async () => (await Promise.resolve().then(() => (init_magic2(), magic_exports))).magicClipboard(context)
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.runRecipe",
       async () => (await Promise.resolve().then(() => (init_magic2(), magic_exports))).runRecipeCommand(context)
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.http.new",
       async () => (await Promise.resolve().then(() => (init_commands(), commands_exports))).newRequest(context)
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.http.send",
       async (line) => (await Promise.resolve().then(() => (init_commands(), commands_exports))).sendFromFile(context, typeof line === "number" ? line : void 0)
     ),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
       "devtool.http.importCurl",
       async () => (await Promise.resolve().then(() => (init_commands(), commands_exports))).importCurl(context)
     ),
-    vscode34.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
+    vscode38.languages.registerCodeLensProvider([{ language: "http" }, { pattern: "**/*.{http,rest}" }], {
       provideCodeLenses: async (doc) => new (await Promise.resolve().then(() => (init_commands(), commands_exports))).RequestCodeLens().provideCodeLenses(doc)
     }),
-    vscode34.commands.registerCommand(
+    vscode38.commands.registerCommand(
+      "devtool.claude.manage",
+      async () => (await Promise.resolve().then(() => (init_claudeManager(), claudeManager_exports))).openClaudeManager(context)
+    ),
+    vscode38.commands.registerCommand(
       "devtool.version",
-      () => vscode34.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
+      () => vscode38.window.showInformationMessage(`Dev Tool version ${String(context.extension.packageJSON.version)}`)
     )
   );
 }

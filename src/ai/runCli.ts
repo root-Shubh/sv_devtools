@@ -1,5 +1,5 @@
 // Runs a coding CLI once and streams its output. The prompt goes to stdin, never onto the command line.
-import { ChildProcess, execFile, spawn } from "child_process";
+import { ChildProcess, ChildProcessWithoutNullStreams, execFile, execFileSync, spawn } from "child_process";
 import * as path from "path";
 import { isSafePath } from "./agents";
 import { redact } from "./redact";
@@ -13,22 +13,35 @@ export interface RunWatch {
   log?: (line: string) => void;
   /** The end of the error output so far, each time it grows. */
   stderr?: (soFar: string) => void;
-  /** Everything sent and received, unchanged. Environment variables appear by name only. */
-  raw?: (part: RawPart, text: string) => void;
+  /**
+   * Everything sent and received, unchanged. Environment variables appear by name only.
+   * `repeatInit` marks a start-up event that a long-running CLI sends again for a later message.
+   */
+  raw?: (part: RawPart, text: string, repeatInit?: boolean) => void;
 }
 
 // Some CLIs repeat the request in their errors, and errors can quote a key.
-function safeErrors(errors: string, prompt: string): string {
+export function safeErrors(errors: string, prompt: string): string {
   const lines = errors.split(/\r?\n/).filter((l) => l.trim().length < 12 || !prompt.includes(l.trim()));
   return redact(lines.join("\n")).trim();
 }
 
 // Ends the CLI and everything it started. On Windows the direct child is only the shell around the real program.
-function killTree(child: ChildProcess): void {
+// `wait` blocks until that is done, for when VS Code is closing.
+export function killTree(child: ChildProcess, wait = false): void {
   if (!child.pid) return;
   if (process.platform === "win32") {
     const taskkill = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    execFile(taskkill, ["/pid", String(child.pid), "/t", "/f"], (error) => {
+    const args = ["/pid", String(child.pid), "/t", "/f"];
+    if (wait) {
+      try {
+        execFileSync(taskkill, args, { stdio: "ignore", timeout: 5000 });
+      } catch {
+        child.kill();
+      }
+      return;
+    }
+    execFile(taskkill, args, (error) => {
       if (error) child.kill();
     });
     return;
@@ -39,6 +52,40 @@ function killTree(child: ChildProcess): void {
     child.kill();
   }
 }
+
+/** Starts a CLI with its arguments quoted for the shell, and reports the command. */
+export function startCli(
+  executable: string,
+  args: string[],
+  cwd: string | undefined,
+  env: Record<string, string>,
+  watch: RunWatch
+): ChildProcessWithoutNullStreams {
+  // Windows installs these CLIs as .cmd files, which need a shell. Arguments are then quoted.
+  const windows = process.platform === "win32";
+  if (windows && !isSafePath(executable))
+    throw new Error("The CLI path has characters that are not safe on a command line.");
+  const quote = (a: string) => (windows ? `"${a}"` : a);
+  watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
+  const line = [quote(executable), ...args.map(quote)].join(" ");
+  const added = Object.keys(env).join(", ");
+  watch.raw?.(
+    "command",
+    `${line}\nfolder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `\nenvironment added (values hidden): ${added}` : ""}\n`
+  );
+  return spawn(quote(executable), args.map(quote), {
+    cwd,
+    shell: windows,
+    detached: !windows, // its own process group, so that Stop can end all of it
+    env: { ...process.env, ...env }
+  });
+}
+
+/** What a failure to start a CLI means to the person. */
+export const startError = (executable: string, e: NodeJS.ErrnoException): Error =>
+  e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e;
+
+export const aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
 
 export function runCli(
   executable: string,
@@ -51,31 +98,11 @@ export function runCli(
   watch: RunWatch = {}
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    // Windows installs these CLIs as .cmd files, which need a shell. Arguments are then quoted.
-    const windows = process.platform === "win32";
-    if (windows && !isSafePath(executable)) {
-      reject(new Error("The CLI path has characters that are not safe on a command line."));
-      return;
-    }
-    const aborted = () => Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
     if (signal.aborted) {
       reject(aborted());
       return;
     }
-    const quote = (a: string) => (windows ? `"${a}"` : a);
-    watch.log?.(redact(`Running ${[executable, ...args].map((a) => `"${a}"`).join(" ")}`));
-    const line = [quote(executable), ...args.map(quote)].join(" ");
-    const added = Object.keys(env).join(", ");
-    watch.raw?.(
-      "command",
-      `${line}\nfolder: ${cwd ?? process.cwd()}${windows ? "\nrun through: cmd.exe" : ""}${added ? `\nenvironment added (values hidden): ${added}` : ""}\n`
-    );
-    const child = spawn(quote(executable), args.map(quote), {
-      cwd,
-      shell: windows,
-      detached: !windows, // its own process group, so that Stop can end all of it
-      env: { ...process.env, ...env }
-    });
+    const child = startCli(executable, args, cwd, env, watch);
     const stop = () => {
       killTree(child);
       watch.log?.("Stopped before it finished.");
@@ -97,9 +124,7 @@ export function runCli(
       signal.removeEventListener("abort", stop);
       watch.log?.(`Could not start: ${e.code ?? e.message}`);
       watch.raw?.("exit", `could not start: ${e.message}`);
-      reject(
-        e.code === "ENOENT" ? new Error(`${executable} was not found. Install it or set its path in Settings.`) : e
-      );
+      reject(startError(executable, e));
     });
     child.on("close", (code) => {
       signal.removeEventListener("abort", stop);
