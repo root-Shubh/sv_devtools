@@ -114,6 +114,9 @@ export function safeArgs(args: unknown, what: string): string[] {
   const bad = (args as string[]).find((a) => !isSafeArg(a));
   if (bad !== undefined)
     throw new Error(`${what} contains a character that is not allowed on a command line: ${bad.slice(0, 40)}`);
+  // On Windows a final backslash would escape the closing quote and join this argument to the next.
+  const open = (args as string[]).find((a) => a.endsWith("\\"));
+  if (open !== undefined) throw new Error(`${what} cannot end in a backslash: ${open.slice(0, 40)}`);
   return args as string[];
 }
 

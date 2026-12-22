@@ -42,6 +42,8 @@ const fake = {
     onDidStartTerminalShellExecution: listen("start"),
     onDidEndTerminalShellExecution: listen("end"),
     onDidCloseTerminal: listen("close"),
+    onDidOpenTerminal: listen("open"),
+    terminals: [{ name: "already open" }, { name: "Agent: Claude Code" }],
     createOutputChannel: () => ({ error: () => undefined, warn: () => undefined, dispose: () => undefined }),
     createStatusBarItem: () => ({ show: () => undefined, hide: () => undefined, dispose: () => undefined })
   }
@@ -78,6 +80,9 @@ const lines = (s: { runs: { findings: { line: string }[] }[] }) => s.runs[0].fin
 const monitor = new TerminalMonitor();
 const web = terminal("zsh");
 const api = terminal("api");
+const startup = monitor.all().map((s) => s.name);
+// The other tests start from an empty list.
+for (const s of monitor.all()) handlers.close(s.terminal as never);
 
 test("each open terminal is its own section, with its issues under it", async () => {
   const build = run(web, "npm run build", ["src/a.ts(1,1): error TS2322: Bad\n", "done\n"]);
@@ -139,6 +144,78 @@ test("a closed terminal is no longer listed", () => {
     monitor.all().map((s) => s.name),
     ["api"]
   );
+});
+
+test("terminals are listed before they run anything, except agent terminals", () => {
+  assert.deepEqual(startup, ["already open"]);
+  handlers.open(terminal("fresh") as never);
+  handlers.open(terminal("Agent: Codex CLI") as never);
+  const fresh = monitor.all().find((s) => s.name === "fresh")!;
+  assert.equal(monitor.getTreeItem(fresh).description, "no issues");
+  assert.ok(!monitor.all().some((s) => s.name.startsWith("Agent: ")));
+});
+
+// Just enough of a page to run the script and look at what it drew.
+class Node {
+  children: Node[] = [];
+  style: Record<string, string> = {};
+  classList = { toggle: () => undefined };
+  open = false;
+  ontoggle?: () => void;
+  text = "";
+  constructor(readonly tag: string) {}
+  set textContent(value: string) {
+    this.text = value;
+    this.children = [];
+  }
+  appendChild(child: Node) {
+    this.children.push(child);
+    return child;
+  }
+  append(...children: Node[]) {
+    this.children.push(...children);
+  }
+  setAttribute() {}
+  all(tag: string): Node[] {
+    return this.children.flatMap((c) => [...(c.tag === tag ? [c] : []), ...c.all(tag)]);
+  }
+}
+
+test("expanded library frames stay expanded when new output arrives", () => {
+  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(buildIssuesHtml("abc"))![1];
+  const byId: Record<string, Node> = {};
+  let receive: (e: object) => void = () => undefined;
+  vm.runInNewContext(script, {
+    acquireVsCodeApi: () => ({ postMessage: () => undefined }),
+    document: {
+      getElementById: (id: string) => (byId[id] ??= new Node("div")),
+      createElement: (tag: string) => new Node(tag)
+    },
+    window: { addEventListener: (_: string, f: (e: object) => void) => (receive = f) }
+  });
+  const data = {
+    type: "state",
+    sessions: [],
+    selected: { session: 1, run: 2, line: "Error: x" },
+    detail: {
+      analysis: {
+        severity: "error",
+        frames: [{ kind: "library", text: "at load (node:internal)" }],
+        context: [],
+        causes: [],
+        steps: [],
+        ticks: "e",
+        position: 0
+      }
+    }
+  };
+  const group = () => byId.detail.all("details")[0];
+  receive({ data });
+  assert.equal(group().open, false);
+  group().open = true;
+  group().ontoggle!();
+  receive({ data });
+  assert.equal(group().open, true);
 });
 
 test("the Terminal Issues page has a strict policy, a valid script and no innerHTML", () => {

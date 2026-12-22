@@ -7130,6 +7130,8 @@ function safeArgs(args, what) {
   const bad = args.find((a) => !isSafeArg(a));
   if (bad !== void 0)
     throw new Error(`${what} contains a character that is not allowed on a command line: ${bad.slice(0, 40)}`);
+  const open = args.find((a) => a.endsWith("\\"));
+  if (open !== void 0) throw new Error(`${what} cannot end in a backslash: ${open.slice(0, 40)}`);
   return args;
 }
 function splitArgs2(line) {
@@ -18057,6 +18059,7 @@ function findIssues(output2, limit = 50) {
 init_redact();
 var MAX_RUNS = 20;
 var MAX_OUTPUT = 4e4;
+var isAgent = (t) => t.name.startsWith("Agent: ");
 var isSession = (n) => "terminal" in n && "runs" in n;
 var isIssue = (n) => "finding" in n;
 var failed = (r) => !!r.exitCode || r.findings.some((f) => f.severity === "error");
@@ -18082,6 +18085,11 @@ var TerminalMonitor = class {
         run21.running = false;
         this.finish(run21);
       }),
+      vscode8.window.onDidOpenTerminal((terminal) => {
+        if (isAgent(terminal)) return;
+        this.sessionFor(terminal);
+        this.changed.fire();
+      }),
       // A closed terminal is no longer active, so its section goes with it.
       vscode8.window.onDidCloseTerminal((terminal) => {
         if (!this.sessions.delete(terminal)) return;
@@ -18089,6 +18097,7 @@ var TerminalMonitor = class {
         this.showStatus();
       })
     ];
+    for (const terminal of vscode8.window.terminals) if (!isAgent(terminal)) this.sessionFor(terminal);
   }
   sessionFor(terminal) {
     let session = this.sessions.get(terminal);
@@ -18101,7 +18110,7 @@ var TerminalMonitor = class {
   }
   async watch(e) {
     if (!vscode8.workspace.getConfiguration("devtool").get("terminal.watch", true)) return;
-    if (e.terminal.name.startsWith("Agent: ")) return;
+    if (isAgent(e.terminal)) return;
     const session = this.sessionFor(e.terminal);
     const run21 = {
       id: this.nextId++,
@@ -18150,8 +18159,9 @@ var TerminalMonitor = class {
       else this.log.warn(f.line);
     }
   }
-  /** The open terminals that have run a command, newest activity first. */
+  /** Every open terminal, the one with the newest command first. */
   all() {
+    for (const s of this.sessions.values()) s.name = s.terminal.name;
     return [...this.sessions.values()].sort((a, b) => (b.runs[0]?.id ?? 0) - (a.runs[0]?.id ?? 0));
   }
   find(sessionId, runId, line) {
@@ -20064,7 +20074,8 @@ async function test(agent) {
     const command = agentCommand(agent);
     const { runCli: runCli2 } = await Promise.resolve().then(() => (init_runCli(), runCli_exports));
     let out = "";
-    await runCli2(command, ["--version"], void 0, "", (t) => out += t, AbortSignal.timeout(15e3));
+    const signal = AbortSignal.timeout(15e3);
+    await runCli2(command, ["--version"], agentCwd(agent), "", (t) => out += t, signal, agentEnv(agent));
     void vscode12.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
   } catch (e) {
     fail2(e);
@@ -20180,6 +20191,12 @@ async function editCustom(agent) {
   if (choice2.id === "test") return test(agent);
   if (choice2.id === "settings")
     return void await vscode12.commands.executeCommand("workbench.action.openSettings", "devtool.ai.customAgents");
+  const confirm = await vscode12.window.showWarningMessage(
+    `Remove the agent "${agent.label}"?`,
+    { modal: true, detail: "Its command and arguments are deleted from your settings." },
+    "Remove"
+  );
+  if (confirm !== "Remove") return;
   const list = config2().get("ai.customAgents", []);
   await save(
     "ai.customAgents",
@@ -20232,6 +20249,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const button = (cls, text, onClick, title) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; if (title) b.title = title; return b; };
 let state = { sessions: [], selected: null, detail: null };
 const closed = new Set();
+const openFrames = new Set();
 
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
@@ -20239,7 +20257,7 @@ function drawRail() {
   const rail = $("rail");
   rail.textContent = "";
   if (!state.sessions.length) {
-    rail.appendChild(el("p", "muted pad", "No terminal has run a command yet."));
+    rail.appendChild(el("p", "muted pad", "No terminal is open."));
     return;
   }
   state.sessions.forEach((s) => {
@@ -20294,6 +20312,9 @@ function chain(frames) {
       while (j < frames.length && frames[j].kind === "library") j++;
       const group = el("li", "node lib");
       const d = el("details");
+      const key = JSON.stringify([state.selected, i]);
+      d.open = openFrames.has(key);
+      d.ontoggle = () => { if (d.open) openFrames.add(key); else openFrames.delete(key); };
       d.appendChild(el("summary", "", plural(j - i, "library frame")));
       frames.slice(i, j).forEach((f) => d.appendChild(el("div", "sub", f.text)));
       group.appendChild(d);

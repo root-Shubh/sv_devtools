@@ -11,7 +11,17 @@ import {
   safeArgs,
   splitArgs
 } from "../ai/agents";
-import { Agent, agentById, agentCommand, agents, customAgents, findAgent, pathSetting } from "./agentConfig";
+import {
+  Agent,
+  agentById,
+  agentCommand,
+  agentCwd,
+  agentEnv,
+  agents,
+  customAgents,
+  findAgent,
+  pathSetting
+} from "./agentConfig";
 
 const config = () => vscode.workspace.getConfiguration("devtool");
 const save = (key: string, value: unknown) => config().update(key, value, vscode.ConfigurationTarget.Global);
@@ -28,7 +38,8 @@ async function test(agent: Agent): Promise<void> {
     const command = agentCommand(agent);
     const { runCli } = await import("../ai/runCli");
     let out = "";
-    await runCli(command, ["--version"], undefined, "", (t) => (out += t), AbortSignal.timeout(15000));
+    const signal = AbortSignal.timeout(15000);
+    await runCli(command, ["--version"], agentCwd(agent), "", (t) => (out += t), signal, agentEnv(agent));
     void vscode.window.showInformationMessage(`${agent.label} works: ${out.trim().split("\n")[0] || command}`);
   } catch (e) {
     fail(e);
@@ -162,6 +173,12 @@ async function editCustom(agent: Agent): Promise<void> {
   if (choice.id === "test") return test(agent);
   if (choice.id === "settings")
     return void (await vscode.commands.executeCommand("workbench.action.openSettings", "devtool.ai.customAgents"));
+  const confirm = await vscode.window.showWarningMessage(
+    `Remove the agent "${agent.label}"?`,
+    { modal: true, detail: "Its command and arguments are deleted from your settings." },
+    "Remove"
+  );
+  if (confirm !== "Remove") return;
   const list = config().get<{ id?: string }[]>("ai.customAgents", []);
   await save(
     "ai.customAgents",
