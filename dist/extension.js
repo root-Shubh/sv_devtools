@@ -20112,7 +20112,7 @@ async function handleRpc(msg2, deps) {
       return reply({
         protocolVersion: msg2.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.1" }
+        serverInfo: { name: "devtool", version: "1.0.2" }
       });
     case "ping":
       return reply({});

@@ -17,7 +17,7 @@ export async function handleRpc(msg: Rpc, deps: ToolDeps): Promise<object | unde
       return reply({
         protocolVersion: msg.params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "devtool", version: "1.0.1" }
+        serverInfo: { name: "devtool", version: "1.0.2" }
       });
     case "ping":
       return reply({});
