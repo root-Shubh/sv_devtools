@@ -35,6 +35,8 @@ export type Node = Session | Run | Issue;
 const MAX_RUNS = 20;
 const MAX_OUTPUT = 40000;
 
+// Agent terminals draw full-screen interfaces, which are not build output.
+const isAgent = (t: vscode.Terminal) => t.name.startsWith("Agent: ");
 const isSession = (n: Node): n is Session => "terminal" in n && "runs" in n;
 const isIssue = (n: Node): n is Issue => "finding" in n;
 export const failed = (r: Run) => !!r.exitCode || r.findings.some((f) => f.severity === "error");
@@ -62,6 +64,11 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
         run.running = false;
         this.finish(run);
       }),
+      vscode.window.onDidOpenTerminal((terminal) => {
+        if (isAgent(terminal)) return;
+        this.sessionFor(terminal);
+        this.changed.fire();
+      }),
       // A closed terminal is no longer active, so its section goes with it.
       vscode.window.onDidCloseTerminal((terminal) => {
         if (!this.sessions.delete(terminal)) return;
@@ -69,6 +76,8 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
         this.showStatus();
       })
     ];
+    // Terminals that were open before the extension started.
+    for (const terminal of vscode.window.terminals) if (!isAgent(terminal)) this.sessionFor(terminal);
   }
 
   private sessionFor(terminal: vscode.Terminal): Session {
@@ -83,8 +92,7 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
 
   private async watch(e: vscode.TerminalShellExecutionStartEvent): Promise<void> {
     if (!vscode.workspace.getConfiguration("devtool").get<boolean>("terminal.watch", true)) return;
-    // Agent terminals draw full-screen interfaces, which are not build output.
-    if (e.terminal.name.startsWith("Agent: ")) return;
+    if (isAgent(e.terminal)) return;
     const session = this.sessionFor(e.terminal);
     const run: Run = {
       id: this.nextId++,
@@ -138,8 +146,9 @@ export class TerminalMonitor implements vscode.TreeDataProvider<Node>, vscode.Di
     }
   }
 
-  /** The open terminals that have run a command, newest activity first. */
+  /** Every open terminal, the one with the newest command first. */
   all(): Session[] {
+    for (const s of this.sessions.values()) s.name = s.terminal.name;
     return [...this.sessions.values()].sort((a, b) => (b.runs[0]?.id ?? 0) - (a.runs[0]?.id ?? 0));
   }
 

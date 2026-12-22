@@ -88,7 +88,7 @@ These settings can only be set in your user settings, not in a workspace, becaus
 
 ## Terminal Issues
 
-Terminal Issues records errors and warnings from commands run in your terminals. This needs shell integration, which VS Code turns on by default. Each open terminal is a section of its own, with the commands that had problems and their errors under it. Closing a terminal removes its section.
+Terminal Issues records errors and warnings from commands run in your terminals. This needs shell integration, which VS Code turns on by default. Each open terminal is a section of its own (agent terminals are left out), with the commands that had problems and their errors under it. Closing a terminal removes its section.
 
 - **Clear** (the button on the view, or on a terminal) removes the _issues_. The terminal stays listed, and a command that is still running keeps its place and shows only what it prints next.
 - **Select an error** to open the **Terminal Issues** page. It shows what kind of error it is and its code, the message, the file and line (click to open it), the call chain from where the program started to where it failed (your own code highlighted, library frames folded), where in the command's output the problems are, the lines around it, and likely causes and things to try. The hints are patterns on your computer; nothing is sent anywhere.

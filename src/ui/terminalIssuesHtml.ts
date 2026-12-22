@@ -8,6 +8,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const button = (cls, text, onClick, title) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; if (title) b.title = title; return b; };
 let state = { sessions: [], selected: null, detail: null };
 const closed = new Set();
+const openFrames = new Set();
 
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
@@ -15,7 +16,7 @@ function drawRail() {
   const rail = $("rail");
   rail.textContent = "";
   if (!state.sessions.length) {
-    rail.appendChild(el("p", "muted pad", "No terminal has run a command yet."));
+    rail.appendChild(el("p", "muted pad", "No terminal is open."));
     return;
   }
   state.sessions.forEach((s) => {
@@ -70,6 +71,9 @@ function chain(frames) {
       while (j < frames.length && frames[j].kind === "library") j++;
       const group = el("li", "node lib");
       const d = el("details");
+      const key = JSON.stringify([state.selected, i]);
+      d.open = openFrames.has(key);
+      d.ontoggle = () => { if (d.open) openFrames.add(key); else openFrames.delete(key); };
       d.appendChild(el("summary", "", plural(j - i, "library frame")));
       frames.slice(i, j).forEach((f) => d.appendChild(el("div", "sub", f.text)));
       group.appendChild(d);
