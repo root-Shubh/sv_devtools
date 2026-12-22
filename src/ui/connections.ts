@@ -3,8 +3,19 @@ import * as vscode from "vscode";
 import { randomBytes } from "crypto";
 import { DbConnection, dbCommand, isToken, SshConnection, sshArgs } from "../mcp/validate";
 import { isSafePath } from "../ai/agents";
+import { expandPath } from "../ai/locate";
 import { buildConnectionsHtml } from "./connectionsHtml";
 import { dbFromForm, serviceFromForm, SERVICES, sshFromForm } from "./connectionsForm";
+import {
+  installHint,
+  renderCommand,
+  REQUIREMENTS_URL,
+  TOOL_IDS,
+  TOOL_INFO,
+  ToolId,
+  toolsNeeded
+} from "../mcp/requirements";
+import { findProgram, findTool, locateEnv, MissingTool, setting, toolProgram } from "./programs";
 
 type Item = { type: "ssh"; c: SshConnection } | { type: "db"; c: DbConnection };
 type Kind = "ssh" | "db" | "service";
@@ -15,10 +26,35 @@ interface Message {
   name?: string;
   original?: string;
   values?: Record<string, string>;
+  tool?: ToolId;
 }
+
+// Lets the person pick a program that is installed in an unusual place, and remembers it in Settings.
+async function locateTool(tool: ToolId): Promise<boolean> {
+  const info = TOOL_INFO[tool];
+  const picked = await vscode.window.showOpenDialog({
+    canSelectMany: false,
+    title: `Locate ${info.label}`,
+    openLabel: "Use this program"
+  });
+  if (!picked?.[0]) return false;
+  await vscode.workspace
+    .getConfiguration("devtool")
+    .update(info.setting, picked[0].fsPath, vscode.ConfigurationTarget.Global);
+  return true;
+}
+
+const openHelp = () => vscode.env.openExternal(vscode.Uri.parse(REQUIREMENTS_URL));
 
 const report = (e: unknown) => {
   if (e instanceof vscode.CancellationError) return;
+  if (e instanceof MissingTool) {
+    const tool = e.tool;
+    void vscode.window
+      .showErrorMessage(`Dev Tool: ${e.message}`, "Locate...", "How to install")
+      .then((choice) => (choice === "Locate..." ? locateTool(tool) : choice ? openHelp() : undefined));
+    return;
+  }
   void vscode.window.showErrorMessage(`Dev Tool: ${e instanceof Error ? e.message : String(e)}`);
 };
 
@@ -72,8 +108,50 @@ export class Connections implements vscode.TreeDataProvider<Item> {
     const db = await Promise.all(
       this.db().map(async (c) => ({ ...c, hasSecret: !!(await this.context.secrets.get(`devtool.db.${c.name}`)) }))
     );
-    const data = { ssh: this.ssh(), db, services: await this.services() };
+    const data = { ssh: this.ssh(), db, services: await this.services(), tools: this.requirements() };
     await this.panel?.webview.postMessage({ type: "state", data });
+  }
+
+  // Which client programs exist on this computer, and which of them the saved connections need.
+  private requirements() {
+    const needed = new Set(toolsNeeded(this.ssh(), this.db()));
+    const customSsh = setting("ssh.command");
+    return TOOL_IDS.map((id) => {
+      const info = TOOL_INFO[id];
+      const found = findTool(id);
+      return {
+        id,
+        label: info.label,
+        use: info.use,
+        setting: `devtool.${info.setting}`,
+        found: !!found,
+        path: found?.path,
+        needed: needed.has(id),
+        // A custom SSH command replaces ssh for Connect, so only the agents' ssh_run still needs OpenSSH.
+        note: id === "ssh" && customSsh ? `Connect uses your command: ${customSsh}` : undefined,
+        hint: found ? "" : installHint(id, process.platform)
+      };
+    });
+  }
+
+  private reminded = false;
+
+  // Asked from the start: when saved connections need a program that is not installed, say so once.
+  private remind(): void {
+    if (this.reminded) return;
+    const missing = toolsNeeded(this.ssh(), this.db()).filter(
+      (id) => !findTool(id) && !(id === "ssh" && setting("ssh.command"))
+    );
+    if (!missing.length) return;
+    this.reminded = true;
+    const names = missing.map((id) => TOOL_INFO[id].label).join(", ");
+    void vscode.window
+      .showWarningMessage(
+        `Dev Tool: your saved connections need ${names}, which was not found on this computer.`,
+        "Show how",
+        "Not now"
+      )
+      .then((choice) => (choice === "Show how" ? this.show() : undefined));
   }
 
   private refresh(): void {
@@ -109,6 +187,15 @@ export class Connections implements vscode.TreeDataProvider<Item> {
   private async handle(msg: Message): Promise<void> {
     if (msg.type === "save") return this.saveForm(msg);
     if (msg.type === "remove") return this.confirmRemove(msg.kind, msg.name ?? "");
+    if (msg.type === "recheck") return this.post();
+    if (msg.type === "help") return void (await openHelp());
+    if (msg.type === "settings") {
+      return void (await vscode.commands.executeCommand("workbench.action.openSettings", "devtool.ssh devtool.db"));
+    }
+    if (msg.type === "locate" && msg.tool && TOOL_IDS.includes(msg.tool)) {
+      if (await locateTool(msg.tool)) await this.post();
+      return;
+    }
     const item = msg.type === "open" ? this.find(msg.kind, msg.name ?? "") : undefined;
     if (item) await this.open(item);
   }
@@ -168,24 +255,49 @@ export class Connections implements vscode.TreeDataProvider<Item> {
     await this.context.globalState.update(key, next);
   }
 
-  // Opens an ordinary terminal for SSH, so the terminal watcher sees the session too.
-  async open({ type, c }: Item): Promise<void> {
-    if (type === "ssh") {
-      const args = sshArgs(c);
-      if (c.identityFile && !isSafePath(c.identityFile)) throw new Error("Invalid key file path.");
-      const terminal = vscode.window.createTerminal({ name: `SSH: ${c.name}` });
-      terminal.show();
-      const quote = (a: string) => (isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`);
-      const command = ["ssh", ...args.map(quote)].join(" ");
-      terminal.sendText(command);
+  // Starts the person's SSH client in a terminal. Without a shell in between, a program path with spaces is safe.
+  private connect(c: SshConnection): void {
+    const home = locateEnv().home;
+    const key = c.identityFile ? expandPath(c.identityFile, { env: process.env, home }) : undefined;
+    if (key && !isSafePath(key)) throw new Error("Invalid key file path.");
+    const name = `SSH: ${c.name}`;
+    const template = setting("ssh.command");
+    if (template) {
+      sshArgs(c); // checks the host and user
+      const target = c.user ? `${c.user}@${c.host}` : c.host;
+      const { file, args } = renderCommand(template, {
+        target,
+        host: c.host,
+        user: c.user ?? "",
+        port: c.port ? String(Math.trunc(c.port)) : "",
+        key: key ?? ""
+      });
+      const program = file.includes("/") || file.includes("\\") ? file : (findProgram(file)?.path ?? file);
+      vscode.window.createTerminal({ name, shellPath: program, shellArgs: args }).show();
       return;
     }
-    const { file, args } = dbCommand(c);
+    const { command, found } = toolProgram("ssh");
+    const args = sshArgs({ ...c, identityFile: key });
+    if (found.source === "path" && command === "ssh") {
+      // An ordinary shell session, so the terminal watcher sees a failed connection too.
+      const terminal = vscode.window.createTerminal({ name });
+      terminal.show();
+      const quote = (a: string) => (isToken(a) || /^[\w.-]+@[\w.-]+$/.test(a) || a.startsWith("-") ? a : `"${a}"`);
+      terminal.sendText(["ssh", ...args.map(quote)].join(" "));
+      return;
+    }
+    vscode.window.createTerminal({ name, shellPath: command, shellArgs: args }).show();
+  }
+
+  async open({ type, c }: Item): Promise<void> {
+    if (type === "ssh") return this.connect(c as SshConnection);
+    const { file, args } = dbCommand(c as DbConnection);
+    const { command } = toolProgram(file as ToolId);
     const password = (await this.context.secrets.get(`devtool.db.${c.name}`)) ?? "";
     vscode.window
       .createTerminal({
         name: `DB: ${c.name}`,
-        shellPath: file,
+        shellPath: command,
         shellArgs: args,
         env: { PGPASSWORD: password, MYSQL_PWD: password }
       })
@@ -203,7 +315,13 @@ export class Connections implements vscode.TreeDataProvider<Item> {
   }
 
   register(): vscode.Disposable[] {
+    const reminder = setTimeout(() => this.remind(), 4000);
     return [
+      { dispose: () => clearTimeout(reminder) },
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration("devtool.ssh") || e.affectsConfiguration("devtool.db")) this.refresh();
+      }),
+      vscode.commands.registerCommand("devtool.conn.requirements", () => this.show()),
       vscode.window.registerTreeDataProvider("devtool.connections", this),
       vscode.commands.registerCommand("devtool.conn.manage", () => this.show()),
       vscode.commands.registerCommand("devtool.conn.addSsh", () => this.show("ssh")),

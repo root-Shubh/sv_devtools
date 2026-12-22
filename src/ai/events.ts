@@ -87,8 +87,9 @@ function fromCodex(e: any): AgentEvent[] {
   return steps;
 }
 
-export function createParser(cli: CliId): { push(chunk: string): AgentEvent[]; end(): AgentEvent[] } {
-  if (cli === "copilot") {
+// "text" is for any agent that just prints its answer (Copilot, and most custom commands).
+export function createParser(cli: CliId | "text"): { push(chunk: string): AgentEvent[]; end(): AgentEvent[] } {
+  if (cli === "copilot" || cli === "text") {
     return { push: (text) => [{ kind: "text", text }], end: () => [] };
   }
   const parse = (line: string): AgentEvent[] => {

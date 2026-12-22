@@ -8,7 +8,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const button = (cls, text, onClick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onClick; return b; };
 const KINDS = { postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" };
 const SERVICE_NAMES = { github: "GitHub", gitlab: "GitLab", jira: "Jira" };
-let data = { ssh: [], db: [], services: [] };
+let data = { ssh: [], db: [], services: [], tools: [] };
 let editing = null; // { type, original, hasSecret }
 
 const F = (key, label, extra) => Object.assign({ key, label }, extra || {});
@@ -33,6 +33,15 @@ function fieldsFor(type, values) {
 }
 
 const formValues = () => Object.fromEntries([...$("form").querySelectorAll("[data-key]")].map((n) => [n.dataset.key, n.value]));
+
+// Says up front when the program a connection needs is not installed.
+function warnMissing(values) {
+  const id = editing.type === "ssh" ? "ssh" : editing.type === "db" ? ({ postgres: "psql", mysql: "mysql", sqlite: "sqlite3" })[values.kind || "postgres"] : "";
+  const tool = data.tools.find((t) => t.id === id);
+  const box = $("form-warning");
+  box.hidden = !tool || tool.found;
+  box.textContent = tool && !tool.found ? tool.label + " was not found on this computer, so Connect will not work until it is installed or located. " + tool.hint : "";
+}
 
 function drawFields(values) {
   const box = $("fields");
@@ -70,6 +79,7 @@ function drawFields(values) {
     row.appendChild(error);
     box.appendChild(row);
   });
+  warnMissing(values);
 }
 
 function openForm(type, values, original, hasSecret) {
@@ -112,7 +122,33 @@ function section(id, cards, empty) {
 }
 const act = (kind, type, name) => () => vscode.postMessage({ type, kind, name });
 
+function drawTools() {
+  const missing = data.tools.filter((t) => t.needed && !t.found);
+  const used = data.tools.filter((t) => t.needed);
+  $("req-summary").textContent = missing.length
+    ? "Your saved connections need " + missing.map((t) => t.label).join(", ") + ". Install " + (missing.length > 1 ? "them" : "it") + " or point Dev Tool to " + (missing.length > 1 ? "them" : "it") + "."
+    : used.length ? "Everything your saved connections need is installed." : "Dev Tool uses these programs from this computer. Nothing is needed until you save a connection.";
+  $("requirements").classList.toggle("alert", missing.length > 0);
+  const box = $("list-tools");
+  box.textContent = "";
+  data.tools.forEach((t) => {
+    const c = el("article", "card" + (t.needed && !t.found ? " warn" : ""));
+    const head = el("div", "head");
+    head.appendChild(el("h3", "", t.label));
+    head.appendChild(el("span", "badge", t.found ? "Found" : t.needed ? "Missing" : "Not found"));
+    c.appendChild(head);
+    c.appendChild(el("p", t.found ? "line" : "line hint", t.found ? t.path : t.hint));
+    if (!t.found || t.note) c.appendChild(el("p", "line hint", t.note || t.use));
+    const row = el("div", "actions");
+    row.appendChild(button(t.found ? "" : "primary", t.found ? "Change..." : "Locate...", () => vscode.postMessage({ type: "locate", tool: t.id })));
+    c.appendChild(row);
+    box.appendChild(c);
+  });
+  if (editing) warnMissing(formValues());
+}
+
 function draw() {
+  drawTools();
   section("list-ssh", data.ssh.map((c) => card(c.name, "SSH", [(c.user ? c.user + "@" : "") + c.host + (c.port ? ":" + c.port : ""), c.identityFile && "Key: " + c.identityFile], [
     button("primary", "Connect", act("ssh", "open", c.name)),
     button("", "Edit", () => openForm("ssh", Object.assign({}, c, { port: c.port ? String(c.port) : "" }), c.name)),
@@ -140,6 +176,9 @@ window.addEventListener("message", (e) => {
   }
 });
 $("add").onclick = () => openForm("ssh", {});
+$("recheck").onclick = () => vscode.postMessage({ type: "recheck" });
+$("req-settings").onclick = () => vscode.postMessage({ type: "settings" });
+$("req-help").onclick = () => vscode.postMessage({ type: "help" });
 ["ssh", "db", "service"].forEach((t) => ($("type-" + t).onclick = () => openForm(t, {})));
 $("cancel").onclick = closeForm;
 $("form").onsubmit = (e) => {
@@ -162,6 +201,12 @@ h3{margin:0;font-size:1.05em;overflow:hidden;text-overflow:ellipsis;white-space:
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card,form{border:1px solid var(--vscode-widget-border,var(--vscode-panel-border,#8884));border-radius:8px;background:var(--vscode-editorWidget-background,transparent)}
 .card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;min-width:0}
+.line.hint{word-break:normal;overflow-wrap:anywhere}
+.card.warn{border-color:var(--vscode-editorWarning-foreground,#cca700)}
+#requirements.alert{border-left:3px solid var(--vscode-editorWarning-foreground,#cca700);padding-left:12px}
+.req-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.req-head .actions{margin:0;padding:0}
+.warning{margin:0 0 12px;padding:8px 10px;border-radius:4px;border:1px solid var(--vscode-editorWarning-foreground,#cca700)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .badge{flex:none;font-size:.8em;padding:1px 8px;border-radius:999px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
 .line{margin:0;color:var(--vscode-descriptionForeground);word-break:break-all}
@@ -188,7 +233,8 @@ export function buildConnectionsHtml(nonce: string): string {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connections</title><style nonce="${nonce}">${CSS}</style></head><body><main>
 <header><div><h1>Connections</h1><p class="sub">Servers, databases and services your agents can use. Stored on this computer.</p></div><button type="button" class="primary" id="add">+ Add connection</button></header>
 <p id="status" role="status" class="sub"></p>
-<form id="form" hidden novalidate aria-labelledby="form-title"><h2 id="form-title"></h2>
+<section id="requirements" aria-labelledby="req-title"><div class="req-head"><h2 id="req-title">Requirements</h2><span class="actions"><button type="button" id="recheck">Check again</button><button type="button" id="req-settings">Settings</button><button type="button" id="req-help">How to install</button></span></div><p id="req-summary" class="sub"></p><div class="grid" id="list-tools"></div></section>
+<form id="form" hidden novalidate aria-labelledby="form-title"><h2 id="form-title"></h2><p class="warning" id="form-warning" role="alert" hidden></p>
 <div id="types" role="group" aria-label="What to add">${type("ssh", "SSH server")}${type("db", "Database")}${type("service", "GitHub, GitLab or Jira")}</div>
 <div id="fields"></div>
 <div class="actions"><button type="submit" class="primary">Save</button><button type="button" id="cancel">Cancel</button></div></form>
