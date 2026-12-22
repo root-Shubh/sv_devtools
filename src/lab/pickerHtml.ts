@@ -37,5 +37,10 @@ export const PICKER_HTML = `<section id="picker-pane" class="pane pk" aria-label
             <input id="pk-hex" class="pk-hex mono" type="text" spellcheck="false" autocomplete="off" aria-label="Colour value. You can paste HEX, rgb(), hsl() or a name">
             <button id="pk-nobg" class="btn" type="button" hidden>Remove background</button>
           </div>
+          <div class="pk-theme">
+            <span class="seg" role="group" aria-label="Theme kind">${tab("pk-theme-dark", "Dark", true)}${tab("pk-theme-light", "Light", false)}</span>
+            <button id="pk-theme-try" class="btn" type="button" title="Changes your VS Code user settings until you reset">Try as theme</button>
+            <button id="pk-theme-reset" class="btn" type="button">Reset theme</button>
+          </div>
         </div>
       </section>`;

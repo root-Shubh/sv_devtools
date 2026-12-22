@@ -93,3 +93,42 @@ test("Codex JSON events become steps and text", () => {
     ["step", "stepDone", "text"]
   );
 });
+
+test("an edit carries its change, and the model, session and tokens are taken from the stream", () => {
+  const parser = createParser("claude");
+  const [start, edit, done, used] = parser.push(
+    [
+      { type: "system", subtype: "init", model: "m", session_id: "s" },
+      {
+        type: "assistant",
+        message: {
+          content: [
+            { type: "tool_use", id: "e", name: "Edit", input: { old_string: "a\nb\nc", new_string: "a\nB\nc" } }
+          ]
+        }
+      },
+      {
+        type: "user",
+        message: { content: [{ type: "tool_result", tool_use_id: "e", content: [{ type: "text", text: "ok" }] }] }
+      },
+      { type: "result", is_error: false, usage: { input_tokens: 1, cache_read_input_tokens: 9, output_tokens: 2 } }
+    ]
+      .map((e) => `${JSON.stringify(e)}\n`)
+      .join("")
+  );
+  assert.deepEqual(start, { kind: "meta", model: "m", session: "s" });
+  assert.deepEqual(edit.kind === "step" && edit.diff, [" a", "-b", "+B", " c"]);
+  assert.deepEqual(done, { kind: "stepDone", id: "e", ok: true, output: "ok" });
+  assert.deepEqual(used, { kind: "meta", tokens: { input: 10, output: 2 } });
+});
+
+test("a large new file is cut in the diff", () => {
+  const [step] = createParser("claude").push(
+    `${JSON.stringify({
+      type: "assistant",
+      message: { content: [{ type: "tool_use", id: "w", name: "Write", input: { content: "x\n".repeat(5000) } }] }
+    })}\n`
+  );
+  assert.ok(step.kind === "step" && step.diff!.length === 201);
+  assert.match(step.kind === "step" ? step.diff![200] : "", /4800 more lines/);
+});

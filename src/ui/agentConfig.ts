@@ -1,6 +1,7 @@
 // The chat agents: the four built in, plus any the person defines in Settings. Finds each one's program,
 // arguments, working folder and environment, so nothing about how a tool is installed is assumed.
 import * as vscode from "vscode";
+import { claudeFolders, Folders } from "../claude/store";
 import {
   AGENT_LABELS,
   AgentId,
@@ -12,6 +13,9 @@ import {
   safeArgs
 } from "../ai/agents";
 import { commandFor, expandPath, Located, locate } from "../ai/locate";
+import * as os from "os";
+import * as path from "path";
+import { resolveClaudeFolder, samePath } from "../ai/history";
 import { locateEnv } from "./programs";
 
 export interface Agent {
@@ -83,7 +87,41 @@ export function agentEnv(agent: Agent): Record<string, string> {
     }
     env[name] = value;
   }
+  // A chosen Claude Code folder is passed on, so that its sessions can be continued and new ones are kept there.
+  // The folder Claude Code would use by itself is not: setting it also moves where it looks for its settings.
+  const chosen = agent.cli === "claude" ? claudeConfigSetting() : undefined;
+  if (chosen) {
+    const own = env.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");
+    if (!samePath(chosen, own)) env.CLAUDE_CONFIG_DIR = chosen;
+  }
   return env;
+}
+
+/** The folder devtool.claude.folder points at, or undefined when it is not set. */
+export function claudeConfigSetting(): string | undefined {
+  const value = config().get<string>("claude.folder", "");
+  return value.trim() ? resolveClaudeFolder(expandPath(value, locateEnv(), workspace()), {}, os.homedir()) : undefined;
+}
+
+/**
+ * The .claude folders: of the given project (else the open one), and the user's, which is the one chosen in
+ * devtool.claude.folder, else CLAUDE_CONFIG_DIR (also from devtool.ai.env), else ~/.claude.
+ */
+export function claudeUserFolders(project = workspace()): Folders {
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    ...config().get<Record<string, string>>("ai.env", {})
+  };
+  if (env.CLAUDE_CONFIG_DIR) {
+    const known = { env: process.env, home: os.homedir() };
+    env.CLAUDE_CONFIG_DIR = expandPath(env.CLAUDE_CONFIG_DIR, known, workspace());
+  }
+  const chosen = claudeConfigSetting();
+  // Naming the default folder would also move where .claude.json is looked for.
+  if (chosen && !samePath(chosen, env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"))) {
+    env.CLAUDE_CONFIG_DIR = chosen;
+  }
+  return claudeFolders(os.homedir(), env, project);
 }
 
 /** The folder an agent runs in: its own setting, then devtool.ai.cwd, then the first open folder. */
