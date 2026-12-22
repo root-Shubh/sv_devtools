@@ -2,16 +2,29 @@
 
 All notable changes to Dev Tool are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.3] - 2026-12-22
+
+### Added
+
+- **GitLab in Dev Flow.** Merge requests, pipelines and promotion work for gitlab.com and your own server (`devtool.gitlab.url`), including nested groups, over HTTPS and SSH. The provider is read from `origin`; a switch in the view (`devtool.flow.provider`) sets it for the workspace.
+- **Verbose mode in Dev Chat.** A **Verbose** button shows the exact command, folder and request sent to the agent, and the raw output and exit code that come back. Environment variables are shown by name only. It is off by default.
+
+### Fixed
+
+- **Dev Chat no longer just sits on "Working...".** After 30 seconds with nothing to show it says so, with what to try and anything the agent reported. The command, exit code and errors are logged under **Output > Dev Chat**.
+- **Stop** ends everything the agent started. On Windows the program doing the work could be left running.
+
+## [1.0.2] - 2026-12-22
 
 ### Added
 
 - **Chat agents are configurable.** Locate each agent's program, add extra arguments, set the working folder and environment, and add your own agent (any command that reads a request and prints an answer). Run **Set Up Chat Agents** or press **Set up** in the chat. When an agent is missing the chat says so before you send anything. Dev Tool also searches the usual install folders, not only the PATH.
 - **Connections no longer assume `ssh`.** The page has a Requirements section that shows which programs (ssh, psql, mysql, sqlite3) are found and which your saved connections need, with install steps and **Locate...**. The form warns before you save, and you are reminded once when VS Code starts. New settings: `devtool.ssh.path`, `devtool.ssh.command` (connect with PuTTY or another client) and one path setting for each database client. Install steps are in the README.
-- **Terminal Issues page.** Each open terminal is a section. Selecting an error shows what it is, where it happened, the call chain, where in the output it sits, likely causes and things to try. **Fix with Dev Chat** opens the chat and sends the error with its analysis; It explains and changes nothing unless you set `devtool.terminal.fixMode` to `auto`.
+- **Terminal Issues page.** Each open terminal is a section. Selecting an error shows what it is, where it happened, the call chain, where in the output it sits, likely causes and things to try. **Fix with Dev Chat** opens the chat and sends the error with its analysis. It explains and changes nothing unless you set `devtool.terminal.fixMode` to `auto`.
 
 ### Changed
 
+- **Dev Chat** formats replies instead of showing raw Markdown, and shows tool steps inline, between the text, as they happen.
 - **Clear** in Terminal Issues now clears the issues, not the terminals. A command that is still running keeps its place and only new output is analysed. There is also a Clear button on each terminal.
 - A key file path such as `~/.ssh/id_ed25519` in a saved server is now expanded before use.
 

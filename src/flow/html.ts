@@ -1,5 +1,6 @@
 // Builds the Dev Flow webview. Every value that comes from Jira, GitHub or git is escaped here.
 // Colour carries state only together with an icon and a word, and forced-colors mode gets system colours.
+import { ProviderSetting, WORDS } from "./provider";
 import type { CheckState, FlowViewModel } from "./types";
 
 export const esc = (s: unknown): string =>
@@ -18,7 +19,10 @@ export const FLOW_COMMANDS = [
   "transition",
   "scan",
   "setTokens",
-  "openSettings"
+  "openSettings",
+  "providerAuto",
+  "providerGitHub",
+  "providerGitLab"
 ] as const;
 export type FlowCommand = (typeof FLOW_COMMANDS)[number];
 
@@ -64,13 +68,14 @@ const MERGE_TEXT: Record<string, string> = {
 
 function prCard(m: FlowViewModel): string {
   const pr = m.pr;
+  const words = WORDS[m.provider];
   if (!pr)
-    return `<section class="card"><h2>Pull request</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : "No pull request for this branch yet."}</p></section>`;
+    return `<section class="card"><h2>${words.Request}</h2><p class="mute">${m.protectedBranch ? "This is a protected branch." : `No ${words.request} for this branch yet.`}</p></section>`;
   const review =
     pr.review === "approved" ? "Approved" : pr.review === "changes_requested" ? "Changes requested" : "No review yet";
   const rows = pr.checks.map((c) => `<li><span class="name">${esc(c.name)}</span> ${state(c.state)}</li>`).join("");
-  return `<section class="card"><h2>Pull request</h2>
-<p class="title">${link(pr.url, `#${pr.number}`)} ${esc(pr.title)}</p>
+  return `<section class="card"><h2>${words.Request}</h2>
+<p class="title">${link(pr.url, `${words.mark}${pr.number}`)} ${esc(pr.title)}</p>
 <p><span class="chip">${esc(pr.state)}</span> <span class="chip">${esc(MERGE_TEXT[pr.mergeable] ?? pr.mergeable)}</span> <span class="chip">${esc(review)}</span></p>
 <p>Checks: ${state(pr.checksOverall)}</p>${rows ? `<ul class="checks">${rows}</ul>` : ""}</section>`;
 }
@@ -81,7 +86,7 @@ function branchCard(m: FlowViewModel): string {
   return `<section class="card"><h2>Branch</h2>
 <p class="title">${esc(m.branch || "(no branch)")}</p>
 <p>${ab ? `<span class="chip">${ab.ahead} ahead</span> <span class="chip">${ab.behind} behind</span> <span class="mute">origin/develop</span>` : `<span class="mute">Ahead/behind unavailable (no origin/develop).</span>`}</p>
-<p>Last CI: ${run ? `${state(run.conclusion)} <span class="mute">${esc(run.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
+<p>Last ${WORDS[m.provider].ci}: ${run ? `${state(run.conclusion)} <span class="mute">${esc(run.name)}</span>` : `<span class="mute">none found</span>`}</p></section>`;
 }
 
 const MAX_BAR = 20;
@@ -89,7 +94,7 @@ const MAX_BAR = 20;
 function chainCard(m: FlowViewModel): string {
   const c = m.chain;
   if (!c)
-    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a GitHub repository and token.</p></section>`;
+    return `<section class="card"><h2>Promotion</h2><p class="mute">Needs a ${WORDS[m.provider].name} repository and token.</p></section>`;
   const parts: string[] = [];
   c.branches.forEach((b, i) => {
     parts.push(
@@ -110,25 +115,44 @@ function chainCard(m: FlowViewModel): string {
   return `<section class="card"><h2>Promotion</h2><ol class="chain" aria-label="Promotion chain">${parts.join("")}</ol></section>`;
 }
 
-const BUTTONS: [FlowCommand, string][] = [
+const buttons = (short: string): [FlowCommand, string][] => [
   ["newTicket", "New ticket + branch"],
   ["commit", "Commit"],
-  ["openPr", "Open PR"],
-  ["comment", "Comment PR link on Jira"],
+  ["openPr", `Open ${short}`],
+  ["comment", `Comment ${short} link on Jira`],
   ["transition", "Transition ticket"],
   ["scan", "Scan staged for secrets"]
 ];
+
+const CHOICES: [FlowCommand, ProviderSetting, string][] = [
+  ["providerAuto", "auto", "Auto"],
+  ["providerGitHub", "github", "GitHub"],
+  ["providerGitLab", "gitlab", "GitLab"]
+];
+
+function providerSwitch(m: FlowViewModel): string {
+  const items = CHOICES.map(
+    ([cmd, value, text]) =>
+      `<button data-cmd="${cmd}" class="ghost" aria-pressed="${m.providerSetting === value}">${text}</button>`
+  ).join("");
+  const used =
+    m.providerSetting === "auto" && m.repo ? ` <span class="mute small">${WORDS[m.provider].name}</span>` : "";
+  return `<div class="providers" role="group" aria-label="Provider">${items}${used}</div>`;
+}
 
 export function renderFlowBody(m: FlowViewModel): string {
   const notes = [
     ...m.notes.map((n) => `<p class="note">${esc(n)}</p>`),
     ...m.errors.map((e) => `<p class="err"><span aria-hidden="true">✕</span> ${esc(e)}</p>`)
   ].join("");
-  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : "No GitHub repository"}</div>
+  return `<header><div class="repo">${m.repo ? esc(`${m.repo.owner}/${m.repo.name}`) : `No ${WORDS[m.provider].name} repository`}</div>
 <button data-cmd="refresh" class="ghost" title="Refresh">Refresh</button></header>
+${providerSwitch(m)}
 ${notes}
 ${ticketCard(m)}${prCard(m)}${branchCard(m)}${chainCard(m)}
-<section class="card"><h2>Actions</h2><div class="actions">${BUTTONS.map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`).join("")}</div>
+<section class="card"><h2>Actions</h2><div class="actions">${buttons(WORDS[m.provider].short)
+    .map(([c, t]) => `<button data-cmd="${c}"${c === "commit" ? ' class="main"' : ""}>${esc(t)}</button>`)
+    .join("")}</div>
 <p class="mute small">Every action shows exactly what it will do and asks first. Nothing here merges or pushes to protected branches.</p></section>
 <footer class="mute small">Updated ${esc(m.updatedLabel)} <button data-cmd="setTokens" class="link">Set tokens</button> <button data-cmd="openSettings" class="link">Settings</button></footer>`;
 }
@@ -162,13 +186,15 @@ button:hover{background:var(--vscode-button-hoverBackground)}
 .actions button.main{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 .actions button.main:hover{background:var(--vscode-button-hoverBackground)}
 button.ghost{background:transparent;color:var(--vscode-textLink-foreground);border-color:var(--vscode-widget-border,#8886)}
+.providers{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.providers button{font-size:11px;padding:2px 8px}
+.providers button[aria-pressed=true]{color:var(--vscode-button-foreground);background:var(--vscode-button-background)}
 button.link{background:none;border:0;padding:0 4px;color:var(--vscode-textLink-foreground);text-decoration:underline}
 a{color:var(--vscode-textLink-foreground)}
 :focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:1px}
 .note{color:var(--vscode-descriptionForeground);border-left:3px solid var(--vscode-editorInfo-foreground,#3794ff);padding-left:8px}
 .err{color:var(--vscode-errorForeground)}
 footer{margin-top:8px}
-@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}}
+@media (forced-colors:active){.card,.chip,button{border:1px solid CanvasText}button{background:ButtonFace;color:ButtonText}.fill{background:Highlight;forced-color-adjust:none}.dot{border-color:Highlight}.edge,.rail{border-color:CanvasText}.rail{background:Canvas;border:1px solid CanvasText}a,button.link{color:LinkText}.providers button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s}}
 `;
 
